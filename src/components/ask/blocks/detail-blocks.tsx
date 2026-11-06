@@ -1,0 +1,67 @@
+import Image from "next/image";
+import type { BlockOf } from "@/schemas/answer-blocks";
+import { BlockSection, ChipList, Rows, StoryText } from "./parts";
+
+/** What was in it: flows, features, who it was for, then the problem it solved. */
+export function ScopeBlock({ block }: { block: BlockOf<"scope"> }) {
+  return (
+    <BlockSection label="What was in it">
+      {block.groups.length > 0 && <Rows rows={block.groups.map((group) => ({ label: group.label, value: <ChipList values={group.values} /> }))} />}
+      <StoryText label="The challenge" text={block.challenge} />
+    </BlockSection>
+  );
+}
+
+/** What we built: the products and services, then how the work went. */
+export function DeliverablesBlock({ block }: { block: BlockOf<"deliverables"> }) {
+  return (
+    <BlockSection label="What we built">
+      {block.groups.length > 0 && <Rows rows={block.groups.map((group) => ({ label: group.label, value: <ChipList values={group.values} /> }))} />}
+      <StoryText label="What we did" text={block.what_we_did} />
+      <StoryText label="Outcomes" text={block.outcomes} />
+    </BlockSection>
+  );
+}
+
+/** Everyone on the project by role, then who we delivered to. */
+export function TeamBlock({ block }: { block: BlockOf<"team"> }) {
+  const rows = [
+    ...block.members.map((member) => ({ label: member.role, value: member.people.join(", ") })),
+    ...(block.client_contact ? [{ label: "Delivered to", value: block.client_contact }] : []),
+  ];
+  return (
+    <BlockSection label="Who worked on it">
+      {rows.length > 0 ? <Rows rows={rows} /> : <p className="text-sm text-foreground/60">No one is recorded on the team yet.</p>}
+    </BlockSection>
+  );
+}
+
+/** Screens in Pulse's preview size; the caption doubles as alt text. Says so plainly when there are none. */
+export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
+  return (
+    <BlockSection label="Screens">
+      {block.screens.length === 0 ? (
+        <p className="text-sm text-foreground/60">No screens uploaded yet. Editors can add them from the project&apos;s edit page.</p>
+      ) : (
+        <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
+          {block.screens.map((screen) => (
+            <li key={screen.url} className="w-56 shrink-0 snap-start">
+              <figure className="flex flex-col gap-2">
+                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft">
+                  {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
+                  <Image src={screen.url} alt={screen.caption ?? `${block.name} screen`} fill sizes="224px" unoptimized className="object-cover object-top" />
+                </div>
+                {screen.caption && <figcaption className="text-sm text-foreground/80">{screen.caption}</figcaption>}
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+      {block.total > block.screens.length && (
+        <p className="text-sm text-foreground/60">
+          {block.screens.length} of {block.total} shown; the rest are on the project page.
+        </p>
+      )}
+    </BlockSection>
+  );
+}

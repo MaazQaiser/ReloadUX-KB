@@ -5,6 +5,7 @@ import type { AnswerCriterion, AnswerRecord, AnswerVerdict, AskHistoryTurn } fro
 import { projectSearchHref, type ProjectFilters } from "@/schemas/project-filters";
 import {
   briefBlock,
+  clip,
   closestMatchBlock,
   deliverablesBlock,
   linksBlock,
@@ -146,6 +147,9 @@ function seeAllHref(criteria: readonly Criterion[]): string | null {
 
 const why = (item: Scored) => item.met.map((criterion) => criterion.label).join(" · ") || "Matches the question";
 
+/** A card's line for a full match: what the project is, since the tags it matched are on the card already. */
+const what = (item: Scored) => clip(item.entry.project.summary, 160);
+
 function topIndustries(library: readonly LibraryEntry[], catalog: TagCatalog): string[] {
   const counts = new Map<string, number>();
   for (const { project } of library) counts.set(project.industry, (counts.get(project.industry) ?? 0) + 1);
@@ -170,7 +174,7 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
     return {
       ...empty,
       verdict: intent.asksList ? null : "yes",
-      cards: cardsOf(full, why),
+      cards: cardsOf(full, what),
       blocks: [
         {
           kind: "project_list",
@@ -211,7 +215,8 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
     return {
       ...empty,
       verdict: intent.asksList ? null : "no",
-      cards: [{ slug: project.slug, why: `Closest match: covers ${why(closest)}` }],
+      // The callout below says what it covers; the card says what the project is.
+      cards: [{ slug: project.slug, why: what(closest) }],
       blocks: [
         { kind: "project_list", heading: "Closest match", slugs: [project.slug], total: 1 },
         ...(match ? [match] : []),

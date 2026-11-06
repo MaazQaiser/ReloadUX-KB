@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import type { AnswerProject } from "@/schemas/answer";
+import { answerAsText } from "./answer-text";
+
+const admitly: AnswerProject = {
+  slug: "admitly",
+  name: "Admitly",
+  industry: "education",
+  product_types: ["web_app"],
+  why: "education",
+  links: [{ label: "Applicant portal", url: "https://example.com/figma/admitly" }],
+  client_name: "Northgate University",
+  year: 2025,
+};
+
+describe("answerAsText", () => {
+  it("copies the reply, then each project with its links", () => {
+    expect(answerAsText({ text: "Yes. 1 education project on record.", projects: [admitly], blocks: [] })).toBe(
+      ["Yes. 1 education project on record.", "", "Admitly (Northgate University, 2025): education", "Applicant portal: https://example.com/figma/admitly"].join("\n"),
+    );
+  });
+
+  it("adds a project's links and team when the answer shows them", () => {
+    const text = answerAsText({
+      text: "6 people worked on Admitly.",
+      projects: [],
+      blocks: [
+        { kind: "team", slug: "admitly", name: "Admitly", members: [{ role: "Delivery lead", people: ["Usman Raza"] }], client_contact: null },
+        { kind: "links", slug: "admitly", name: "Admitly", groups: [{ group: "Live", links: [{ label: "Portal", url: "https://example.com/live" }] }] },
+      ],
+    });
+    expect(text).toContain("Delivery lead: Usman Raza");
+    expect(text).toContain("Live, Portal: https://example.com/live");
+  });
+
+  it("copies only the public summary for client-safe text", () => {
+    const text = answerAsText({
+      text: "Client-safe text for Fluentry.",
+      projects: [],
+      blocks: [
+        {
+          kind: "brief",
+          slug: "fluentry",
+          name: "Fluentry",
+          client: null,
+          meta: [],
+          nda: true,
+          client_safe: true,
+          summary: "A speaking-practice app employers offer their staff.",
+          facts: [],
+          metrics: [],
+          testimonial: null,
+        },
+      ],
+    });
+    expect(text).toBe("Fluentry: A speaking-practice app employers offer their staff.");
+  });
+});

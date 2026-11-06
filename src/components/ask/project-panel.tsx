@@ -8,9 +8,9 @@ import { getProjectBriefAction } from "@/app/(app)/actions";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatDate, formatWeeks } from "@/lib/format";
 import type { ProjectBrief } from "@/server/services/project-brief";
+import { ThinkingDots } from "./thinking-dots";
 
 type Load = { state: "loading" } | { state: "ready"; brief: ProjectBrief } | { state: "error"; message: string };
 
@@ -67,12 +67,12 @@ export function ProjectPanel({ slug, onClose }: { slug: string | null; onClose: 
               <SheetTitle>{load.state === "error" ? "Project unavailable" : "Loading project…"}</SheetTitle>
               <SheetDescription>{load.state === "error" ? load.message : "Fetching the record."}</SheetDescription>
             </SheetHeader>
+            {/* Pulse waits with a phrase and dots, never a shimmering skeleton. */}
             {load.state === "loading" && (
-              <div className="flex flex-col gap-4 p-6" aria-hidden>
-                <Skeleton className="aspect-[16/10] w-full" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
+              <p className="flex items-center gap-2 px-6 text-sm text-foreground/80">
+                Opening the record…
+                <ThinkingDots />
+              </p>
             )}
           </>
         )}
@@ -141,6 +141,11 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
             <Row label="Lead designer">{brief.lead_designer}</Row>
             <Row label="Designers">{brief.designers.length > 0 ? brief.designers.join(", ") : undefined}</Row>
             <Row label="Account manager">{brief.account_manager}</Row>
+            {brief.team.map((member) => (
+              <Row key={member.role} label={member.role}>
+                {member.people.join(", ")}
+              </Row>
+            ))}
             <Row label="Delivered to">{brief.delivered_to}</Row>
           </dl>
         </Group>

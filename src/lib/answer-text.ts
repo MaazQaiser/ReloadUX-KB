@@ -1,0 +1,31 @@
+import type { AnswerBlock } from "@/schemas/answer-blocks";
+import type { AnswerProject } from "@/schemas/answer";
+
+/**
+ * An answer as plain text for the clipboard: the reply, then each project
+ * with its links, ready to paste into a message to a client or colleague.
+ * A client-safe answer copies only the public summary, so nothing internal
+ * leaves by accident.
+ */
+export function answerAsText({ text, projects, blocks }: { text: string; projects: readonly AnswerProject[]; blocks: readonly AnswerBlock[] }): string {
+  const clientSafe = blocks.find((block) => block.kind === "brief" && block.client_safe);
+  if (clientSafe?.kind === "brief") return `${clientSafe.name}: ${clientSafe.summary}`;
+
+  const lines = [text.trim()];
+  for (const project of projects) {
+    const about = [project.client_name, project.year].filter(Boolean).join(", ");
+    lines.push("", `${project.name}${about ? ` (${about})` : ""}: ${project.why}`);
+    for (const link of project.links) lines.push(`${link.label}: ${link.url}`);
+  }
+  for (const block of blocks) {
+    if (block.kind === "links") {
+      lines.push("", `${block.name} links`);
+      for (const { group, links } of block.groups) for (const link of links) lines.push(`${group}, ${link.label}: ${link.url}`);
+    }
+    if (block.kind === "team") {
+      lines.push("", `${block.name} team`);
+      for (const member of block.members) lines.push(`${member.role}: ${member.people.join(", ")}`);
+    }
+  }
+  return lines.join("\n").trim();
+}

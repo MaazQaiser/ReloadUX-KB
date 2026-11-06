@@ -1,20 +1,42 @@
-import Link from "next/link";
+"use client";
+
 import { UxAvatar } from "@/components/ux-avatar";
-import { AnswerFeedback } from "./answer-feedback";
-import { AnswerProjectCard } from "./answer-project-card";
-import { ThinkingDots } from "./thinking-dots";
-import type { Turn } from "./use-ask";
+import { AnswerActions } from "./answer-actions";
+import { AnswerError } from "./answer-error";
+import { doneLine, type Turn } from "./ask-events";
+import { AnswerBlocks } from "./blocks/answer-blocks";
+import { ProjectCards } from "./blocks/project-list-block";
+import { FollowUps } from "./follow-ups";
+import { ENTER, SUGGESTION } from "./pulse-classes";
+import { DoneLine, TurnStatus } from "./turn-status";
+import { turnElementId } from "./use-thread-scroll";
 import { VerdictBadge } from "./verdict-badge";
 
-// Pulse rises each new turn 12px into place.
-const ENTER = "animate-in fade-in-0 slide-in-from-bottom-3 duration-350 ease-pulse motion-reduce:animate-none";
+interface AnswerTurnProps {
+  turn: Turn;
+  onOpenProject: (slug: string) => void;
+  onAsk: (question: string) => void;
+  onRetry: (key: string) => void;
+  /** Only the latest finished answer offers follow-ups. */
+  followUps?: readonly string[];
+  busy: boolean;
+}
 
-export function AnswerTurn({ turn, onOpenProject }: { turn: Turn; onOpenProject: (slug: string) => void }) {
+/**
+ * One question and its answer. The answer reads top to bottom: the done
+ * line, the verdict, the reply, the rich blocks, the records it used, then
+ * what you can do with it and where to go next (SPEC answer rules 1 and 5).
+ */
+export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = [], busy }: AnswerTurnProps) {
   const streaming = turn.state === "streaming";
-  const waiting = streaming && !turn.text && turn.projects.length === 0;
+  const waiting = streaming && !turn.text && turn.projects.length === 0 && turn.blocks.length === 0;
+  // Agent answers carry cards without a list block; show them as the default grid.
+  const looseCards = !turn.blocks.some((block) => block.kind === "project_list");
 
   return (
-    <li className="flex flex-col gap-8">
+    // Pulse: a question sits 12px above its answer; pairs are 32px apart (set on the list).
+    // The scroll margin clears the sticky header: two rows on phones, one from sm up.
+    <li id={turnElementId(turn.key)} className="flex scroll-mt-36 flex-col gap-3 sm:scroll-mt-24">
       {/* The user's turn: a solid ink bubble whose sharp top-right corner is the speech tail. */}
       <p
         className={`max-w-[45rem] self-end rounded-2xl rounded-tr-md bg-primary px-5 py-3 text-base leading-relaxed whitespace-pre-line text-primary-foreground ${ENTER}`}
@@ -23,45 +45,24 @@ export function AnswerTurn({ turn, onOpenProject }: { turn: Turn; onOpenProject:
         {turn.question}
       </p>
 
-      <section aria-label="Answer" aria-busy={streaming} className={`flex min-w-0 items-start gap-3 ${ENTER}`}>
+      <section aria-label="Answer" className={`flex min-w-0 items-start gap-3 ${ENTER}`}>
         <UxAvatar />
-        <div className="flex min-w-0 flex-1 flex-col gap-4 pt-1">
-          {waiting && (
-            <p className="flex items-center gap-2 text-base text-foreground/80">
-              {turn.status ?? "Thinking"}…
-              <ThinkingDots />
-            </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-5 pt-1">
+          {waiting && <TurnStatus status={turn.status} steps={turn.steps} startedAt={turn.startedAt} />}
+          {turn.state === "done" && <DoneLine text={doneLine(turn)} />}
+
+          {(turn.verdict || turn.text) && (
+            <div className="flex flex-col gap-3">
+              {turn.verdict && <VerdictBadge verdict={turn.verdict} criteria={turn.criteria} />}
+              {turn.text && <p className="text-base leading-relaxed break-words whitespace-pre-line">{turn.text}</p>}
+            </div>
           )}
 
-          {turn.verdict && <VerdictBadge verdict={turn.verdict} />}
+          {turn.blocks.length > 0 && <AnswerBlocks blocks={turn.blocks} projects={turn.projects} onOpenProject={onOpenProject} />}
+          {looseCards && <ProjectCards projects={turn.projects} onOpen={onOpenProject} />}
 
-          {turn.text && (
-            <p className="text-base leading-relaxed break-words whitespace-pre-line">
-              {turn.text}
-              {streaming && (
-                <span className="ml-2 inline-flex align-middle">
-                  <ThinkingDots />
-                </span>
-              )}
-            </p>
-          )}
-
-          {turn.projects.length > 0 && (
-            <ul className="grid gap-4 sm:grid-cols-2" aria-label="Matching projects">
-              {turn.projects.map((project) => (
-                <li key={project.slug}>
-                  <AnswerProjectCard project={project} onOpen={onOpenProject} />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {turn.state === "stopped" && <p className="text-sm text-foreground/60">Stopped.</p>}
-          {turn.state === "error" && (
-            <p role="alert" className="text-destructive">
-              {turn.error}
-            </p>
-          )}
+          {turn.state === "stopped" && <p className="text-sm text-foreground/60">Stopped. Ask again whenever you&apos;re ready.</p>}
+          {turn.state === "error" && turn.error && <AnswerError error={turn.error} onRetry={() => onRetry(turn.key)} />}
 
           {turn.state === "done" && (
             <div className="flex flex-col gap-4">
@@ -71,17 +72,16 @@ export function AnswerTurn({ turn, onOpenProject }: { turn: Turn; onOpenProject:
                   {turn.records.map((record, index) => (
                     <span key={record.slug}>
                       {index > 0 && ", "}
-                      <Link
-                        href={`/projects/${record.slug}`}
-                        className="text-foreground/70 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground hover:decoration-foreground/40"
-                      >
+                      <button type="button" aria-haspopup="dialog" onClick={() => onOpenProject(record.slug)} className={`${SUGGESTION} text-sm`}>
                         {record.name}
-                      </Link>
+                      </button>
                     </span>
                   ))}
                 </p>
               )}
-              {turn.turnId && <AnswerFeedback turnId={turn.turnId} preview={turn.preview} />}
+              {/* A question back ("which project?") has nothing to copy or rate; its choices sit in the composer. */}
+              {!turn.blocks.some((block) => block.kind === "choices") && <AnswerActions turn={turn} onRetry={() => onRetry(turn.key)} />}
+              <FollowUps questions={followUps} onAsk={onAsk} disabled={busy} />
             </div>
           )}
         </div>

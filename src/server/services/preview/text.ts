@@ -1,3 +1,4 @@
+import { listPhrase } from "@/lib/list-phrase";
 import type { ProjectBrief } from "@/server/services/project-brief";
 import { sectionQuestion, type Section } from "./intent";
 import type { Criterion } from "./match";
@@ -8,11 +9,7 @@ import type { Criterion } from "./match";
  * limits first, short sentences, no greetings (SPEC rule 6, AI-native §7.3).
  */
 
-/** "a", "a and b", "a, b and c". */
-export function listPhrase(items: readonly string[]): string {
-  if (items.length <= 1) return items[0] ?? "";
-  return `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
+export { listPhrase };
 
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
 const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;

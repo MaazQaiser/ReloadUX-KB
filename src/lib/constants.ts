@@ -147,8 +147,12 @@ export const ANSWER_VERDICT = tagList({
   no: "No",
 });
 
-/** Shown on the empty Ask screen so people see the kind of question that works. */
+/**
+ * Shown on the empty Ask screen so people see the kinds of question that
+ * work: matching ("have we…?") and lists (AI-native research rule 7: 3–5 broad starters).
+ */
 export const STARTER_QUESTIONS: readonly string[] = [
+  "Have we built any education platforms?",
   "Have we done a healthcare chatbot?",
   "Which fintech mobile apps have we designed?",
   "Show me dashboards we've built for HR or legal teams.",
