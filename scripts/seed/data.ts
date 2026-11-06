@@ -1,12 +1,15 @@
 import type { PersonInput } from "@/schemas/person";
-import type { ProjectInput } from "@/schemas/project";
+import { EDUCATION_PROJECTS, TEAM_PEOPLE } from "./education";
+import { link, type SeedProject } from "./types";
+
+export type { SeedProject } from "./types";
 
 /**
  * Fictional people and projects for local development and demos. None of
  * these are real clients, and every link points at example.com.
  */
 
-export const SEED_PEOPLE: PersonInput[] = [
+const DESIGN_PEOPLE: PersonInput[] = [
   { name: "Sara Malik", slug: "sara-malik", email: "sara.malik@example.com", roles: ["designer"] },
   { name: "Hamza Tariq", slug: "hamza-tariq", roles: ["designer"] },
   { name: "Ayesha Noor", slug: "ayesha-noor", roles: ["designer"] },
@@ -15,16 +18,9 @@ export const SEED_PEOPLE: PersonInput[] = [
   { name: "Omar Siddiqui", slug: "omar-siddiqui", roles: ["account_manager", "designer"] },
 ];
 
-/** People are referenced by slug here; the seed swaps in their ids. */
-export type SeedProject = Omit<ProjectInput, "lead_designer" | "designers" | "account_manager"> & {
-  lead_designer: string;
-  designers?: string[];
-  account_manager?: string;
-};
+export const SEED_PEOPLE: PersonInput[] = [...DESIGN_PEOPLE, ...TEAM_PEOPLE];
 
-const link = (label: string, path: string) => ({ label, url: `https://example.com/${path}` });
-
-export const SEED_PROJECTS: SeedProject[] = [
+const PROJECTS: SeedProject[] = [
   {
     name: "Calmly Care",
     slug: "calmly-care",
@@ -198,3 +194,5 @@ export const SEED_PROJECTS: SeedProject[] = [
     summary: "Brand identity for an indie game studio: logo, type and colour system.",
   },
 ];
+
+export const SEED_PROJECTS: SeedProject[] = [...PROJECTS, ...EDUCATION_PROJECTS];

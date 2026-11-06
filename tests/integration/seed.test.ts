@@ -37,6 +37,20 @@ describe("seedDatabase", () => {
     expect(detail?.people.account_manager?.slug).toBe("zara-iqbal");
   });
 
+  it("links each team member to their role, in listed order", async () => {
+    await seedDatabase({ dryRun: false, log });
+
+    const team = (await getProjectDetail("admitly"))?.people.team.map(({ role, person }) => [role, person.slug]);
+    expect(team).toEqual([
+      ["delivery_lead", "usman-raza"],
+      ["product_manager", "mehwish-khan"],
+      ["ux_researcher", "rabia-anwar"],
+      ["front_end_developer", "faisal-javed"],
+      ["back_end_developer", "kamran-aziz"],
+      ["qa_engineer", "nida-farooq"],
+    ]);
+  });
+
   it("is safe to run twice", async () => {
     await seedDatabase({ dryRun: false, log });
     const firstId = (await getProjectDetail("ledgerly"))?.project.id;

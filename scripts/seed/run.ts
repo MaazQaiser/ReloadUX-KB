@@ -29,6 +29,7 @@ function resolvePeople(project: SeedProject, idFor: (slug: string) => string) {
     lead_designer: idFor(project.lead_designer),
     designers: (project.designers ?? []).map(idFor),
     account_manager: project.account_manager && idFor(project.account_manager),
+    team: (project.team ?? []).map((member) => ({ person: idFor(member.person), role: member.role })),
   };
 }
 
