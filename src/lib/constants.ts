@@ -165,6 +165,12 @@ export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
 export const MAX_HISTORY_TURNS = 4;
 /** An earlier answer is trimmed to this before it's sent back as context. */
 export const MAX_HISTORY_ANSWER_LENGTH = 4000;
+/** Projects an earlier turn showed, sent back so "who worked on it?" knows what "it" is. */
+export const MAX_HISTORY_PROJECTS = 5;
+/** Follow-up questions offered after an answer: a few specific ones beat a menu (AI-native research §4.3). */
+export const MAX_FOLLOW_UPS = 3;
+/** Rich parts of one answer (project brief, team, links…); a cap keeps a turn readable. */
+export const MAX_ANSWER_BLOCKS = 12;
 export const MAX_FEEDBACK_NOTE_LENGTH = 1000;
 
 /**
