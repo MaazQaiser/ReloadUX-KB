@@ -20,6 +20,8 @@ interface AnswerTurnProps {
   /** Only the latest finished answer offers follow-ups. */
   followUps?: readonly string[];
   busy: boolean;
+  /** The chat states page holds a waiting example at a set length; the Ask screen runs the clock. */
+  fixedWaitMs?: number;
 }
 
 /**
@@ -27,7 +29,7 @@ interface AnswerTurnProps {
  * line, the verdict, the reply, the rich blocks, the records it used, then
  * what you can do with it and where to go next (SPEC answer rules 1 and 5).
  */
-export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = [], busy }: AnswerTurnProps) {
+export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = [], busy, fixedWaitMs }: AnswerTurnProps) {
   const streaming = turn.state === "streaming";
   const waiting = streaming && !turn.text && turn.projects.length === 0 && turn.blocks.length === 0;
   // Agent answers carry cards without a list block; show them as the default grid.
@@ -48,7 +50,7 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
       <section aria-label="Answer" className={`flex min-w-0 items-start gap-3 ${ENTER}`}>
         <UxAvatar />
         <div className="flex min-w-0 flex-1 flex-col gap-5 pt-1">
-          {waiting && <TurnStatus status={turn.status} steps={turn.steps} startedAt={turn.startedAt} />}
+          {waiting && <TurnStatus status={turn.status} steps={turn.steps} startedAt={turn.startedAt} fixedWaitMs={fixedWaitMs} />}
           {turn.state === "done" && <DoneLine text={doneLine(turn)} />}
 
           {(turn.verdict || turn.text) && (

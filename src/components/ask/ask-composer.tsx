@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type KeyboardEvent, type Ref } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent, type Ref } from "react";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,8 @@ interface ComposerProps {
   offline: boolean;
   /** When the answer is a question back (which project?), its options sit here as chips. */
   choices: readonly { label: string; question: string }[];
+  /** False shows it in the page flow, as the chat states page does; the Ask screen floats it. */
+  docked?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
 }
 
@@ -33,8 +35,12 @@ function placeholder({ busy, offline, expanded }: { busy: boolean; offline: bool
  * adds a line, Stop replaces Send while an answer is on its way, and a scope
  * line says where answers come from (AI-native research §4.1).
  */
-export function AskComposer({ value, onChange, onSend, onStop, busy, offline, choices, ref }: ComposerProps) {
+export function AskComposer({ value, onChange, onSend, onStop, busy, offline, choices, docked = true, ref }: ComposerProps) {
   const [focused, setFocused] = useState(false);
+  // Unique ids, so several composers (the chat states page) keep their labels apart.
+  const id = useId();
+  const inputId = docked ? "ask-question" : `ask-question-${id}`;
+  const hintId = `${inputId}-hint`;
   const expanded = focused || value.trim() !== "" || busy || choices.length > 0;
 
   function onSubmit(event: FormEvent) {
@@ -54,9 +60,12 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
     // Only the shell takes clicks, so the page stays scrollable around it.
     <form
       onSubmit={onSubmit}
-      className="pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-2 px-4 sm:px-6"
+      className={cn(
+        "flex flex-col items-center gap-2",
+        docked && "pointer-events-none fixed inset-x-0 bottom-[calc(1.5rem+env(safe-area-inset-bottom))] z-30 px-4 sm:px-6",
+      )}
     >
-      <Label htmlFor="ask-question" className="sr-only">
+      <Label htmlFor={inputId} className="sr-only">
         Ask about past projects
       </Label>
       {/* Compact until someone clicks in, types, is waiting or has choices to pick from; then it opens up. */}
@@ -84,13 +93,13 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
         <div className="flex items-end gap-2 rounded-3xl border bg-muted p-1.5 transition-colors duration-300 focus-within:border-foreground/25">
           <Textarea
             ref={ref}
-            id="ask-question"
+            id={inputId}
             value={value}
             maxLength={MAX_QUESTION_LENGTH}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={onKeyDown}
             placeholder={placeholder({ busy, offline, expanded })}
-            aria-describedby="ask-hint"
+            aria-describedby={hintId}
             className="max-h-48 min-h-10 resize-none rounded-none border-0 bg-transparent px-3 py-2.5 text-sm hover:bg-transparent focus-visible:ring-0 md:text-sm"
             rows={1}
           />
@@ -105,7 +114,7 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
           )}
         </div>
       </div>
-      <p id="ask-hint" className={cn("pointer-events-auto text-center text-xs text-pulse-muted", !expanded && "sr-only")}>
+      <p id={hintId} className={cn("pointer-events-auto text-center text-xs text-pulse-muted", !expanded && "sr-only")}>
         Answers come only from our project records. Enter to send, Shift+Enter for a new line{busy ? ", Esc to stop" : ""}.
       </p>
     </form>

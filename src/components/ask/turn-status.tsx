@@ -10,15 +10,27 @@ import { ThinkingDots } from "./thinking-dots";
  * real step ("Searching 11 projects…") with Pulse's dots, and past ten
  * seconds every step so far with an estimate. Never a spinner or a skeleton.
  */
-export function TurnStatus({ status, steps, startedAt }: { status?: string; steps: readonly string[]; startedAt: number }) {
+export function TurnStatus({
+  status,
+  steps,
+  startedAt,
+  fixedWaitMs,
+}: {
+  status?: string;
+  steps: readonly string[];
+  startedAt: number;
+  /** Holds the wait at this length instead of running the clock (the chat states page). */
+  fixedWaitMs?: number;
+}) {
   const [now, setNow] = useState(startedAt);
   useEffect(() => {
+    if (fixedWaitMs !== undefined) return;
     const tick = () => setNow(Date.now());
     tick();
     const timer = setInterval(tick, 200);
     return () => clearInterval(timer);
-  }, []);
-  const stage = waitingStage(now - startedAt);
+  }, [fixedWaitMs]);
+  const stage = waitingStage(fixedWaitMs ?? now - startedAt);
   if (stage === "hidden") return null;
 
   return (

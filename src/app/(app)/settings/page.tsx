@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import {
+  DesignReviewSection,
   EvalSection,
   IntegrationsSection,
   LibraryHealthSection,
@@ -44,6 +45,7 @@ async function SettingsView() {
       <LibraryHealthSection health={health} ask={ask} />
       <TagListsSection catalog={catalog} />
       <EvalSection />
+      <DesignReviewSection />
     </div>
   );
 }
