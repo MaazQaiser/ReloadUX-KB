@@ -241,3 +241,28 @@ export const projectChunks = pgTable(
     index("project_chunks_embedding").using("hnsw", table.embedding.op("vector_cosine_ops")),
   ],
 );
+
+/**
+ * Notion workspaces an admin connected with OAuth, one row per workspace.
+ * Tokens are encrypted by server/crypto/secret-box before they reach this table,
+ * and cleared when the workspace is disconnected (the row stays, soft-deleted).
+ */
+export const notionConnections = pgTable(
+  "notion_connections",
+  {
+    id: id(),
+    workspace_id: text("workspace_id").notNull(),
+    workspace_name: text("workspace_name"),
+    workspace_icon: text("workspace_icon"),
+    bot_id: text("bot_id").notNull(),
+    access_token_encrypted: text("access_token_encrypted"),
+    refresh_token_encrypted: text("refresh_token_encrypted"),
+    connected_by: text("connected_by")
+      .notNull()
+      .references(() => users.id),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    deleted_at: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("notion_connections_workspace_unique").on(table.workspace_id)],
+);

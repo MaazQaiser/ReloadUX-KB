@@ -118,6 +118,16 @@ export const USER_ROLE = tagList({
 /** "__session" is the one cookie name Firebase Hosting forwards, so keep it if hosting changes. */
 export const SESSION_COOKIE_NAME = "__session";
 
+/** Where Notion sends an admin back after they approve access; registered on the Notion connection. */
+export const NOTION_CALLBACK_PATH = "/api/notion/callback";
+/** Holds the OAuth `state` between leaving for Notion and coming back, so a forged callback is refused. */
+export const NOTION_OAUTH_STATE_COOKIE = "notion_oauth_state";
+/** Time allowed to finish approving in Notion. */
+export const NOTION_OAUTH_STATE_MAX_AGE_SECONDS = 600;
+/** Outcomes the callback reports to Settings in `?notion=`. */
+export const NOTION_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "failed", "not_configured"] as const;
+export type NotionConnectOutcome = (typeof NOTION_CONNECT_OUTCOMES)[number];
+
 /** Slugs that would collide with routes under /projects (the form and the library tabs). */
 export const RESERVED_PROJECT_SLUGS: readonly string[] = ["new", "visuals", "drafts", "review"];
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { NOTION_CALLBACK_PATH } from "@/lib/constants";
 
 export const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 export type LogLevel = z.infer<typeof logLevelSchema>;
@@ -136,6 +137,49 @@ let cachedAuth: AuthConfig | null | undefined;
 export function getAuthConfig(): AuthConfig | null {
   if (cachedAuth === undefined) cachedAuth = parseAuthConfig(process.env);
   return cachedAuth;
+}
+
+const notionEnvSchema = z.object({
+  NOTION_OAUTH_CLIENT_ID: z.string().trim().min(1),
+  NOTION_OAUTH_CLIENT_SECRET: z.string().trim().min(1),
+  // AES-256 needs exactly 32 bytes; generate with `openssl rand -base64 32`.
+  NOTION_TOKEN_ENCRYPTION_KEY: z
+    .string()
+    .transform((key) => Buffer.from(key, "base64"))
+    .refine((key) => key.length === 32, "must be 32 bytes, base64-encoded (openssl rand -base64 32)"),
+  // The redirect URI is built from this, so it must match one registered on the Notion connection.
+  APP_URL: z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, "")),
+});
+
+export interface NotionConfig {
+  clientId: string;
+  clientSecret: string;
+  encryptionKey: Buffer;
+  redirectUri: string;
+}
+
+const NOTION_VARIABLES = ["NOTION_OAUTH_CLIENT_ID", "NOTION_OAUTH_CLIENT_SECRET", "NOTION_TOKEN_ENCRYPTION_KEY"];
+
+/**
+ * Returns null when the Notion connection isn't set up at all, so Settings can
+ * say so. A partial configuration is a mistake, so it throws.
+ */
+export function parseNotionConfig(source: EnvSource): NotionConfig | null {
+  if (!NOTION_VARIABLES.some((name) => source[name]?.trim())) return null;
+  const env = parseEnv(notionEnvSchema, source);
+  return {
+    clientId: env.NOTION_OAUTH_CLIENT_ID,
+    clientSecret: env.NOTION_OAUTH_CLIENT_SECRET,
+    encryptionKey: env.NOTION_TOKEN_ENCRYPTION_KEY,
+    redirectUri: `${env.APP_URL}${NOTION_CALLBACK_PATH}`,
+  };
+}
+
+let cachedNotion: NotionConfig | null | undefined;
+
+export function getNotionConfig(): NotionConfig | null {
+  if (cachedNotion === undefined) cachedNotion = parseNotionConfig(process.env);
+  return cachedNotion;
 }
 
 export interface Integrations {

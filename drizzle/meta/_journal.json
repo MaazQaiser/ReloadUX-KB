@@ -15,6 +15,13 @@
       "when": 1793105748377,
       "tag": "0001_init",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793975790418,
+      "tag": "0002_notion-connections",
+      "breakpoints": true
     }
   ]
 }
