@@ -1,6 +1,6 @@
 import type { ValidationIssue } from "./result";
 import type { Link } from "@/schemas/common";
-import type { Project, ProjectInput } from "@/schemas/project";
+import type { Project, ProjectInput, TeamMember } from "@/schemas/project";
 import type { ProjectFormValues } from "@/schemas/project-form";
 
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -46,6 +46,7 @@ export function emptyFormValues(): ProjectFormValues {
     lead_designer: "",
     designers: [],
     account_manager: "",
+    team: [],
     delivered_to_name: "",
     delivered_to_role: "",
     start_date: "",
@@ -84,6 +85,7 @@ export function toFormValues(project: Project): ProjectFormValues {
     lead_designer: project.lead_designer,
     designers: project.designers,
     account_manager: project.account_manager ?? "",
+    team: project.team.map(({ role, person }) => ({ role, person })),
     delivered_to_name: project.delivered_to?.name ?? "",
     delivered_to_role: project.delivered_to?.role ?? "",
     start_date: toDay(project.start_date),
@@ -130,6 +132,10 @@ export function toProjectInput(values: ProjectFormValues, slug: string): Project
     lead_designer: values.lead_designer,
     designers: values.designers,
     account_manager: optional(values.account_manager),
+    // A half-filled row passes through so the save service reports what's missing on it.
+    team: values.team
+      .filter((row) => !isBlankRow(row))
+      .map((row) => ({ person: row.person, role: row.role as TeamMember["role"] })),
     delivered_to: deliveredTo ? { name: deliveredTo, role: optional(values.delivered_to_role) } : undefined,
     start_date: toDate(values.start_date),
     delivery_date: toDate(values.delivery_date),

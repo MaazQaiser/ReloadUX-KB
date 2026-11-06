@@ -7,6 +7,7 @@ import {
   productTypeSchema,
   projectStatusSchema,
   serviceSchema,
+  teamRoleSchema,
 } from "./tags";
 
 /**
@@ -36,6 +37,8 @@ export const projectFormValuesSchema = z.object({
   lead_designer: text(24),
   designers: z.array(text(24)).max(50),
   account_manager: text(24),
+  // A role picked with no person yet is a row still being filled in.
+  team: rows(z.object({ role: teamRoleSchema.or(z.literal("")), person: text(24) })),
   delivered_to_name: text(200),
   delivered_to_role: text(200),
 
@@ -61,4 +64,5 @@ export const projectFormValuesSchema = z.object({
 });
 
 export type ProjectFormValues = z.infer<typeof projectFormValuesSchema>;
-export type LinkField = "figma_files" | "prototype_url" | "live_url" | "case_study_url" | "drive_folder";
+export type TeamRow = ProjectFormValues["team"][number];
+export type LinkField ="figma_files" | "prototype_url" | "live_url" | "case_study_url" | "drive_folder";

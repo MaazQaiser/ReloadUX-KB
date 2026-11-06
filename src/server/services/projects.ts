@@ -9,7 +9,7 @@ import type { Actor } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import { projectInputSchema, type Project, type ProjectFields, type ProjectInput } from "@/schemas/project";
 import type { Pagination, ProjectFilters } from "@/schemas/project-filters";
-import type { ReviewStatus } from "@/schemas/tags";
+import type { ReviewStatus, TeamRole } from "@/schemas/tags";
 import { findPeopleByIds, listPeople } from "@/server/repositories/people";
 import {
   findProjectBySlug,
@@ -38,6 +38,18 @@ interface PreparedProject {
   searchText: string;
 }
 
+/** Everyone a project points at, each once: lead, designers, account manager and team. */
+function referencedPeople(project: Pick<Project, "lead_designer" | "designers" | "account_manager" | "team">): string[] {
+  return [
+    ...new Set([
+      project.lead_designer,
+      ...project.designers,
+      ...(project.account_manager ? [project.account_manager] : []),
+      ...project.team.map((member) => member.person),
+    ]),
+  ];
+}
+
 /**
  * Validation, the people check and search_text: the steps every save shares,
  * whichever entry point (form, admin chat, import, seed) it comes from.
@@ -47,8 +59,7 @@ async function prepareProject(input: ProjectInput): Promise<Result<PreparedProje
   const parsed = projectInputSchema.safeParse(input);
   if (!parsed.success) return err({ kind: "invalid", issues: toValidationIssues(parsed.error) });
 
-  const { lead_designer, designers, account_manager } = parsed.data;
-  const referenced = [...new Set([lead_designer, ...designers, ...(account_manager ? [account_manager] : [])])];
+  const referenced = referencedPeople(parsed.data);
   const catalog = await getTagCatalog();
   const unknownTagValues = unknownTags(catalog, {
     industry: [parsed.data.industry],
@@ -117,6 +128,8 @@ export interface ProjectPeople {
   lead_designer: Person | null;
   designers: Person[];
   account_manager: Person | null;
+  /** In form order; members whose person no longer exists are left out. */
+  team: { role: TeamRole; person: Person }[];
 }
 
 export interface ProjectDetail {
@@ -129,8 +142,7 @@ export async function getProjectDetail(slug: string): Promise<ProjectDetail | nu
   const project = await findProjectBySlug(slug);
   if (!project) return null;
 
-  const ids = [project.lead_designer, ...project.designers, ...(project.account_manager ? [project.account_manager] : [])];
-  const byId = new Map((await findPeopleByIds([...new Set(ids)])).map((person) => [person.id, person]));
+  const byId = new Map((await findPeopleByIds(referencedPeople(project))).map((person) => [person.id, person]));
 
   return {
     project,
@@ -138,6 +150,10 @@ export async function getProjectDetail(slug: string): Promise<ProjectDetail | nu
       lead_designer: byId.get(project.lead_designer) ?? null,
       designers: project.designers.flatMap((id) => byId.get(id) ?? []),
       account_manager: (project.account_manager && byId.get(project.account_manager)) || null,
+      team: project.team.flatMap(({ role, person }) => {
+        const found = byId.get(person);
+        return found ? [{ role, person: found }] : [];
+      }),
     },
     completeness: getCompleteness(project),
   };

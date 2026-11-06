@@ -122,6 +122,25 @@ export const projectDesigners = pgTable(
   (table) => [primaryKey({ columns: [table.project_id, table.person_id] }), index("project_designers_person").on(table.person_id)],
 );
 
+/** A project's team beyond its designers: one row per person per role, in the order the form lists them. */
+export const projectTeam = pgTable(
+  "project_team",
+  {
+    project_id: text("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    person_id: text("person_id")
+      .notNull()
+      .references(() => people.id),
+    role: text("role").notNull(),
+    position: integer("position").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.project_id, table.person_id, table.role] }),
+    index("project_team_person").on(table.person_id),
+  ],
+);
+
 export const users = pgTable(
   "users",
   {

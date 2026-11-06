@@ -93,9 +93,28 @@ export const BUSINESS_MODEL = tagList({
 /** Personas are short ("Finance lead at a mid-size firm"); a handful is plenty to describe the audience. */
 export const MAX_PERSONAS = 10;
 
+/**
+ * Roles on a project's team beyond its designers and account manager, so
+ * "who was the delivery lead?" is an exact lookup (SPEC.md decisions log, 2026-11-06).
+ * Ordered as the team is listed: delivery and product first, then design research, then engineering.
+ */
+export const TEAM_ROLE = tagList({
+  delivery_lead: "delivery lead",
+  product_manager: "product manager",
+  ux_researcher: "UX researcher",
+  front_end_developer: "front-end developer",
+  mobile_developer: "mobile developer",
+  back_end_developer: "back-end developer",
+  qa_engineer: "QA engineer",
+});
+
+/** A team rarely tops a dozen; 30 leaves room without letting a bad import run away. */
+export const MAX_TEAM_MEMBERS = 30;
+
 export const PERSON_ROLE = tagList({
   designer: "designer",
   account_manager: "account manager",
+  ...TEAM_ROLE.labels,
 });
 
 export const REVIEW_STATUS = tagList({

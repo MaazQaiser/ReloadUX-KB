@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PERSON_ROLE, PROJECT_STATUS, REVIEW_STATUS, USER_ROLE } from "@/lib/constants";
+import { PERSON_ROLE, PROJECT_STATUS, REVIEW_STATUS, TEAM_ROLE, USER_ROLE } from "@/lib/constants";
 import { uniqueList } from "./common";
 
 /**
@@ -17,6 +17,7 @@ export const aiFeatureSchema = tagKeySchema;
 export const flowSchema = tagKeySchema;
 export const businessModelSchema = tagKeySchema;
 export const personRoleSchema = z.enum(PERSON_ROLE.keys);
+export const teamRoleSchema = z.enum(TEAM_ROLE.keys);
 export const reviewStatusSchema = z.enum(REVIEW_STATUS.keys);
 export const userRoleSchema = z.enum(USER_ROLE.keys);
 
@@ -39,5 +40,6 @@ export type AiFeature = z.infer<typeof aiFeatureSchema>;
 export type Flow = z.infer<typeof flowSchema>;
 export type BusinessModel = z.infer<typeof businessModelSchema>;
 export type PersonRole = z.infer<typeof personRoleSchema>;
+export type TeamRole = z.infer<typeof teamRoleSchema>;
 export type ReviewStatus = z.infer<typeof reviewStatusSchema>;
 export type UserRole = z.infer<typeof userRoleSchema>;

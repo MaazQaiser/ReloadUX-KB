@@ -50,6 +50,7 @@ const stored: Project = {
   status: "delivered",
   product_types: ["web_app"],
   designers: [ALI],
+  team: [],
   id: "64b7f0c2a1b2c3d4e5f60720",
   review_status: "approved",
   ...AUDIT,
@@ -64,6 +65,7 @@ function projectDefaults() {
     business_model: [],
     personas: [],
     designers: [],
+    team: [],
     milestones: [],
     figma_files: [],
     prototype_url: [],
@@ -139,6 +141,7 @@ describe("getProjectDetail", () => {
       lead_designer: person(SARA, "Sara"),
       designers: [person(ALI, "Ali")],
       account_manager: person(OMAR, "Omar"),
+      team: [],
     });
     expect(detail?.completeness.missing).not.toContain("designers");
     expect(detail?.completeness.missing).toContain("figma_files");
@@ -150,7 +153,30 @@ describe("getProjectDetail", () => {
 
     const detail = await getProjectDetail("elia-wellness");
 
-    expect(detail?.people).toEqual({ lead_designer: null, designers: [], account_manager: null });
+    expect(detail?.people).toEqual({ lead_designer: null, designers: [], account_manager: null, team: [] });
+  });
+
+  it("resolves the team in listed order, leaving out people who no longer exist", async () => {
+    const NOOR = "64b7f0c2a1b2c3d4e5f6071b";
+    const GONE = "64b7f0c2a1b2c3d4e5f6071c";
+    vi.mocked(projectsRepository.findProjectBySlug).mockResolvedValue({
+      ...stored,
+      team: [
+        { person: NOOR, role: "delivery_lead" },
+        { person: GONE, role: "qa_engineer" },
+        { person: ALI, role: "front_end_developer" },
+      ],
+    });
+    vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([person(SARA, "Sara"), person(ALI, "Ali"), person(NOOR, "Noor")]);
+
+    const detail = await getProjectDetail("elia-wellness");
+
+    expect(peopleRepository.findPeopleByIds).toHaveBeenCalledWith([SARA, ALI, OMAR, NOOR, GONE]);
+    expect(detail?.people.team).toEqual([
+      { role: "delivery_lead", person: person(NOOR, "Noor") },
+      { role: "front_end_developer", person: person(ALI, "Ali") },
+    ]);
+    expect(detail?.completeness.missing).not.toContain("team");
   });
 });
 

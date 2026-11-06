@@ -2,6 +2,7 @@ import type { Link as ProjectLink } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import type { ProjectDetail } from "@/server/services/projects";
 import { formatDate, formatWeeks } from "@/lib/format";
+import { groupTeamByRole } from "@/lib/team";
 import { CompletenessMeter } from "./completeness-meter";
 import { DetailSection, Field, FieldList, NotRecorded } from "./section";
 
@@ -45,13 +46,18 @@ export function ProjectSidebar({ detail: { project, people, completeness } }: { 
     <aside className="flex min-w-0 flex-col gap-10">
       <CompletenessMeter completeness={completeness} />
 
-      <DetailSection title="People">
+      <DetailSection title="Team">
         <FieldList>
           <Field label="Lead designer">{personName(people.lead_designer)}</Field>
           <Field label="Designers">
             {people.designers.length > 0 ? people.designers.map(personName).join(", ") : null}
           </Field>
           <Field label="Account manager">{personName(people.account_manager)}</Field>
+          {groupTeamByRole(people.team).map((group) => (
+            <Field key={group.role} label={group.label}>
+              {group.people.map(personName).join(", ")}
+            </Field>
+          ))}
           <Field label="Delivered to">
             {project.delivered_to &&
               [project.delivered_to.name, project.delivered_to.role].filter(Boolean).join(", ")}

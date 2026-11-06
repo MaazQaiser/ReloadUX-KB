@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
-import { projectDesigners, projects } from "@/server/db/schema";
+import { projectDesigners, projects, projectTeam } from "@/server/db/schema";
 import {
   findProjectBySlug,
   insertProject,
@@ -91,6 +91,26 @@ describe("upsertProjectBySlug", () => {
 
     expect(rows).toEqual([{ project_id: saved.id, person_id: SARA, position: 0 }]);
     expect(saved.designers).toEqual([SARA]);
+  });
+
+  it("stores the team in form order and replaces it on the next save", async () => {
+    const team = [
+      { person: ALI, role: "delivery_lead" },
+      { person: SARA, role: "front_end_developer" },
+      { person: ALI, role: "product_manager" },
+    ] as const;
+    const saved = await upsertProjectBySlug({ ...elia, team: [...team] }, SEED);
+    expect(saved.team).toEqual(team);
+    expect((await findProjectBySlug(elia.slug))?.team).toEqual(team);
+
+    const resaved = await upsertProjectBySlug({ ...elia, team: [{ person: SARA, role: "qa_engineer" }] }, SEED);
+    expect(resaved.team).toEqual([{ person: SARA, role: "qa_engineer" }]);
+    const rows = await (await getDb()).select().from(projectTeam).where(eq(projectTeam.project_id, saved.id));
+    expect(rows).toEqual([{ project_id: saved.id, person_id: SARA, role: "qa_engineer", position: 0 }]);
+  });
+
+  it("reads an empty team when none is recorded", async () => {
+    expect((await upsertProjectBySlug(elia, SEED)).team).toEqual([]);
   });
 
   it("refuses a lead designer who isn't in people", async () => {
