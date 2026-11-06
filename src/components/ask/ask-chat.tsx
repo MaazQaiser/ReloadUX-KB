@@ -36,7 +36,8 @@ export function AskChat({ starters, name, preview }: { starters: readonly string
   // Hand focus back to the box when an answer ends, so the next question is one keystroke away.
   const lastState = lastTurn?.state;
   useEffect(() => {
-    if (lastState && lastState !== "streaming") inputRef.current?.focus();
+    // preventScroll: focusing must not cancel the smooth scroll that brings the new answer into view.
+    if (lastState && lastState !== "streaming") inputRef.current?.focus({ preventScroll: true });
   }, [lastState]);
 
   // Esc stops an answer on its way, unless it's closing the project panel.
@@ -59,7 +60,7 @@ export function AskChat({ starters, name, preview }: { starters: readonly string
   function newChat() {
     reset();
     setQuestion("");
-    inputRef.current?.focus();
+    inputRef.current?.focus({ preventScroll: true });
   }
 
   return (
