@@ -2,6 +2,7 @@ import "server-only";
 import { and, count, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import { conversations } from "@/server/db/schema";
+import type { FeedbackReason } from "@/schemas/answer";
 import { conversationSchema, type Conversation, type NewConversation } from "@/schemas/conversation";
 import { fromRow, newId } from "./rows";
 
@@ -20,7 +21,7 @@ export async function insertConversation(turn: NewConversation): Promise<void> {
 export async function setConversationFeedback(
   turnId: string,
   userId: string,
-  feedback: { rating: "up" | "down"; note?: string },
+  feedback: { rating: "up" | "down"; reason?: FeedbackReason; note?: string },
 ): Promise<Conversation | null> {
   const [saved] = await (await getDb())
     .update(conversations)

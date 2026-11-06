@@ -174,6 +174,18 @@ export const MAX_ANSWER_BLOCKS = 12;
 export const MAX_FEEDBACK_NOTE_LENGTH = 1000;
 
 /**
+ * Why an answer got a thumbs down, picked as a chip before the optional note,
+ * so the review queue can group gaps by cause (AI-native research §4.11).
+ */
+export const FEEDBACK_REASON = tagList({
+  wrong_project: "Wrong project",
+  missing_project: "Missing a project",
+  out_of_date: "Out-of-date details",
+  wrong_verdict: "Wrong verdict",
+  other: "Other",
+});
+
+/**
  * Tag lists admins can add values to in Settings. Built-in values here never
  * change; added ones live in the tag_values table. Status and roles stay
  * fixed because code depends on each value.

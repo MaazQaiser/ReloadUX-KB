@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ANSWER_VERDICT,
+  FEEDBACK_REASON,
   MAX_ANSWER_BLOCKS,
   MAX_FEEDBACK_NOTE_LENGTH,
   MAX_HISTORY_ANSWER_LENGTH,
@@ -90,9 +91,13 @@ export const askEventSchema = z.discriminatedUnion("type", [
   }),
 ]);
 
+export const feedbackReasonSchema = z.enum(FEEDBACK_REASON.keys);
+
 export const answerFeedbackSchema = z.object({
   turn_id: z.uuid(),
   rating: z.enum(["up", "down"]),
+  /** What was wrong, for a thumbs down. */
+  reason: feedbackReasonSchema.optional(),
   note: z.string().trim().max(MAX_FEEDBACK_NOTE_LENGTH).optional(),
 });
 
@@ -104,3 +109,4 @@ export type AskErrorCode = z.infer<typeof askErrorCodeSchema>;
 export type AskEvent = z.infer<typeof askEventSchema>;
 export type AskHistoryTurn = z.infer<typeof askRequestSchema>["history"][number];
 export type AnswerFeedback = z.infer<typeof answerFeedbackSchema>;
+export type FeedbackReason = z.infer<typeof feedbackReasonSchema>;

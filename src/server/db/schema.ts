@@ -194,7 +194,8 @@ export const conversations = pgTable(
     input_tokens: integer("input_tokens"),
     output_tokens: integer("output_tokens"),
     preview: boolean("preview").notNull(),
-    feedback: jsonb("feedback").$type<{ rating: "up" | "down"; note?: string; at: string }>(),
+    // reason: a FEEDBACK_REASON key, chosen with a thumbs down.
+    feedback: jsonb("feedback").$type<{ rating: "up" | "down"; reason?: string; note?: string; at: string }>(),
     created_at: timestamp("created_at", { withTimezone: true }).notNull(),
   },
   (table) => [uniqueIndex("conversations_turn_id_unique").on(table.turn_id), index("conversations_created_at").on(table.created_at)],

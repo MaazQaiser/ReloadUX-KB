@@ -1,4 +1,5 @@
 import "server-only";
+import { FEEDBACK_REASON } from "@/lib/constants";
 import type { AnswerFeedback, AskEvent, AskHistoryTurn } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
 import { logger } from "@/server/logger";
@@ -44,11 +45,15 @@ export async function* streamAnswer(
  * Returns false when the turn isn't theirs or doesn't exist.
  */
 export async function recordAnswerFeedback(feedback: AnswerFeedback, user: User): Promise<boolean> {
-  const turn = await setConversationFeedback(feedback.turn_id, user.id, { rating: feedback.rating, note: feedback.note });
-  log.info("answer feedback", { turnId: feedback.turn_id, userId: user.id, rating: feedback.rating, found: Boolean(turn) });
+  // A reason only means something with a thumbs down.
+  const reason = feedback.rating === "down" ? feedback.reason : undefined;
+  const turn = await setConversationFeedback(feedback.turn_id, user.id, { rating: feedback.rating, reason, note: feedback.note });
+  log.info("answer feedback", { turnId: feedback.turn_id, userId: user.id, rating: feedback.rating, reason, found: Boolean(turn) });
   if (!turn) return false;
   if (feedback.rating === "down" && !turn.preview) {
-    await insertGap({ question: turn.question, reason: "thumbs_down", note: feedback.note, turn_id: turn.turn_id, user_id: user.id });
+    // The reason leads the gap's note, so the review queue reads "Wrong project: …" at a glance.
+    const note = [reason && FEEDBACK_REASON.labels[reason], feedback.note].filter(Boolean).join(": ") || undefined;
+    await insertGap({ question: turn.question, reason: "thumbs_down", note, turn_id: turn.turn_id, user_id: user.id });
   }
   return true;
 }

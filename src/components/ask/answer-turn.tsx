@@ -81,7 +81,7 @@ export function AnswerTurn({ turn, onOpenProject }: { turn: Turn; onOpenProject:
                   ))}
                 </p>
               )}
-              {turn.turnId && <AnswerFeedback turnId={turn.turnId} />}
+              {turn.turnId && <AnswerFeedback turnId={turn.turnId} preview={turn.preview} />}
             </div>
           )}
         </div>

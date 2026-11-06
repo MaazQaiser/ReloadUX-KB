@@ -70,6 +70,26 @@ describe("recordAnswerFeedback", () => {
     );
   });
 
+  it("stores the reason with a thumbs down and leads the gap's note with it", async () => {
+    vi.mocked(gaps.insertGap).mockClear();
+    vi.mocked(conversations.setConversationFeedback).mockResolvedValue(turn);
+
+    await recordAnswerFeedback({ turn_id: turn.turn_id, rating: "down", reason: "wrong_project", note: "Missed Questline" }, user);
+
+    expect(conversations.setConversationFeedback).toHaveBeenLastCalledWith(turn.turn_id, user.id, {
+      rating: "down",
+      reason: "wrong_project",
+      note: "Missed Questline",
+    });
+    expect(gaps.insertGap).toHaveBeenCalledWith(expect.objectContaining({ note: "Wrong project: Missed Questline" }));
+  });
+
+  it("drops a reason sent with a thumbs up", async () => {
+    vi.mocked(conversations.setConversationFeedback).mockResolvedValue(turn);
+    await recordAnswerFeedback({ turn_id: turn.turn_id, rating: "up", reason: "other" }, user);
+    expect(conversations.setConversationFeedback).toHaveBeenLastCalledWith(turn.turn_id, user.id, { rating: "up", reason: undefined, note: undefined });
+  });
+
   it("doesn't open gaps from preview answers or thumbs up", async () => {
     vi.mocked(gaps.insertGap).mockClear();
     vi.mocked(conversations.setConversationFeedback).mockResolvedValue({ ...turn, preview: true });

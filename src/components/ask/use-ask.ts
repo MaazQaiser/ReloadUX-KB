@@ -18,6 +18,8 @@ export interface Turn {
   text: string;
   /** Set when the answer finishes; feedback is tied to it. */
   turnId?: string;
+  /** A preview answer (no Claude key): its feedback isn't sent to the review queue. */
+  preview?: boolean;
   error?: string;
 }
 
@@ -87,7 +89,7 @@ export function useAsk() {
               update(key, (turn) => ({ text: turn.text + data.delta }));
               break;
             case "done":
-              update(key, () => ({ state: "done", turnId: data.turn_id }));
+              update(key, () => ({ state: "done", turnId: data.turn_id, preview: data.preview }));
               break;
             case "error":
               update(key, () => ({ state: "error", error: data.message }));
