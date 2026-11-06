@@ -165,7 +165,7 @@ The agent improves through its data and feedback, not by retraining the model, a
 
 Migration is a one-time, AI-assisted import with human review, after which the team stops editing project data in Notion.
 
-1. **Connect:** create a Notion internal integration and share the project pages and databases with it; create a Google Cloud service account and share the sheets with its email.
+1. **Connect:** an admin clicks Connect Notion in Settings and approves the app in Notion (OAuth), choosing the project pages and databases it may read; create a Google Cloud service account and share the sheets with its email.
 2. **Export raw:** a script pulls every Notion page (blocks to markdown, properties as JSON) and every sheet row into a staging collection, untouched.
 3. **Group:** Claude clusters staging items by project, since one project may have a Notion page, a sheet row and a case study page on the site.
 4. **Extract:** for each project, Claude fills the data model from all its sources, marks each field with the source it came from, and flags conflicts (two different delivery dates).
@@ -209,7 +209,7 @@ Build in six phases of roughly one week each, shipping something usable from pha
 - [ ] Voyage AI API key (embeddings and reranker)
 - [ ] Cloudflare R2 bucket and access keys
 - [ ] Google Drive folder with one subfolder per project for the screenshot collection
-- [ ] Notion internal integration token, pages shared with it
+- [ ] Notion OAuth connection (client id and secret, redirect URI registered), then Connect Notion in Settings
 - [ ] Firebase project (same Google Cloud project) with Google sign-in enabled, plus a Firebase Admin service account key
 - [ ] Google Cloud service account for Sheets
 - [ ] Vercel project for hosting, plus a cron for weekly jobs
@@ -225,6 +225,7 @@ Decisions made after the original spec, approved by the project owner.
 | --- | --- |
 | 2026-10-09 | Auth uses Firebase Authentication (Google provider) instead of Auth.js; the server verifies tokens with `firebase-admin` and issues session cookies. Roles live in the MongoDB `users` collection. |
 | 2026-10-09 | Sign-in is restricted to `reloadux.com` email addresses (verified email, checked on the server). |
+| 2026-11-06 | Notion connects with OAuth instead of an internal integration token (the workspace does not allow internal connections). An admin connects a workspace from Settings; tokens (access and refresh) are stored AES-256-GCM encrypted in `notion_connections`, one row per workspace, and disconnecting revokes the token in Notion and soft-deletes the row. Only admins can connect or disconnect. |
 | 2026-10-12 | Domain restriction removed. Any verified Google account can sign in. |
 | 2026-10-13 | New accounts start with the `pending` role and see nothing until an admin approves them in Settings. Admins can't change their own role. |
 | 2026-10-09 | New users get the `viewer` role (superseded 2026-10-13: they start as `pending`). Initial admins come from the `INITIAL_ADMIN_EMAILS` environment variable. |
