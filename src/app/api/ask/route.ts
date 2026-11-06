@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { toNdjsonStream } from "@/lib/ndjson";
 import { ASK_RATE_LIMIT } from "@/lib/constants";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { createRateLimiter, retryAfterSeconds } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/safe-redirect";
 import { askRequestSchema } from "@/schemas/answer";
 import { requireApiRole, type ApiAuthError } from "@/server/auth";
@@ -23,7 +23,12 @@ export async function POST(request: NextRequest) {
   const body = askRequestSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return NextResponse.json({ error: "invalid_request" }, { status: 400 });
 
-  if (!allowAsk(auth.value.id)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const limit = allowAsk(auth.value.id);
+  if (!limit.allowed) {
+    // The client counts down from this, so "try again in 12 s" is true.
+    const seconds = retryAfterSeconds(limit.retryAfterMs);
+    return NextResponse.json({ error: "rate_limited", retry_after_s: seconds }, { status: 429, headers: { "retry-after": String(seconds) } });
+  }
 
   const events = streamAnswer(body.data.question, auth.value, { signal: request.signal, history: body.data.history });
   return new Response(toNdjsonStream(events), {

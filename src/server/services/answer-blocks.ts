@@ -116,9 +116,9 @@ export function notRecordedBlock(brief: ProjectBrief, { logged }: { logged: bool
 
 /** On a No: the nearest record, what of the question it covers and what it doesn't. */
 export function closestMatchBlock(
-  brief: ProjectBrief,
-  { covers, missing }: { covers: string[]; missing: string[] },
+  project: { slug: string; name: string },
+  { covers, missing }: { covers: readonly string[]; missing: readonly string[] },
 ): BlockOf<"closest_match"> | null {
   if (missing.length === 0) return null;
-  return { kind: "closest_match", ...ref(brief), covers: covers.slice(0, 6), missing: missing.slice(0, 6) };
+  return { kind: "closest_match", slug: project.slug, name: project.name, covers: covers.slice(0, 6), missing: missing.slice(0, 6) };
 }

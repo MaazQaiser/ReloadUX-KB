@@ -1,0 +1,122 @@
+import "server-only";
+import type { AnswerProject, AskEvent, AskHistoryTurn } from "@/schemas/answer";
+import type { Project } from "@/schemas/project";
+import type { User } from "@/schemas/user";
+import { buildAnswerCards } from "@/server/agent/answer";
+import { logger } from "@/server/logger";
+import { insertConversation } from "@/server/repositories/conversations";
+import { findPeopleByIds } from "@/server/repositories/people";
+import { listAllVisibleProjects } from "@/server/repositories/projects";
+import { getProjectBrief } from "@/server/services/project-brief";
+import { getTagCatalog } from "@/server/services/tags";
+import type { LibraryEntry } from "./match";
+import { choicesReply, focusReply, routeQuestion, searchReply, type Reply } from "./reply";
+
+const log = logger.child({ module: "preview" });
+
+/**
+ * Each status line stays up at least this long, so a fast answer still reads
+ * as "searching, then found" rather than a flash. It's a floor, not added time.
+ */
+export const PREVIEW_STATUS_MIN_MS = 300;
+
+export interface PreviewOptions {
+  signal?: AbortSignal;
+  history?: readonly AskHistoryTurn[];
+  /** Tests pass 0. */
+  statusMinMs?: number;
+}
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function pacer(minMs: number) {
+  let shownAt = Date.now();
+  return async () => {
+    const wait = minMs - (Date.now() - shownAt);
+    if (wait > 0) await pause(wait);
+    shownAt = Date.now();
+  };
+}
+
+function peopleIds(project: Project): string[] {
+  return [project.lead_designer, ...project.designers, ...(project.account_manager ? [project.account_manager] : []), ...project.team.map((member) => member.person)];
+}
+
+/** Every visible project with the names of everyone on it. Hundreds of rows at most, so one read is fine. */
+async function loadLibrary(): Promise<LibraryEntry[]> {
+  const projects = await listAllVisibleProjects();
+  const names = new Map((await findPeopleByIds([...new Set(projects.flatMap(peopleIds))])).map((person) => [person.id, person.name]));
+  return projects.map((project) => ({ project, people: [...new Set(peopleIds(project).flatMap((id) => names.get(id) ?? []))] }));
+}
+
+/** Cards keep the reply's order; a failed cover lookup costs the thumbnails, never the answer. */
+async function cardsFor(reply: Reply, turnId: string): Promise<AnswerProject[]> {
+  if (reply.cards.length === 0) return [];
+  try {
+    return (await buildAnswerCards({ projects: reply.cards })).projects;
+  } catch (error) {
+    log.warn("card lookup failed; answering without cards", { turnId, error });
+    return [];
+  }
+}
+
+/**
+ * The preview answer, used until Claude is connected: it reads the question
+ * with fixed rules and answers from the real records, with the same events
+ * as the agent. Every fact comes from the database.
+ */
+export async function* streamPreviewAnswer(
+  question: string,
+  user: User,
+  { signal, history = [], statusMinMs = PREVIEW_STATUS_MIN_MS }: PreviewOptions = {},
+): AsyncGenerator<AskEvent> {
+  const turnId = crypto.randomUUID();
+  const startedAt = Date.now();
+  const next = pacer(statusMinMs);
+  log.info("ask turn started", { turnId, userId: user.id, preview: true });
+
+  yield { type: "status", label: "Reading the question" };
+  const [library, catalog] = await Promise.all([loadLibrary(), getTagCatalog()]);
+  const route = routeQuestion(question, history, library, catalog);
+
+  let reply: Reply;
+  if (route.kind === "focus") {
+    await next();
+    yield { type: "status", label: `Opening ${route.entry.project.name}` };
+    const brief = await getProjectBrief(route.entry.project.slug);
+    reply = brief ? focusReply(brief, route.sections) : choicesReply([route.entry], "brief");
+  } else if (route.kind === "choices") {
+    reply = choicesReply(route.entries, route.section);
+  } else {
+    await next();
+    yield { type: "status", label: `Searching ${library.length} projects` };
+    reply = searchReply(route, library, catalog);
+  }
+
+  const projects = await cardsFor(reply, turnId);
+  await next();
+  if (signal?.aborted) return;
+
+  const records = projects.length > 0 ? projects.map(({ slug, name }) => ({ slug, name })) : reply.records;
+  // Logged before the reply ends so feedback on this turn always finds it.
+  await insertConversation({
+    turn_id: turnId,
+    user_id: user.id,
+    question,
+    verdict: reply.verdict,
+    project_slugs: records.map((record) => record.slug),
+    tools_called: [],
+    latency_ms: Date.now() - startedAt,
+    preview: true,
+    created_at: new Date(startedAt),
+  });
+
+  yield { type: "answer", verdict: reply.verdict, projects, records, ...(reply.criteria && { criteria: reply.criteria }) };
+  // Cards only refer to slugs we could build; drop list blocks whose projects all failed to load.
+  const shown = new Set(projects.map((project) => project.slug));
+  const blocks = reply.blocks.filter((block) => block.kind !== "project_list" || block.slugs.some((slug) => shown.has(slug)));
+  if (blocks.length > 0) yield { type: "blocks", blocks };
+  // Pulse: text appears at once, with no typing effect.
+  yield { type: "text", delta: reply.text };
+  yield { type: "done", turn_id: turnId, preview: true };
+}

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createRateLimiter } from "@/lib/rate-limit";
+import { createRateLimiter, retryAfterSeconds } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/safe-redirect";
 import { slugSchema } from "@/schemas/common";
 import { requireApiRole } from "@/server/auth";
@@ -17,7 +17,11 @@ export async function POST(request: NextRequest) {
   }
   const auth = await requireApiRole("editor");
   if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: auth.error === "unauthenticated" ? 401 : 403 });
-  if (!allow(auth.value.id)) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+  const limit = allow(auth.value.id);
+  if (!limit.allowed) {
+    const seconds = retryAfterSeconds(limit.retryAfterMs);
+    return NextResponse.json({ error: "rate_limited", retry_after_s: seconds }, { status: 429, headers: { "retry-after": String(seconds) } });
+  }
 
   const form = await request.formData().catch(() => null);
   const slug = slugSchema.safeParse(form?.get("slug"));

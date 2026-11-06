@@ -29,13 +29,13 @@ test.describe("ask", () => {
     await expect(answer.getByText("Thanks for the feedback.")).toBeVisible();
   });
 
-  test("typed questions are sent with Enter, and unknown ones say it's a preview", async ({ page }) => {
+  test("typed questions are sent with Enter, and unknown ones say nothing matches", async ({ page }) => {
     await page.goto("/");
     await page.getByLabel("Ask about past projects").fill("Who is our accountant?");
     await page.getByLabel("Ask about past projects").press("Enter");
 
     await expect(page.getByText("You asked:").locator("..")).toContainText("Who is our accountant?");
-    await expect(page.getByText(/agent isn't connected yet/)).toBeVisible();
+    await expect(page.getByText(/Nothing on record matches/)).toBeVisible();
     await expect(page.getByLabel("Ask about past projects")).toHaveValue("");
   });
 });
