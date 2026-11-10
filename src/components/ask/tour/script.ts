@@ -69,6 +69,12 @@ export const SEHAR_JOURNEY: TourScript = {
       saw: "Links, each ready to copy",
     },
     {
+      id: "screens",
+      action: { kind: "type", question: "Show me onboarding screens from education apps" },
+      caption: "Screens for the deck: each opens full size, and NDA ones are marked.",
+      saw: "Screens across projects, ready for a deck",
+    },
+    {
       id: "client-safe",
       action: { kind: "type", question: "I need client-safe text about Fluentry for a proposal." },
       caption: "An NDA project: only the public summary, ready to paste.",

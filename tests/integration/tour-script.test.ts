@@ -1,3 +1,6 @@
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AnswerBlock, BlockOf } from "@/schemas/answer-blocks";
 import { askEventSchema } from "@/schemas/answer";
@@ -9,11 +12,14 @@ import { SEHAR_JOURNEY } from "@/components/ask/tour/script";
 import { seedDatabase } from "../../scripts/seed/run";
 import { resetDatabase } from "./database";
 
+// The designed screens are written here, never into .data/uploads.
+process.env.UPLOADS_DIR = mkdtempSync(join(tmpdir(), "reloadux-tour-"));
+
 const user = { id: "64b7f0c2a1b2c3d4e5f60718", role: "viewer" } as User;
 
 beforeAll(async () => {
   await resetDatabase();
-  await seedDatabase({ dryRun: false, log: createLogger({ level: "error", write: () => {} }) });
+  await seedDatabase({ dryRun: false, log: createLogger({ level: "error", write: () => {} }), visuals: true });
 });
 
 function block<K extends AnswerBlock["kind"]>(turn: Turn, kind: K): BlockOf<K> {
@@ -50,6 +56,11 @@ const EXPECT: Record<string, (turn: Turn) => void> = {
     expect(block(turn, "team").members.map((member) => member.role)).toContain("Delivery lead");
   },
   links: (turn) => expect(block(turn, "links").groups.length).toBeGreaterThan(0),
+  screens: (turn) => {
+    const grid = block(turn, "screens");
+    expect(new Set(grid.items.map((item) => item.slug))).toEqual(new Set(["admitly", "fluentry"]));
+    expect(grid.items.find((item) => item.slug === "fluentry")?.nda).toBe(true);
+  },
   "client-safe": (turn) => {
     expect(block(turn, "brief")).toMatchObject({ slug: "fluentry", client_safe: true });
     expect(JSON.stringify(turn.blocks)).not.toContain("Fluentry GmbH");

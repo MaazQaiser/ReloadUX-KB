@@ -26,6 +26,7 @@ export interface TourExample {
 }
 
 const question = (step: number) => SEHAR_JOURNEY.steps[step]?.action.question ?? "";
+const REHEARSAL = SEHAR_JOURNEY.steps.findIndex((step) => step.action.kind === "type" && step.action.simulate);
 const CHOICES = ["Shiftready", "Fluentry", "Admitly", "Learnloop"].map((name) => ({ label: name, question: `Tell me everything about ${name}` }));
 
 function example(
@@ -59,7 +60,7 @@ export function tourExamples(now: number): TourExample[] {
       { step: 2, phase: "clicking" },
       { value: "", choices: CHOICES, highlight: "Tell me everything about Admitly" },
     ),
-    example("tour-recovering", "Rehearsed failure", "Simulated, and the caption says so. Try again is ringed, then pressed after 2.5 s.", { step: 8, phase: "recovering" }),
+    example("tour-recovering", "Rehearsed failure", "Simulated, and the caption says so. Try again is ringed, then pressed after 2.5 s.", { step: REHEARSAL, phase: "recovering" }),
     example("tour-paused", "Paused", "Pause or Esc. Nothing moves on until Resume.", { step: 3, phase: "reading", hold: { reason: "paused" } }),
     example("tour-panel", "Project open", "Opening a project pauses the tour; closing it carries on.", { step: 3, phase: "reading", hold: { reason: "panel" } }),
     example("tour-hidden", "In the background", "Nobody is watching, so nothing moves on until the tab is back.", { step: 3, phase: "reading", hold: { reason: "hidden" } }),

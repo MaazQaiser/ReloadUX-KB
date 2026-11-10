@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { AnswerBlock, BlockOf } from "@/schemas/answer-blocks";
 import { askEventSchema, type AskEvent, type AskHistoryTurn } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
+import { STARTER_QUESTIONS } from "@/lib/constants";
 import { createLogger } from "@/server/logger";
 import { streamPreviewAnswer } from "@/server/services/preview/answer";
 import { seedDatabase } from "../../scripts/seed/run";
@@ -136,6 +137,16 @@ describe("streamPreviewAnswer: other states", () => {
 
     expect(turn.answer.verdict).toBeNull();
     expect(new Set(slugs(turn))).toEqual(new Set(["ledgerly", "peoplepath-hrms", "learnloop", "casebook"]));
+  });
+
+  it("answers every welcome suggestion", async () => {
+    for (const starter of STARTER_QUESTIONS) {
+      const turn = await ask(starter);
+      expect(turn.text, starter).not.toContain(UNCLEAR);
+    }
+    const led = await ask("Which projects did Sara Malik lead?");
+    expect(led.answer.verdict).toBeNull();
+    expect(slugs(led)).toContain("admitly");
   });
 
   it("says nothing matches, without guessing, for questions the records can't answer", async () => {

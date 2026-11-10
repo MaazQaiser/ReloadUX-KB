@@ -13,6 +13,8 @@ export interface LibraryEntry {
   project: Project;
   /** Everyone on the project, by name: lead, designers, account manager and team. */
   people: string[];
+  /** The lead designer, by name, for "which projects did Sara lead?". */
+  lead?: string;
 }
 
 const TAG_LISTS = ["industry", "product_types", "services", "ai_features", "business_model", "flows"] as const;
@@ -20,7 +22,7 @@ type TagList = (typeof TAG_LISTS)[number];
 
 export type Criterion =
   | { kind: "tag"; list: TagList; keys: string[]; label: string }
-  | { kind: "person"; name: string; label: string }
+  | { kind: "person"; name: string; label: string; lead?: boolean }
   | { kind: "year"; year: number; label: string }
   | { kind: "word"; word: string; label: string };
 
@@ -152,12 +154,15 @@ export function readCriteria(question: string, catalog: TagCatalog, library: rea
   const criteria: Criterion[] = tagCriteria(hits, catalog);
   for (const hit of hits) text = `${text.slice(0, hit.start)}${" ".repeat(hit.end - hit.start)}${text.slice(hit.end)}`;
 
+  // "Which projects did Sara lead?" asks about the lead designer, not anyone on the team.
+  const asksLead = /\b(lead|leads|led|leading)\b/.test(text);
+  if (asksLead) text = text.replace(/\b(lead|leads|led|leading)\b/g, " ");
   const people = [...new Set(library.flatMap((entry) => entry.people))];
   for (const name of people) {
     const first = name.split(" ")[0] ?? name;
     const pattern = nameRegex(name).test(text) ? nameRegex(name) : first.length >= 3 && nameRegex(first).test(text) ? nameRegex(first) : null;
     if (!pattern || criteria.some((criterion) => criterion.kind === "person" && criterion.name === name)) continue;
-    criteria.push({ kind: "person", name, label: name });
+    criteria.push({ kind: "person", name, label: name, ...(asksLead && { lead: true }) });
     text = text.replace(pattern, " ");
   }
 
@@ -194,7 +199,7 @@ export function meets(entry: LibraryEntry, criterion: Criterion): boolean {
       return criterion.keys.some((key) => values.includes(key));
     }
     case "person":
-      return entry.people.includes(criterion.name);
+      return criterion.lead ? entry.lead === criterion.name : entry.people.includes(criterion.name);
     case "year":
       return project.delivery_date?.getUTCFullYear() === criterion.year;
     case "word":

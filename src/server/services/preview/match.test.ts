@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { builtInCatalog } from "@/lib/tag-catalog";
 import type { Project } from "@/schemas/project";
-import { evaluate, findNamedProjects, readCriteria, type LibraryEntry } from "./match";
+import { evaluate, findNamedProjects, meets, readCriteria, type LibraryEntry } from "./match";
 
 const catalog = builtInCatalog();
 
@@ -56,7 +56,11 @@ describe("readCriteria", () => {
   });
 
   it("reads people by full or first name, a delivery year, and leftover words as typed", () => {
-    expect(labels("Which projects did Sara lead?")).toEqual(["person:Sara Malik", "word:lead"]);
+    expect(labels("Which projects did Sara work on?")).toEqual(["person:Sara Malik"]);
+    // "lead" asks for the lead designer rather than leaving a stray word.
+    expect(readCriteria("Which projects did Sara lead?", catalog, library).criteria).toEqual([
+      { kind: "person", name: "Sara Malik", label: "Sara Malik", lead: true },
+    ]);
     expect(labels("Mobile apps delivered in 2025")).toEqual(["tag:mobile app", "year:delivered in 2025"]);
     expect(labels("Have we built a VR game?")).toEqual(["word:VR", "word:game"]);
   });
@@ -64,6 +68,17 @@ describe("readCriteria", () => {
   it("doesn't count a project's own name as a criterion", () => {
     expect(labels("Who worked on Ledgerly?")).toEqual([]);
     expect(findNamedProjects("Tell me about calmly care", library).map((item) => item.project.slug)).toEqual(["calmly-care"]);
+  });
+});
+
+describe("meets, for a lead question", () => {
+  it("counts only the projects the person led", () => {
+    const led = { ...entry({ name: "Admitly", slug: "admitly", industry: "education" }, ["Sara Malik", "Hamza Tariq"]), lead: "Sara Malik" };
+    const helped = { ...entry({ name: "Fluentry", slug: "fluentry", industry: "education" }, ["Sara Malik", "Hamza Tariq"]), lead: "Hamza Tariq" };
+    const sara = { kind: "person" as const, name: "Sara Malik", label: "Sara Malik" };
+    expect(meets(led, { ...sara, lead: true })).toBe(true);
+    expect(meets(helped, { ...sara, lead: true })).toBe(false);
+    expect(meets(helped, sara)).toBe(true);
   });
 });
 

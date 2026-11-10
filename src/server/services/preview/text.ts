@@ -17,13 +17,15 @@ const plural = (count: number, one: string, many = `${one}s`) => `${count} ${cou
 /** "education projects", "fintech mobile app projects with Ayesha Noor", "projects delivered in 2025". */
 export function criteriaPhrase(criteria: readonly Criterion[], count?: number): string {
   const tags = criteria.filter((criterion) => criterion.kind === "tag").map((criterion) => criterion.label);
-  const people = criteria.flatMap((criterion) => (criterion.kind === "person" ? [criterion.label] : []));
+  const people = criteria.flatMap((criterion) => (criterion.kind === "person" && !criterion.lead ? [criterion.label] : []));
+  const leads = criteria.flatMap((criterion) => (criterion.kind === "person" && criterion.lead ? [criterion.label] : []));
   const years = criteria.flatMap((criterion) => (criterion.kind === "year" ? [criterion.label] : []));
   const words = criteria.flatMap((criterion) => (criterion.kind === "word" ? [criterion.label] : []));
   const noun = count === 1 ? "project" : "projects";
   return [
     ...tags,
     noun,
+    ...(leads.length > 0 ? [`led by ${listPhrase(leads)}`] : []),
     ...(people.length > 0 ? [`with ${listPhrase(people)}`] : []),
     ...years,
     ...(words.length > 0 ? [`mentioning “${words.join(" ")}”`] : []),

@@ -19,19 +19,19 @@ test.describe("Sehar's guided tour", () => {
     await startTour(page);
 
     // Step 1 types itself in as Sehar, then sends.
-    await expect(bar(page)).toContainText("Step 1 of 10", { timeout: 10_000 });
+    await expect(bar(page)).toContainText("Step 1 of 11", { timeout: 10_000 });
     await expect(page.getByText("Sehar is typing")).toBeVisible();
     await expect(composer(page)).toHaveValue(/^Have we/);
     await expect(lastAnswer(page).getByText("Found 4 projects")).toBeVisible();
 
     // Next skips the reading time; step 2 asks back which project "it" is.
     await bar(page).getByRole("button", { name: "Next step" }).click();
-    await expect(bar(page)).toContainText("Step 2 of 10");
+    await expect(bar(page)).toContainText("Step 2 of 11");
     await expect(lastAnswer(page).getByText("Which project do you mean?")).toBeVisible({ timeout: 20_000 });
 
     // Step 3 presses the Admitly chip in the composer.
     await expect(lastAnswer(page).getByRole("region", { name: "Admitly overview" })).toBeVisible({ timeout: 25_000 });
-    await expect(bar(page)).toContainText("Step 3 of 10");
+    await expect(bar(page)).toContainText("Step 3 of 11");
   });
 
   test("pauses and resumes, and gives way when you type", async ({ page }) => {
@@ -81,14 +81,14 @@ test.describe("a whole guided tour", () => {
       }
     }
 
-    await skipUntil(() => bar(page).filter({ hasText: "Step 9 of 10" }).isVisible());
-    // Step 9: the connection "drops", nothing is lost, and the tour presses Try again by itself.
+    await skipUntil(() => bar(page).filter({ hasText: "Step 10 of 11" }).isVisible());
+    // Step 10: the connection "drops", nothing is lost, and the tour presses Try again by itself.
     await expect(lastAnswer(page).getByRole("alert")).toContainText("couldn't reach the server", { timeout: 20_000 });
     await expect(lastAnswer(page)).toContainText("Ayesha Noor", { timeout: 20_000 });
 
     await skipUntil(() => finished.isVisible());
     await expect(finished).toBeFocused();
-    await expect(page.getByRole("list", { name: "What you saw" }).getByRole("listitem")).toHaveCount(10);
+    await expect(page.getByRole("list", { name: "What you saw" }).getByRole("listitem")).toHaveCount(11);
     // Viewers don't get the link to the admin-only states page.
     await expect(page.getByRole("link", { name: "See every state" })).toHaveCount(0);
 
