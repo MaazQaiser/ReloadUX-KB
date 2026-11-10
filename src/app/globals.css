@@ -151,6 +151,19 @@
   }
 }
 
+/* The theme switch is one view transition (components/theme/theme-switch.ts): the old page stays put and
+   the new theme is revealed over it in a circle from the button, instead of the default crossfade. The
+   group's own animation is off too, so nothing else moves or blends while the circle grows. */
+html.theme-switching::view-transition-group(root),
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-switching::view-transition-new(root) {
+  z-index: 1;
+}
+
 /* The ask bar's stroke: a violet edge lit at the top-left and bottom-right corners, with a soft
    violet light around it. Brighter while someone is typing. */
 @utility glow-stroke {
