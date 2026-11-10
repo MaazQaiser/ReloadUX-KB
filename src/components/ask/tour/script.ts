@@ -28,6 +28,8 @@ export interface TourScript {
   intro: string;
   /** Roughly how long a full run takes, for the welcome tag. */
   minutes: number;
+  /** The end card's line under its heading: what the run covered. */
+  outro: string;
   steps: readonly TourStep[];
 }
 
@@ -37,6 +39,7 @@ export const SEHAR_JOURNEY: TourScript = {
   persona: { name: "Sehar Khan", role: "Sales" },
   intro: "Sehar has a call with an edtech founder in 15 minutes. She checks what we've built before she joins.",
   minutes: 2,
+  outro: "10 questions, every kind of answer, all from our project records.",
   steps: [
     {
       id: "list",
@@ -107,4 +110,64 @@ export const SEHAR_JOURNEY: TourScript = {
   ],
 };
 
-export const TOURS: readonly TourScript[] = [SEHAR_JOURNEY];
+/** A product designer's journey: screens first, then the project, the people and the files behind them. */
+export const ALI_JOURNEY: TourScript = {
+  id: "ali",
+  title: "Ali's journey",
+  persona: { name: "Ali Haider", role: "Product designer" },
+  intro: "Ali is starting a healthcare onboarding project. Before he sketches anything, he looks at what we've already designed.",
+  minutes: 2,
+  outro: "8 questions, from screens to the people and files behind them, all from our project records.",
+  steps: [
+    {
+      id: "healthcare-screens",
+      action: { kind: "type", question: "Show me onboarding screens from healthcare apps" },
+      caption: "A screens question gets screens, not a list of projects. NDA ones are marked.",
+      saw: "Screens for one industry and flow",
+    },
+    {
+      id: "all-screens",
+      action: { kind: "type", question: "Show me onboarding screens" },
+      caption: "Every industry at once, each screen opening full size, with the way into the visual library.",
+      saw: "Screens across every industry",
+    },
+    {
+      id: "open-project",
+      action: { kind: "click", from: "follow_ups", label: "Tell me everything about Fluentry", question: "Tell me everything about Fluentry" },
+      caption: "Each screen leads to its project: everything about it, screens straight after the summary.",
+      saw: "Everything about the project behind a screen",
+    },
+    {
+      id: "team",
+      action: { kind: "type", question: "Who worked on it?" },
+      caption: "“It” is the project just opened: the team, role by role, so he knows whom to ask.",
+      saw: "Who to ask about the work",
+    },
+    {
+      id: "files",
+      action: { kind: "click", from: "follow_ups", label: "Share the links for Fluentry", question: "Share the links for Fluentry" },
+      caption: "The Figma files, prototype and live product, each ready to copy.",
+      saw: "The Figma files and prototype",
+    },
+    {
+      id: "pattern",
+      action: { kind: "type", question: "Have we built any AI onboarding?" },
+      caption: "A design pattern as a question: every project that used it.",
+      saw: "Projects by design pattern",
+    },
+    {
+      id: "typo",
+      action: { kind: "type", question: "What was in Ledgerley?" },
+      caption: "A typo in a name gets “Did you mean”, not a dead end.",
+      saw: "“Did you mean” for a misspelt name",
+    },
+    {
+      id: "no-screens",
+      action: { kind: "type", question: "Show me checkout screens from healthcare apps" },
+      caption: "When no screen matches, it says so and offers the projects instead.",
+      saw: "No matching screens, without a guess",
+    },
+  ],
+};
+
+export const TOURS: readonly TourScript[] = [SEHAR_JOURNEY, ALI_JOURNEY];

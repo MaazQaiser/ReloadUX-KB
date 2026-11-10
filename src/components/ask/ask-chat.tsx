@@ -13,7 +13,7 @@ import { AskWelcome } from "./ask-welcome";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
 import { RecentChats } from "./recent-chats";
-import { SEHAR_JOURNEY } from "./tour/script";
+import { TOURS, type TourScript } from "./tour/script";
 import { TourBar } from "./tour/tour-bar";
 import { TourFinish } from "./tour/tour-finish";
 import { useTour } from "./tour/use-tour";
@@ -141,7 +141,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
     inputRef.current?.focus({ preventScroll: true });
   }
 
-  const startTour = () => guided.start(SEHAR_JOURNEY);
+  const startTour = (script: TourScript) => guided.start(script);
 
   return (
     // Pulse's single 840px column.
@@ -166,7 +166,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
           preview={preview}
           starters={starters}
           onAsk={send}
-          tour={{ script: SEHAR_JOURNEY, onStart: startTour, playing: touring }}
+          tours={{ scripts: TOURS, onStart: startTour, playing: touring }}
           notice={notice}
         />
       ) : (
@@ -187,7 +187,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
             ))}
           </ol>
           {tour?.phase === "finished" && (
-            <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={startTour} onShown={jump} />
+            <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={() => startTour(tour.script)} onShown={jump} />
           )}
           <div ref={tailRef} aria-hidden className="-mt-8 h-px" />
         </>

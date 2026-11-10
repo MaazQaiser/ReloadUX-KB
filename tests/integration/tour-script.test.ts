@@ -8,7 +8,7 @@ import type { User } from "@/schemas/user";
 import { createLogger } from "@/server/logger";
 import { streamPreviewAnswer } from "@/server/services/preview/answer";
 import { applyEvent, historyFrom, latestSuggestions, newTurn, type Turn } from "@/components/ask/ask-events";
-import { SEHAR_JOURNEY } from "@/components/ask/tour/script";
+import { ALI_JOURNEY, SEHAR_JOURNEY, type TourScript } from "@/components/ask/tour/script";
 import { seedDatabase } from "../../scripts/seed/run";
 import { resetDatabase } from "./database";
 
@@ -84,14 +84,48 @@ const EXPECT: Record<string, (turn: Turn) => void> = {
   },
 };
 
-describe("Sehar's journey on the seeded records", () => {
+/** What each step of Ali's journey must show. */
+const ALI_EXPECT: Record<string, (turn: Turn) => void> = {
+  "healthcare-screens": (turn) => {
+    const grid = block(turn, "screens");
+    expect(new Set(grid.items.map((item) => item.slug))).toEqual(new Set(["calmly-care"]));
+    expect(grid.items.every((item) => item.nda)).toBe(true);
+  },
+  "all-screens": (turn) => {
+    const grid = block(turn, "screens");
+    expect(new Set(grid.items.map((item) => item.slug)).size).toBeGreaterThan(2);
+    expect(grid.see_all?.href).toBe("/projects/visuals?flow=onboarding");
+  },
+  "open-project": (turn) => {
+    expect(block(turn, "brief").slug).toBe("fluentry");
+    expect(turn.blocks.map((b) => b.kind).slice(0, 2)).toEqual(["brief", "visuals"]);
+  },
+  team: (turn) => expect(block(turn, "team").slug).toBe("fluentry"),
+  files: (turn) => expect(block(turn, "links").groups.map((group) => group.group)).toContain("Figma"),
+  pattern: (turn) => {
+    expect(turn.verdict).toBe("yes");
+    expect(turn.projects.map((project) => project.slug)).toContain("ledgerly");
+  },
+  typo: (turn) => expect(turn.text).toBe("Nothing on record is called “Ledgerley”. Did you mean Ledgerly?"),
+  "no-screens": (turn) => {
+    expect(turn.blocks.some((b) => b.kind === "screens")).toBe(false);
+    expect(turn.text).toMatch(/^No checkout screens from healthcare projects on record yet\./);
+  },
+};
+
+const JOURNEYS: { script: TourScript; expect: Record<string, (turn: Turn) => void> }[] = [
+  { script: SEHAR_JOURNEY, expect: EXPECT },
+  { script: ALI_JOURNEY, expect: ALI_EXPECT },
+];
+
+describe.each(JOURNEYS)("$script.title on the seeded records", ({ script, expect: expectations }) => {
   it("has an expectation for every step", () => {
-    expect(SEHAR_JOURNEY.steps.map((step) => step.id).sort()).toEqual(Object.keys(EXPECT).sort());
+    expect(script.steps.map((step) => step.id).sort()).toEqual(Object.keys(expectations).sort());
   });
 
   it("answers every step as its caption says, and offers every chip and follow-up the tour presses", async () => {
     const turns: Turn[] = [];
-    for (const step of SEHAR_JOURNEY.steps) {
+    for (const step of script.steps) {
       const { action } = step;
       if (action.kind === "click") {
         const { followUps, choices } = latestSuggestions(turns);
@@ -100,7 +134,7 @@ describe("Sehar's journey on the seeded records", () => {
       }
       const turn = await ask(step.id, action.question, turns);
       expect(turn.state, `step ${step.id}`).toBe("done");
-      EXPECT[step.id]?.(turn);
+      expectations[step.id]?.(turn);
       turns.push(turn);
     }
   });

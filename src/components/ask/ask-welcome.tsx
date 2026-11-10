@@ -14,15 +14,15 @@ export function AskWelcome({
   preview,
   starters,
   onAsk,
-  tour,
+  tours,
   notice,
 }: {
   name?: string;
   preview: boolean;
   starters: readonly string[];
   onAsk: (question: string) => void;
-  /** A guided tour to offer first, and what starts it. */
-  tour?: { script: TourScript; onStart: () => void; playing: boolean };
+  /** Guided tours to offer first, one per persona, and what starts one. */
+  tours?: { scripts: readonly TourScript[]; onStart: (script: TourScript) => void; playing: boolean };
   /** A quiet line above the greeting, such as "That chat isn't available." */
   notice?: string;
 }) {
@@ -57,23 +57,23 @@ export function AskWelcome({
         aria-label="Suggestions"
         className="-mx-4 flex w-[calc(100%+2rem)] max-w-none snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-2 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0"
       >
-        {tour && (
-          <li className="shrink-0 snap-start">
+        {tours?.scripts.map((script) => (
+          <li key={script.id} className="shrink-0 snap-start">
             <button
               type="button"
-              onClick={tour.onStart}
-              disabled={tour.playing}
-              aria-label={`Watch ${tour.script.title}: a ${tour.script.minutes}-minute guided tour of the chat`}
+              onClick={() => tours.onStart(script)}
+              disabled={tours.playing}
+              aria-label={`Watch ${script.title}: a ${script.minutes}-minute guided tour of the chat as ${script.persona.role.toLowerCase()}`}
               className={`${CHIP} gap-2 border-foreground/25 pl-1.5 whitespace-nowrap text-foreground`}
             >
               <span aria-hidden>
-                <UserAvatar name={tour.script.persona.name} className="size-6" />
+                <UserAvatar name={script.persona.name} className="size-6" />
               </span>
-              Watch {tour.script.title}
-              <span className="text-foreground/50">· {tour.script.minutes} min</span>
+              Watch {script.title}
+              <span className="text-foreground/50">· {script.minutes} min</span>
             </button>
           </li>
-        )}
+        ))}
         {starters.map((starter) => (
           <li key={starter} className="shrink-0 snap-start">
             <button type="button" onClick={() => onAsk(starter)} className={`${CHIP} whitespace-nowrap`}>

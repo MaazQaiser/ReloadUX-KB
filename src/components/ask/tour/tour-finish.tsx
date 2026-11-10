@@ -50,7 +50,7 @@ export function TourFinish({ script, canReviewStates, onAskOwn, onReplay, onShow
         </div>
       </div>
       <p className="text-base leading-relaxed text-foreground/70">
-        {script.steps.length} questions, every kind of answer, all from our project records.
+        {script.outro}
       </p>
       <ul aria-label="What you saw" className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
         {script.steps.map((step) => (

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { SEHAR, VIEWER } from "./helpers";
+import { ALI, SEHAR, VIEWER } from "./helpers";
 
 const bar = (page: Page) => page.getByRole("region", { name: "Sehar's journey controls" });
 const composer = (page: Page) => page.getByLabel("Ask about past projects");
@@ -97,3 +97,27 @@ test.describe("a whole guided tour", () => {
     await expect(composer(page)).toBeFocused();
   });
 });
+
+test.describe("Ali's guided tour", () => {
+  // Ali's own question budget, shared only with the saved-chats spec.
+  test.use({ storageState: ALI.state });
+
+  test("plays a designer's journey, typed in as Ali", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: /^Watch Ali's journey/ }).click();
+    const aliBar = page.getByRole("region", { name: "Ali's journey controls" });
+    await expect(aliBar).toContainText("Ali is starting a healthcare onboarding project");
+
+    await expect(aliBar).toContainText("Step 1 of 8", { timeout: 10_000 });
+    await expect(page.getByText("Ali is typing")).toBeVisible();
+    await expect(composer(page)).toHaveValue(/^Show me/);
+    // e2e seeds no screens, so the first answer is the designed "nothing matches" for screens.
+    await expect(lastAnswer(page)).toContainText("onboarding screens from healthcare projects", { timeout: 15_000 });
+
+    await aliBar.getByRole("button", { name: "Next step" }).click();
+    await expect(aliBar).toContainText("Step 2 of 8");
+    await aliBar.getByRole("button", { name: "Exit tour" }).click();
+    await expect(aliBar).toBeHidden();
+  });
+});
+
