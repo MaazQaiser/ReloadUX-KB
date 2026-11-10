@@ -29,3 +29,21 @@ export function answerAsText({ text, projects, blocks }: { text: string; project
   }
   return lines.join("\n").trim();
 }
+
+/**
+ * The NDA projects an answer's copied text would carry, so Copy can warn
+ * before it reaches a client. A client-safe answer carries none.
+ */
+export function ndaProjectsIn({ projects, blocks }: { projects: readonly AnswerProject[]; blocks: readonly AnswerBlock[] }): string[] {
+  if (blocks.some((block) => block.kind === "brief" && block.client_safe)) return [];
+  const names = [
+    ...projects.filter((project) => project.nda).map((project) => project.name),
+    ...blocks.flatMap((block) => {
+      if (block.kind === "brief") return block.nda ? [block.name] : [];
+      if (block.kind === "screens") return block.items.filter((item) => item.nda).map((item) => item.name);
+      return [];
+    }),
+  ];
+  return [...new Set(names)];
+}
+

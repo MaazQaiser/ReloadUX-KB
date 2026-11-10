@@ -84,7 +84,7 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
                 </p>
               )}
               {/* A question back ("which project?") has nothing to copy or rate; its choices sit in the composer. */}
-              {!turn.blocks.some((block) => block.kind === "choices") && <AnswerActions turn={turn} onRetry={() => onRetry(turn.key)} />}
+              {!turn.blocks.some((block) => block.kind === "choices") && <AnswerActions turn={turn} onRetry={() => onRetry(turn.key)} onAsk={onAsk} busy={busy} />}
               <FollowUps questions={followUps} onAsk={onAsk} disabled={busy} highlight={highlight} />
             </div>
           )}

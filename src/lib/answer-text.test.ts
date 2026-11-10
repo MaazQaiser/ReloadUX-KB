@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnswerProject } from "@/schemas/answer";
-import { answerAsText } from "./answer-text";
+import { answerAsText, ndaProjectsIn } from "./answer-text";
 
 const admitly: AnswerProject = {
   slug: "admitly",
@@ -56,3 +56,20 @@ describe("answerAsText", () => {
     expect(text).toBe("Fluentry: A speaking-practice app employers offer their staff.");
   });
 });
+
+describe("ndaProjectsIn", () => {
+  const fluentry: AnswerProject = { ...admitly, slug: "fluentry", name: "Fluentry", nda: true };
+  const brief = { kind: "brief" as const, slug: "fluentry", name: "Fluentry", client: null, meta: [], nda: true, facts: [], metrics: [], testimonial: null };
+
+  it("names each NDA project the copied text would carry, once", () => {
+    expect(ndaProjectsIn({ projects: [admitly, fluentry], blocks: [{ ...brief, client_safe: false, summary: "Internal." }] })).toEqual(["Fluentry"]);
+    const screens = { kind: "screens" as const, items: [{ slug: "calmly-care", name: "Calmly Care", url: "/api/files/x.jpg", nda: true }], total: 1 };
+    expect(ndaProjectsIn({ projects: [], blocks: [screens] })).toEqual(["Calmly Care"]);
+    expect(ndaProjectsIn({ projects: [admitly], blocks: [] })).toEqual([]);
+  });
+
+  it("carries none for client-safe text", () => {
+    expect(ndaProjectsIn({ projects: [fluentry], blocks: [{ ...brief, client_safe: true, summary: "Public." }] })).toEqual([]);
+  });
+});
+
