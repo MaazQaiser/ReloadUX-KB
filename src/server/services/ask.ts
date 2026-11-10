@@ -7,6 +7,7 @@ import { setConversationFeedback } from "@/server/repositories/conversations";
 import { insertGap } from "@/server/repositories/knowledge-gaps";
 import { getClaude } from "@/server/ai/claude";
 import { streamAgentAnswer, toDeltas } from "@/server/services/agent-answer";
+import { noteChatTurn, startOrContinueChat } from "@/server/services/chats";
 import { streamPreviewAnswer } from "@/server/services/preview/answer";
 
 const log = logger.child({ module: "ask" });
@@ -19,6 +20,11 @@ export interface StreamOptions {
   statusMinMs?: number;
   /** Answer with the preview even when Claude is connected (the guided tour). */
   previewOnly?: boolean;
+  /**
+   * Keep the turn in a saved chat: the one given when it's the asker's, or a
+   * new one, announced with a chat event first. Off for the guided tour.
+   */
+  chat?: { id?: string };
 }
 
 export { toDeltas };
@@ -32,14 +38,20 @@ export { toDeltas };
 export async function* streamAnswer(
   question: string,
   user: User,
-  { signal, history = [], statusMinMs, previewOnly = false }: StreamOptions = {},
+  { signal, history = [], statusMinMs, previewOnly = false, chat }: StreamOptions = {},
 ): AsyncGenerator<AskEvent> {
-  const claude = previewOnly ? null : getClaude();
-  if (claude) {
-    yield* streamAgentAnswer(claude, question, history, user, signal);
-    return;
+  let chatId: string | undefined;
+  if (chat) {
+    const kept = await startOrContinueChat(user, question, chat.id);
+    chatId = kept.chat.id;
+    if (kept.chat.id !== chat.id) yield { type: "chat", chat_id: kept.chat.id };
   }
-  yield* streamPreviewAnswer(question, user, { signal, history, statusMinMs });
+
+  const claude = previewOnly ? null : getClaude();
+  if (claude) yield* streamAgentAnswer(claude, question, history, user, signal, undefined, chatId);
+  else yield* streamPreviewAnswer(question, user, { signal, history, statusMinMs, chatId });
+
+  if (chatId) await noteChatTurn(user, chatId);
 }
 
 /**

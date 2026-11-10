@@ -27,6 +27,8 @@ export interface PreviewOptions {
   history?: readonly AskHistoryTurn[];
   /** Tests pass 0. */
   statusMinMs?: number;
+  /** The saved chat this turn belongs to, logged with the answer so the chat reopens as it was. */
+  chatId?: string;
 }
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -74,7 +76,7 @@ async function cardsFor(reply: Reply, turnId: string): Promise<AnswerProject[]> 
 export async function* streamPreviewAnswer(
   question: string,
   user: User,
-  { signal, history = [], statusMinMs = PREVIEW_STATUS_MIN_MS }: PreviewOptions = {},
+  { signal, history = [], statusMinMs = PREVIEW_STATUS_MIN_MS, chatId }: PreviewOptions = {},
 ): AsyncGenerator<AskEvent> {
   const turnId = crypto.randomUUID();
   const startedAt = Date.now();
@@ -108,7 +110,10 @@ export async function* streamPreviewAnswer(
   if (signal?.aborted) return;
 
   const records = projects.length > 0 ? projects.map(({ slug, name }) => ({ slug, name })) : reply.records;
-  // Logged before the reply ends so feedback on this turn always finds it.
+  // Cards only refer to slugs we could build; drop list blocks whose projects all failed to load.
+  const shown = new Set(projects.map((project) => project.slug));
+  const blocks = reply.blocks.filter((block) => block.kind !== "project_list" || block.slugs.some((slug) => shown.has(slug)));
+  // Logged before the reply ends so feedback on this turn always finds it; with a chat, so is what it showed.
   await insertConversation({
     turn_id: turnId,
     user_id: user.id,
@@ -118,13 +123,14 @@ export async function* streamPreviewAnswer(
     tools_called: [],
     latency_ms: Date.now() - startedAt,
     preview: true,
+    ...(chatId && {
+      chat_id: chatId,
+      answer: { verdict: reply.verdict, ...(reply.criteria && { criteria: reply.criteria }), projects, records, blocks, text: reply.text },
+    }),
     created_at: new Date(startedAt),
   });
 
   yield { type: "answer", verdict: reply.verdict, projects, records, ...(reply.criteria && { criteria: reply.criteria }) };
-  // Cards only refer to slugs we could build; drop list blocks whose projects all failed to load.
-  const shown = new Set(projects.map((project) => project.slug));
-  const blocks = reply.blocks.filter((block) => block.kind !== "project_list" || block.slugs.some((slug) => shown.has(slug)));
   if (blocks.length > 0) yield { type: "blocks", blocks };
   // Pulse: text appears at once, with no typing effect.
   yield { type: "text", delta: reply.text };

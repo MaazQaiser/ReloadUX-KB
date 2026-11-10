@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
     signal: request.signal,
     history: body.data.history,
     previewOnly: body.data.tour === true,
+    // Tour runs are demos, so they aren't kept as chats.
+    ...(body.data.tour !== true && { chat: { id: body.data.chat_id } }),
   });
   return new Response(toNdjsonStream(events), {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },

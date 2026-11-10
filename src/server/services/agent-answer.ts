@@ -48,6 +48,8 @@ export async function* streamAgentAnswer(
   user: User,
   signal?: AbortSignal,
   observe?: (summary: TurnSummary) => void,
+  /** The saved chat this turn belongs to; the shown answer is logged with it so the chat reopens as it was. */
+  chatId?: string,
 ): AsyncGenerator<AskEvent> {
   const turnId = crypto.randomUUID();
   const startedAt = Date.now();
@@ -86,6 +88,12 @@ export async function* streamAgentAnswer(
     input_tokens: usage.input,
     output_tokens: usage.output,
     preview: false,
+    ...(chatId &&
+      answer &&
+      !failure && {
+        chat_id: chatId,
+        answer: { verdict: answer.verdict, projects: cards.projects, records: cards.records, blocks: [], text: answer.answer },
+      }),
     created_at: new Date(startedAt),
   });
   log.info("agent turn", { turnId, prompt: PROMPT_VERSION, tools: toolsCalled, projects: cards.records.length, ms: Date.now() - startedAt, ...usage });

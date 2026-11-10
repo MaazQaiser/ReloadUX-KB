@@ -96,6 +96,9 @@ export function errorFromResponse(status: number, retryAfter: string | null, now
 /** How one stream event changes the turn. */
 export function applyEvent(turn: Turn, event: AskEvent, now = Date.now()): Partial<Turn> {
   switch (event.type) {
+    // Which saved chat the thread belongs to: use-ask keeps it; the turn itself doesn't change.
+    case "chat":
+      return {};
     case "status":
       return { status: event.label, steps: [...turn.steps, event.label] };
     case "answer":

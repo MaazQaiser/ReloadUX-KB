@@ -10,7 +10,7 @@ import {
   MAX_QUESTION_LENGTH,
 } from "@/lib/constants";
 import { answerBlockSchema } from "./answer-blocks";
-import { imageUrlSchema, linkSchema, shortTextSchema, slugSchema } from "./common";
+import { idSchema, imageUrlSchema, linkSchema, shortTextSchema, slugSchema } from "./common";
 import { industrySchema, productTypeSchema } from "./tags";
 
 export const answerVerdictSchema = z.enum(ANSWER_VERDICT.keys);
@@ -31,6 +31,8 @@ export const askRequestSchema = z.object({
     .default([]),
   /** A guided-tour question: always answered by the preview, so the tour plays the same way every time and costs nothing. */
   tour: z.boolean().optional(),
+  /** The saved chat this question continues; a new chat is started without one. */
+  chat_id: idSchema.optional(),
 });
 
 /** A project card in an answer: enough to judge the match without opening the record. */
@@ -74,6 +76,8 @@ export const askErrorCodeSchema = z.enum(ASK_ERROR_CODES);
  * answer rules require.
  */
 export const askEventSchema = z.discriminatedUnion("type", [
+  // Sent first when the question started a new saved chat, so the client can keep its address.
+  z.object({ type: z.literal("chat"), chat_id: idSchema }),
   z.object({ type: z.literal("status"), label: shortTextSchema }),
   z.object({
     type: z.literal("answer"),
