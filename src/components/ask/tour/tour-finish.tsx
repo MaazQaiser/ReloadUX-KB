@@ -14,6 +14,11 @@ interface TourFinishProps {
   canReviewStates: boolean;
   onAskOwn: () => void;
   onReplay: () => void;
+  /**
+   * Brings the card into view when it appears; the Ask screen scrolls to the thread's end, so its
+   * buttons sit above the composer. Pass a stable function: it runs again whenever it changes.
+   */
+  onShown?: () => void;
   /** The chat states page shows the card in place, without moving focus or scrolling. */
   inPlace?: boolean;
 }
@@ -23,15 +28,13 @@ interface TourFinishProps {
  * the way into a real conversation. Focus moves here, so keyboard and screen
  * reader users land on the next step rather than on a bar that has gone.
  */
-export function TourFinish({ script, canReviewStates, onAskOwn, onReplay, inPlace = false }: TourFinishProps) {
+export function TourFinish({ script, canReviewStates, onAskOwn, onReplay, onShown, inPlace = false }: TourFinishProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (inPlace) return;
-    const heading = headingRef.current;
-    heading?.focus({ preventScroll: true });
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    heading?.closest("section")?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-  }, [inPlace]);
+    headingRef.current?.focus({ preventScroll: true });
+    onShown?.();
+  }, [inPlace, onShown]);
 
   return (
     <section aria-labelledby="tour-finish-title" className={`flex flex-col gap-5 rounded-3xl border bg-muted/40 p-6 sm:p-7 ${ENTER}`}>

@@ -163,7 +163,7 @@ export function AskChat({ starters, name, preview, canReviewStates }: AskChatPro
             ))}
           </ol>
           {tour?.phase === "finished" && (
-            <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={startTour} />
+            <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={startTour} onShown={jump} />
           )}
           <div ref={tailRef} aria-hidden className="-mt-8 h-px" />
         </>

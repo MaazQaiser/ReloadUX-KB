@@ -93,7 +93,7 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
           <ul className="flex flex-wrap gap-2 px-1" aria-label="Pick a project">
             {choices.map((choice) => (
               <li key={choice.question}>
-                <button type="button" className={cn(CHIP, choice.question === highlight && TOUR_TARGET)} onClick={() => onSend(choice.question)} disabled={busy}>
+                <button type="button" className={cn(CHIP, choice.question === highlight && [TOUR_TARGET, "text-foreground"])} onClick={() => onSend(choice.question)} disabled={busy}>
                   {choice.label}
                 </button>
               </li>

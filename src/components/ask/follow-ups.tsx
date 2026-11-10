@@ -24,7 +24,7 @@ export function FollowUps({
         <li key={question}>
           <button
             type="button"
-            className={cn(SUGGESTION, question === highlight && TOUR_TARGET)}
+            className={cn(SUGGESTION, question === highlight && [TOUR_TARGET, "text-foreground"])}
             data-tour-target={question === highlight || undefined}
             onClick={() => onAsk(question)}
             disabled={disabled}
