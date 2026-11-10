@@ -11,6 +11,7 @@ import { AskComposer } from "./ask-composer";
 import { AskWelcome } from "./ask-welcome";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
+import { RecentChats } from "./recent-chats";
 import { SEHAR_JOURNEY } from "./tour/script";
 import { TourBar } from "./tour/tour-bar";
 import { TourFinish } from "./tour/tour-finish";
@@ -44,7 +45,7 @@ interface AskChatProps {
  */
 export function AskChat({ starters, name, preview, canReviewStates, chat, notice }: AskChatProps) {
   const [initialTurns] = useState(() => chat?.turns.map(turnFromSaved) ?? []);
-  const { turns, ask, retry, stop, reset, busy } = useAsk({ initialTurns, chatId: chat?.id });
+  const { turns, ask, retry, stop, reset, busy, chatId } = useAsk({ initialTurns, chatId: chat?.id });
   const [question, setQuestion] = useState("");
   const [openProject, setOpenProject] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -136,6 +137,20 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
   return (
     // Pulse's single 840px column.
     <div className="mx-auto flex w-full max-w-[52.5rem] flex-1 flex-col gap-8">
+      {/* Past chats are one click away from anywhere on the screen, before the first question too. */}
+      <div className="flex items-center justify-between gap-4">
+        <RecentChats
+          currentChatId={chatId}
+          onCurrentDeleted={newChat}
+          onOpenChange={(open) => (open ? guided.holdFor("panel") : guided.releaseFor("panel"))}
+        />
+        {turns.length > 0 && (
+          <Button type="button" variant="ghost" size="sm" onClick={newChat}>
+            <Plus aria-hidden />
+            New chat
+          </Button>
+        )}
+      </div>
       {turns.length === 0 ? (
         <AskWelcome
           name={name}
@@ -147,14 +162,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
         />
       ) : (
         <>
-          <div className="flex items-center justify-between gap-4">
-            <h1 className="sr-only">Ask about projects</h1>
-            <span />
-            <Button type="button" variant="ghost" size="sm" onClick={newChat}>
-              <Plus aria-hidden />
-              New chat
-            </Button>
-          </div>
+          <h1 className="sr-only">Ask about projects</h1>
           <ol className="flex flex-col gap-8" aria-label="Conversation">
             {turns.map((turn) => (
               <AnswerTurn

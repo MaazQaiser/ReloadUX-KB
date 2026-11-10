@@ -11,7 +11,9 @@ import { EYEBROW } from "../pulse-classes";
 import { SEHAR_JOURNEY } from "../tour/script";
 import { TourBar } from "../tour/tour-bar";
 import { TourFinish } from "../tour/tour-finish";
+import { RecentChatsBody } from "../recent-chats";
 import { chatStateGroups } from "./fixtures";
+import { recentChatsExamples } from "./recent-fixtures";
 import { tourExamples } from "./tour-fixtures";
 
 // The waiting and countdown examples depend on the clock, so they render in the browser only;
@@ -63,7 +65,7 @@ export function ChatStatesGallery() {
   return (
     <div className="flex flex-col gap-14">
       <nav aria-label="States on this page" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        {[{ id: "welcome", title: "Welcome" }, ...groups, { id: "composer", title: "Composer" }, { id: "tour", title: "Guided tour" }].map((group) => (
+        {[{ id: "welcome", title: "Welcome" }, ...groups, { id: "composer", title: "Composer" }, { id: "recent", title: "Recent chats" }, { id: "tour", title: "Guided tour" }].map((group) => (
           <a key={group.id} href={`#${group.id}`} className="text-foreground/70 underline decoration-border underline-offset-4 hover:text-foreground">
             {group.title}
           </a>
@@ -121,6 +123,33 @@ export function ChatStatesGallery() {
               offline={state.offline}
               choices={state.choices}
             />
+          </Example>
+        ))}
+      </section>
+
+      <section id="recent" aria-labelledby="recent-title" className="flex scroll-mt-24 flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h2 id="recent-title" className={EYEBROW}>
+            Recent chats
+          </h2>
+          <p className="text-sm text-foreground/70">The panel of saved chats, opened from the top of the Ask screen. Private to each person, kept until they delete one.</p>
+        </div>
+        {recentChatsExamples(now).map((example) => (
+          <Example key={example.id} title={example.title} note={example.note}>
+            <div className="max-w-md rounded-3xl border">
+              <RecentChatsBody
+                load={example.load}
+                currentChatId={example.currentChatId}
+                modes={example.modes ?? {}}
+                onMode={noop}
+                onOpen={noop}
+                onRenamed={noop}
+                onDeleted={noop}
+                onRetry={noop}
+                onOlder={noop}
+                autoFocus={false}
+              />
+            </div>
           </Example>
         ))}
       </section>

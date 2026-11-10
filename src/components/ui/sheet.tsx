@@ -18,7 +18,19 @@ function SheetClose(props: React.ComponentProps<typeof SheetPrimitive.Close>) {
 }
 
 /** A right-hand panel over a dimmed page; Radix handles focus trapping, Escape and scroll lock. */
-function SheetContent({ className, children, ...props }: React.ComponentProps<typeof SheetPrimitive.Content>) {
+// Which edge the panel comes from: projects open on the right, Recent chats on the left.
+const SIDES = {
+  right:
+    "right-0 border-l sm:right-3 data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right",
+  left: "left-0 border-r sm:left-3 data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left",
+} as const
+
+function SheetContent({
+  className,
+  children,
+  side = "right",
+  ...props
+}: React.ComponentProps<typeof SheetPrimitive.Content> & { side?: keyof typeof SIDES }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Overlay
@@ -28,7 +40,8 @@ function SheetContent({ className, children, ...props }: React.ComponentProps<ty
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-md flex-col border-l bg-background shadow-pulse-soft-lg transition ease-pulse sm:inset-y-3 sm:right-3 sm:h-auto sm:rounded-3xl sm:border data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:duration-300 data-[state=open]:slide-in-from-right",
+          "fixed inset-y-0 z-50 flex h-full w-full max-w-md flex-col bg-background shadow-pulse-soft-lg transition ease-pulse sm:inset-y-3 sm:h-auto sm:rounded-3xl sm:border data-[state=closed]:animate-out data-[state=closed]:duration-200 data-[state=open]:animate-in data-[state=open]:duration-300",
+          SIDES[side],
           className
         )}
         {...props}
