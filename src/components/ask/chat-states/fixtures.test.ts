@@ -3,6 +3,7 @@ import { answerBlockSchema } from "@/schemas/answer-blocks";
 import { answerCriterionSchema, answerProjectSchema, answerRecordSchema } from "@/schemas/answer";
 import { SEED_PROJECTS } from "../../../../scripts/seed/data";
 import { chatStateGroups } from "./fixtures";
+import { tourExamples } from "./tour-fixtures";
 
 const seeded = new Set(SEED_PROJECTS.map((project) => project.slug));
 const examples = chatStateGroups(Date.UTC(2026, 10, 6)).flatMap((group) => group.examples);
@@ -34,5 +35,15 @@ describe("chat state fixtures", () => {
       ...turn.blocks.flatMap((block) => ("slug" in block ? [block.slug] : block.kind === "project_list" ? block.slugs : [])),
     ]);
     expect(slugs.filter((slug) => !seeded.has(slug))).toEqual([]);
+  });
+});
+
+describe("guided tour fixtures", () => {
+  it("show the bar in every phase and every reason to wait", () => {
+    const tours = tourExamples(Date.UTC(2026, 10, 10)).map((example) => example.tour);
+    expect(new Set(tours.map((tour) => tour.phase))).toEqual(new Set(["intro", "typing", "answering", "reading", "clicking", "recovering"]));
+    expect(new Set(tours.flatMap((tour) => (tour.hold ? [tour.hold.reason] : [])))).toEqual(
+      new Set(["paused", "panel", "hidden", "takeover", "stopped", "blocked"]),
+    );
   });
 });

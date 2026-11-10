@@ -8,7 +8,11 @@ import { AskComposer } from "../ask-composer";
 import { AskWelcome } from "../ask-welcome";
 import { ProjectPanel } from "../project-panel";
 import { EYEBROW } from "../pulse-classes";
+import { SEHAR_JOURNEY } from "../tour/script";
+import { TourBar } from "../tour/tour-bar";
+import { TourFinish } from "../tour/tour-finish";
 import { chatStateGroups } from "./fixtures";
+import { tourExamples } from "./tour-fixtures";
 
 // The waiting and countdown examples depend on the clock, so they render in the browser only;
 // the server sends a placeholder and the two never disagree.
@@ -59,7 +63,7 @@ export function ChatStatesGallery() {
   return (
     <div className="flex flex-col gap-14">
       <nav aria-label="States on this page" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-        {[{ id: "welcome", title: "Welcome" }, ...groups, { id: "composer", title: "Composer" }].map((group) => (
+        {[{ id: "welcome", title: "Welcome" }, ...groups, { id: "composer", title: "Composer" }, { id: "tour", title: "Guided tour" }].map((group) => (
           <a key={group.id} href={`#${group.id}`} className="text-foreground/70 underline decoration-border underline-offset-4 hover:text-foreground">
             {group.title}
           </a>
@@ -119,6 +123,50 @@ export function ChatStatesGallery() {
             />
           </Example>
         ))}
+      </section>
+
+      <section id="tour" aria-labelledby="tour-title" className="flex scroll-mt-24 flex-col gap-6">
+        <div className="flex flex-col gap-1">
+          <h2 id="tour-title" className={EYEBROW}>
+            Guided tour
+          </h2>
+          <p className="text-sm text-foreground/70">
+            Sehar&apos;s journey plays the conversation for you from the welcome&apos;s first suggestion: the bar above the composer in every state, then the
+            end card.
+          </p>
+        </div>
+        {tourExamples(now).map((example) => (
+          <Example key={example.id} title={example.title} note={example.note}>
+            <AskComposer
+              docked={false}
+              value={example.composer.value}
+              onChange={noop}
+              onSend={noop}
+              onStop={noop}
+              busy={example.composer.busy ?? false}
+              offline={example.tour.hold?.reason === "blocked" && example.tour.hold.code === "offline"}
+              choices={example.composer.choices ?? []}
+              highlight={example.composer.highlight}
+              typist={example.composer.typist}
+              open
+              header={
+                <TourBar
+                  tour={example.tour}
+                  readMs={example.readMs}
+                  canSkip={example.canSkip}
+                  onPause={noop}
+                  onResume={noop}
+                  onNext={noop}
+                  onExit={noop}
+                  announce={false}
+                />
+              }
+            />
+          </Example>
+        ))}
+        <Example title="Finished" note="At the end of the thread, with focus moved to its heading; admins also get a link to this page.">
+          <TourFinish script={SEHAR_JOURNEY} canReviewStates onAskOwn={noop} onReplay={noop} inPlace />
+        </Example>
       </section>
 
       <ProjectPanel slug={openProject} onClose={() => setOpenProject(null)} />
