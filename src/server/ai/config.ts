@@ -41,6 +41,16 @@ export const AI_CONFIG = {
     /** The same bar by shared words, used when Voyage isn't connected. */
     verifiedAnswerOverlap: 0.6,
   },
+  notionImport: {
+    model: "claude-opus-5-5",
+    // Mapping Notion's loose labels onto our tag lists needs judgement; medium is Opus 5.5's default, set explicitly.
+    effort: "medium",
+    maxTokens: 16_000,
+    /** One page's extraction, thinking included. */
+    timeoutMs: 180_000,
+    /** Pages extracted at once; Notion reads stay one at a time. */
+    concurrency: 3,
+  },
   chunks: {
     /** About 300 to 800 tokens per chunk (SPEC.md), measured in characters at ~4 per token. */
     minChars: 1_200,
