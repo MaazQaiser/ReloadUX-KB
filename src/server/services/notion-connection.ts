@@ -17,6 +17,7 @@ import {
 import {
   disconnectNotionConnection,
   findActiveNotionAccessToken,
+  findFirstActiveNotionAccessToken,
   listActiveNotionConnections,
   saveNotionConnection,
 } from "@/server/repositories/notion-connections";
@@ -140,4 +141,15 @@ export async function disconnectNotion(
   if (!(await disconnectNotionConnection(connectionId, admin.id))) return err("not_found");
   log.info("notion workspace disconnected", { userId: admin.id, connectionId });
   return ok(undefined);
+}
+
+export type NotionTokenError = "not_configured" | "not_connected";
+
+/** The token the import reads Notion with; server-only, never logged or returned to a client. */
+export async function getNotionAccessToken(): Promise<Result<string, NotionTokenError>> {
+  const { config } = loadConfig();
+  if (!config) return err("not_configured");
+  const sealed = await findFirstActiveNotionAccessToken();
+  if (sealed === null) return err("not_connected");
+  return ok(decryptSecret(sealed, config.encryptionKey));
 }

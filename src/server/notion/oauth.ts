@@ -2,13 +2,14 @@ import "server-only";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { NotionConfig } from "@/env";
 import { notionTokenResponseSchema, type NotionTokenResponse } from "@/schemas/notion";
+import { NOTION_API } from "./config";
 
 /** Notion's OAuth endpoints and the API version they're called with (developers.notion.com/reference/create-a-token). */
 export const NOTION_OAUTH_CONFIG = {
   authorizeUrl: "https://api.notion.com/v1/oauth/authorize",
   tokenUrl: "https://api.notion.com/v1/oauth/token",
   revokeUrl: "https://api.notion.com/v1/oauth/revoke",
-  apiVersion: "2026-03-11",
+  apiVersion: NOTION_API.version,
   timeoutMs: 15_000,
 } as const;
 

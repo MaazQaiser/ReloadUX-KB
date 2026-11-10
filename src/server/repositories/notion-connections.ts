@@ -67,6 +67,17 @@ export async function findActiveNotionAccessToken(id: string): Promise<string | 
   return row?.token ?? null;
 }
 
+/** The sealed access token of the oldest active connection, for the import; null when nothing is connected. */
+export async function findFirstActiveNotionAccessToken(): Promise<string | null> {
+  const [row] = await (await getDb())
+    .select({ token: notionConnections.access_token_encrypted })
+    .from(notionConnections)
+    .where(isNull(notionConnections.deleted_at))
+    .orderBy(asc(notionConnections.created_at))
+    .limit(1);
+  return row?.token ?? null;
+}
+
 /** Soft-deletes the connection and erases its tokens. Returns false if it wasn't active. */
 export async function disconnectNotionConnection(id: string, actor: string): Promise<boolean> {
   const now = new Date();

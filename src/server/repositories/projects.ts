@@ -136,6 +136,19 @@ export async function findProjectBySlug(
   return readProject(await getDb(), and(eq(projects.slug, slug), includeDrafts ? isNull(projects.deleted_at) : VISIBLE));
 }
 
+/**
+ * Whatever holds this slug, drafts and deleted projects included, since the
+ * slug stays taken. Imports use it to avoid writing over someone else's project.
+ */
+export async function findProjectStateBySlug(slug: string): Promise<{ id: string; reviewStatus: string; deleted: boolean } | null> {
+  const [row] = await (await getDb())
+    .select({ id: projects.id, reviewStatus: projects.review_status, deletedAt: projects.deleted_at })
+    .from(projects)
+    .where(eq(projects.slug, slug))
+    .limit(1);
+  return row ? { id: row.id, reviewStatus: row.reviewStatus, deleted: row.deletedAt !== null } : null;
+}
+
 /** Several visible projects at once, for lookups keyed by slug (answer cards). Order isn't kept. */
 export async function findVisibleProjectsBySlugs(slugs: readonly string[]): Promise<Project[]> {
   if (slugs.length === 0) return [];
