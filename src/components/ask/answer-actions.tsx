@@ -24,9 +24,9 @@ export function AnswerActions({ turn, onRetry, onAsk, busy = false }: { turn: Tu
   const nda = ndaProjectsIn(turn);
   const [warned, setWarned] = useState(false);
 
-  function copyAnswer() {
-    void copy(answerAsText(turn));
-    if (nda.length > 0) setWarned(true);
+  async function copyAnswer() {
+    // Only after it really copied: "Copied. … under NDA" on a failed copy would be untrue.
+    if ((await copy(answerAsText(turn))) && nda.length > 0) setWarned(true);
   }
 
   const warning = `${listPhrase(nda)} ${nda.length === 1 ? "is" : "are"} under NDA, so keep this inside the team.`;
@@ -34,7 +34,7 @@ export function AnswerActions({ turn, onRetry, onAsk, busy = false }: { turn: Tu
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="flex items-center gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={copyAnswer}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void copyAnswer()}>
             {state === "copied" ? <Check aria-hidden /> : <Copy aria-hidden />}
             {state === "copied" ? "Copied" : state === "failed" ? "Couldn't copy" : "Copy"}
           </Button>

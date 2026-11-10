@@ -41,7 +41,7 @@ export function AskWelcome({
           )}
         </h1>
         <p className="max-w-xl text-base leading-relaxed text-foreground/60">
-          Ask whether we&apos;ve done something before, and I&apos;ll show the projects, who worked on them and the links.
+          Ask whether we&apos;ve done something before, and I&apos;ll show the projects, their screens, who worked on them and the links.
         </p>
       </div>
       {/* One swipeable row on phones so the suggestions stay above the composer; wrapped from sm up. */}
