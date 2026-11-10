@@ -61,7 +61,7 @@ export interface ProjectBrief {
   duration_weeks?: number;
   milestones: Milestone[];
   links: { group: string; link: Link }[];
-  screens: { url: string; caption?: string }[];
+  screens: { url: string; caption?: string; figma_link?: string }[];
   /** All of the project's screenshots, not just the ones in `screens`. */
   screens_total: number;
   /** Completeness fields the record doesn't have yet, as people read them ("case study"). */
@@ -119,7 +119,9 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     duration_weeks: project.duration_weeks,
     milestones: project.milestones,
     links: LINK_GROUPS.flatMap(([field, group]) => project[field].map((link) => ({ group, link }))),
-    screens: screens.slice(0, BRIEF_SCREENS).map((visual) => ({ url: visual.url, caption: visual.caption })),
+    screens: screens
+      .slice(0, BRIEF_SCREENS)
+      .map((visual) => ({ url: visual.url, caption: visual.caption, ...(visual.figma_link && { figma_link: visual.figma_link }) })),
     screens_total: gallery.length,
     missing: completeness.missing.map((field) => COMPLETENESS_FIELD_LABELS[field]),
   };

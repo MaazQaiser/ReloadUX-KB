@@ -60,7 +60,7 @@ export const answerBlockSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("visuals"),
     ...project,
-    screens: z.array(z.object({ url: imageUrlSchema, caption: label.optional() })).max(6),
+    screens: z.array(z.object({ url: imageUrlSchema, caption: label.optional(), figma_link: httpUrlSchema.optional() })).max(6),
     total: z.number().int().min(0),
   }),
   // Screens across projects ("onboarding screens from healthcare apps"), each with its project, and the way into the visual library.

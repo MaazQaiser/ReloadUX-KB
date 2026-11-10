@@ -48,11 +48,32 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
           {block.screens.map((screen) => (
             <li key={screen.url} className="w-56 shrink-0 snap-start">
               <figure className="flex flex-col gap-2">
-                <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft">
+                {/* Full size in a new tab, as on the project page, so the chat stays where it was. */}
+                <a
+                  href={screen.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`Open full size: ${screen.caption ?? `${block.name} screen`}`}
+                  className="relative block aspect-[16/10] cursor-zoom-in overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
+                >
                   {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
                   <Image src={screen.url} alt={screen.caption ?? `${block.name} screen`} fill sizes="224px" unoptimized className="object-cover object-top" />
-                </div>
-                {screen.caption && <figcaption className="text-sm text-foreground/80">{screen.caption}</figcaption>}
+                </a>
+                {(screen.caption || screen.figma_link) && (
+                  <figcaption className="flex flex-col gap-1 text-sm text-foreground/80">
+                    {screen.caption}
+                    {screen.figma_link && (
+                      <a
+                        href={screen.figma_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs text-foreground/60 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
+                      >
+                        Figma frame<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    )}
+                  </figcaption>
+                )}
               </figure>
             </li>
           ))}
