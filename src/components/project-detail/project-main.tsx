@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { TagBadges } from "@/components/tag-badges";
 import { PROJECT_STATUS } from "@/lib/constants";
+import { metricValue, splitTestimonial } from "@/lib/story";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
 import type { Project } from "@/schemas/project";
 import { VisualGallery } from "@/components/visuals/visual-gallery";
@@ -90,7 +91,7 @@ export function ProjectMain({ project, gallery, catalog }: { project: Project; g
                         index === 0 && "text-pulse-accent",
                       )}
                     >
-                      {metric.value}
+                      {metricValue(metric.value)}
                     </p>
                     <p className="mt-2 text-[11.5px] text-pulse-secondary">{metric.label}</p>
                   </li>
@@ -117,7 +118,7 @@ export function ProjectMain({ project, gallery, catalog }: { project: Project; g
                           {label}
                         </th>
                         <td className="border-b border-pulse-rule px-4 py-3.5 align-top text-[13px] leading-[1.5] whitespace-pre-line text-pulse-secondary">
-                          {project[field]}
+                          {field === "testimonial" ? <Testimonial text={project[field] ?? ""} /> : project[field]}
                         </td>
                       </tr>
                     ))}
@@ -153,5 +154,16 @@ export function ProjectMain({ project, gallery, catalog }: { project: Project; g
         )}
       </DetailSection>
     </div>
+  );
+}
+
+/** The client's words, then who said them on their own line. */
+function Testimonial({ text }: { text: string }) {
+  const { quote, by } = splitTestimonial(text);
+  return (
+    <figure className="flex flex-col gap-1">
+      <blockquote className="italic">“{quote}”</blockquote>
+      {by && <figcaption className="text-pulse-tertiary not-italic">{by}</figcaption>}
+    </figure>
   );
 }

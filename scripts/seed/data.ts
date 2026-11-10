@@ -55,8 +55,8 @@ const PROJECTS: SeedProject[] = [
     what_we_did: "Replaced intake forms with a guided chat, redesigned booking, and built a messaging inbox for care teams.",
     outcomes: "Intake completion rose and booking time dropped in usability tests.",
     metrics: [
-      { label: "Intake completion", value: "+38%" },
-      { label: "Time to book", value: "-45%" },
+      { label: "more intakes completed", value: "38%" },
+      { label: "less time to book a session", value: "45%" },
     ],
     public_summary: "A healthcare platform with a conversational intake assistant and online booking.",
   },
@@ -83,7 +83,7 @@ const PROJECTS: SeedProject[] = [
     case_study_url: [link("Case study", "case-studies/ledgerly")],
     summary: "A budgeting app whose AI onboarding sets up accounts and goals from a short conversation.",
     what_we_did: "Audited the old signup, then designed an AI-led onboarding and a simpler money dashboard.",
-    metrics: [{ label: "Signup completion", value: "+27%" }],
+    metrics: [{ label: "more signups completed", value: "27%" }],
     public_summary: "A personal finance mobile app with AI-guided onboarding.",
   },
   {

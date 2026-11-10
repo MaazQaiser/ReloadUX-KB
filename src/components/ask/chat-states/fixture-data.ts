@@ -94,9 +94,9 @@ export const ADMITLY_BRIEF: BlockOf<"brief"> = {
     { label: "Duration", value: "24 weeks" },
   ],
   metrics: [
-    { label: "Status emails", value: "-62%" },
-    { label: "Review time per file", value: "-48%" },
-    { label: "Applications completed", value: "+21%" },
+    { label: "fewer status emails", value: "62%" },
+    { label: "less review time per file", value: "48%" },
+    { label: "more applications completed", value: "21%" },
   ],
   testimonial: "Our admissions team finally works from one screen. — Priya Nair, Director of Admissions",
 };

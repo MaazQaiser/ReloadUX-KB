@@ -67,9 +67,9 @@ export const EDUCATION_PROJECTS: SeedProject[] = [
     outcomes: "Status emails to the admissions office fell sharply, and officers now review a file in about half the time.",
     testimonial: "Our admissions team finally works from one screen. — Priya Nair, Director of Admissions",
     metrics: [
-      { label: "Status emails", value: "-62%" },
-      { label: "Review time per file", value: "-48%" },
-      { label: "Applications completed", value: "+21%" },
+      { label: "fewer status emails", value: "62%" },
+      { label: "less review time per file", value: "48%" },
+      { label: "more applications completed", value: "21%" },
     ],
     public_summary:
       "An admissions platform for a UK university: an applicant portal with live status tracking and a review dashboard for admissions officers.",
@@ -120,8 +120,8 @@ export const EDUCATION_PROJECTS: SeedProject[] = [
     outcomes: "Week-four retention more than doubled during the pilot.",
     testimonial: "reloadux gave us a brand and an app our employees actually open. — Jonas Weber, VP Product",
     metrics: [
-      { label: "Week-four retention", value: "+118%" },
-      { label: "Sessions per person each month", value: "6.4" },
+      { label: "higher week-four retention", value: "118%" },
+      { label: "sessions per person each month", value: "6.4" },
     ],
     public_summary:
       "A speaking-practice app that employers offer their staff, with a new brand identity and a cross-platform app built around short sessions in the workday.",
@@ -166,8 +166,8 @@ export const EDUCATION_PROJECTS: SeedProject[] = [
     outcomes: "Lapsed certificates dropped to almost none within three months.",
     testimonial: "We stopped discovering lapsed certificates on inspection day. — Leila Haddad, Head of Operations Training",
     metrics: [
-      { label: "Lapsed certificates", value: "-91%" },
-      { label: "Time to assign a certification", value: "2 min" },
+      { label: "fewer lapsed certificates", value: "91%" },
+      { label: "to assign a certification", value: "2 min" },
     ],
     public_summary: "A training admin dashboard for a logistics company that tracks staff safety certifications and renewals.",
   },
