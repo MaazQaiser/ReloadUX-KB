@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getProjectBriefAction } from "@/app/(app)/actions";
+import { PeopleList } from "@/components/people-list";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -138,12 +139,12 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
 
         <Group title="Who worked on it">
           <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-            <Row label="Lead designer">{brief.lead_designer}</Row>
-            <Row label="Designers">{brief.designers.length > 0 ? brief.designers.join(", ") : undefined}</Row>
-            <Row label="Account manager">{brief.account_manager}</Row>
+            <Row label="Lead designer">{brief.lead_designer && <PeopleList names={[brief.lead_designer]} />}</Row>
+            <Row label="Designers">{brief.designers.length > 0 ? <PeopleList names={brief.designers} /> : undefined}</Row>
+            <Row label="Account manager">{brief.account_manager && <PeopleList names={[brief.account_manager]} />}</Row>
             {brief.team.map((member) => (
               <Row key={member.role} label={member.role}>
-                {member.people.join(", ")}
+                <PeopleList names={member.people} />
               </Row>
             ))}
             <Row label="Delivered to">{brief.delivered_to}</Row>

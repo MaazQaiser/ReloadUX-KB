@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { PeopleList } from "@/components/people-list";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { BlockSection, ChipList, Rows, StoryText } from "./parts";
 
@@ -26,7 +27,7 @@ export function DeliverablesBlock({ block }: { block: BlockOf<"deliverables"> })
 /** Everyone on the project by role, then who we delivered to. */
 export function TeamBlock({ block }: { block: BlockOf<"team"> }) {
   const rows = [
-    ...block.members.map((member) => ({ label: member.role, value: member.people.join(", ") })),
+    ...block.members.map((member) => ({ label: member.role, value: <PeopleList names={member.people} /> })),
     ...(block.client_contact ? [{ label: "Delivered to", value: block.client_contact }] : []),
   ];
   return (
