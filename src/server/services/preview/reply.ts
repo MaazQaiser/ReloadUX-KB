@@ -17,6 +17,7 @@ import {
 import type { ProjectBrief } from "@/server/services/project-brief";
 import { leadSection, readIntent, SECTION_ORDER, sectionQuestion, type Intent, type Section } from "./intent";
 import { evaluate, findNamedProjects, readCriteria, type Criterion, type LibraryEntry, type Scored } from "./match";
+import { closeProjectNames, withName } from "./near-names";
 import { closestFollowUps, focusFollowUps, focusText, listFollowUps, searchText, starterFollowUps } from "./text";
 
 /** What the preview will say, before cards are built from the database. */
@@ -35,7 +36,7 @@ export type Route =
   | { kind: "focus"; entry: LibraryEntry; sections: Section[] }
   | { kind: "choices"; entries: LibraryEntry[]; section: Section }
   | { kind: "screens"; criteria: Criterion[]; terms: string[] }
-  | { kind: "search"; criteria: Criterion[]; terms: string[]; intent: Intent };
+  | { kind: "search"; question: string; criteria: Criterion[]; terms: string[]; intent: Intent };
 
 const CARD_LIMIT = 6;
 
@@ -63,7 +64,7 @@ export function routeQuestion(question: string, history: readonly AskHistoryTurn
   }
   // "Show me onboarding screens from healthcare apps": the screens themselves, not a list of projects.
   if (intent.sections.length === 1 && intent.sections[0] === "visuals") return { kind: "screens", criteria, terms };
-  return { kind: "search", criteria, terms, intent };
+  return { kind: "search", question, criteria, terms, intent };
 }
 
 // Each part of a project answer, and the record fields whose absence it should admit to.
@@ -232,6 +233,18 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
         { kind: "follow_ups", questions: closestFollowUps(project.name, broader) },
       ],
       text: searchText({ kind: "no", criteria, closest: { name: project.name, covers: closest.met, missing: closest.missed } }),
+    };
+  }
+
+  // Nothing matched, but a word nearly names a project: most likely a typo, so offer the name, not a dead end.
+  const near = closeProjectNames(route.question, library)[0];
+  if (near) {
+    const { name } = near.entry.project;
+    return {
+      ...empty,
+      verdict: null,
+      blocks: [scope, { kind: "follow_ups", questions: [withName(route.question, near.typed, name), ...starterFollowUps(topIndustries(library, catalog))].slice(0, 3) }],
+      text: searchText({ kind: "near_name", typed: near.typed, name }),
     };
   }
 

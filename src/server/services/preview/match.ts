@@ -63,7 +63,7 @@ const ALIASES: Partial<Record<TagList, Record<string, string[]>>> = {
 };
 
 /** Words that carry no meaning for matching: question words, verbs of making, and generic nouns. */
-const STOP_WORDS = new Set(
+export const STOP_WORDS = new Set(
   (
     "a an the and or of for to in on at by with from about as is are was were be been being it its this that these those them they " +
     "we us our you your i me my have has had do does did done any anything some something ever every all other similar " +

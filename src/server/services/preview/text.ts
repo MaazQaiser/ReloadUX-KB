@@ -44,6 +44,7 @@ export type SearchOutcome =
   | { kind: "partly"; total: number; met: readonly Criterion[]; missing: readonly Criterion[]; ndaNames: readonly string[] }
   | { kind: "no"; criteria: readonly Criterion[]; closest: { name: string; covers: readonly Criterion[]; missing: readonly Criterion[] } }
   | { kind: "zero"; criteria: readonly Criterion[]; asksYesNo: boolean }
+  | { kind: "near_name"; typed: string; name: string }
   | { kind: "unclear" };
 
 export function searchText(outcome: SearchOutcome): string {
@@ -60,6 +61,8 @@ export function searchText(outcome: SearchOutcome): string {
     }
     case "zero":
       return `${outcome.asksYesNo ? "No. " : ""}Nothing on record matches ${askedPhrase(outcome.criteria)}, and nothing comes close.`;
+    case "near_name":
+      return `Nothing on record is called “${outcome.typed}”. Did you mean ${outcome.name}?`;
     case "unclear":
       return "I couldn't tell what to look for. Try an industry, a kind of product, a person or a project name.";
   }

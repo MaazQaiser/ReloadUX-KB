@@ -146,6 +146,16 @@ describe("streamPreviewAnswer: other states", () => {
     expect(turn.text).toContain("Nothing on record matches");
   });
 
+  it("asks 'did you mean' for a misspelt project name, with the corrected question first", async () => {
+    const turn = await ask("Tell me everything about Admitley");
+    expect(turn.answer).toMatchObject({ verdict: null, projects: [] });
+    expect(turn.text).toBe("Nothing on record is called “Admitley”. Did you mean Admitly?");
+    expect(block(turn, "follow_ups").questions[0]).toBe("Tell me everything about Admitly");
+    // The corrected question answers.
+    const corrected = await ask(block(turn, "follow_ups").questions[0] ?? "");
+    expect(block(corrected, "brief").slug).toBe("admitly");
+  });
+
   it("stops before answering once the request is aborted", async () => {
     const controller = new AbortController();
     controller.abort();
