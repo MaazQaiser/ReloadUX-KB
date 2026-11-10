@@ -4,6 +4,8 @@ export const ADMIN = { email: "admin@reloadux.com", state: "playwright/.auth/adm
 export const VIEWER = { email: "viewer@reloadux.com", state: "playwright/.auth/viewer.json" };
 /** A viewer for the whole guided tour: its 10 questions get their own per-minute limit. */
 export const SEHAR = { email: "sehar@reloadux.com", state: "playwright/.auth/sehar.json" };
+/** A viewer for saved chats, with a question budget of their own. */
+export const ALI = { email: "ali@reloadux.com", state: "playwright/.auth/ali.json" };
 
 const SIGN_IN_ATTEMPTS = 3;
 const RELAY_READY_TIMEOUT_MS = 10_000;

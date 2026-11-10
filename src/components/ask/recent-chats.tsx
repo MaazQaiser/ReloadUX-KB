@@ -75,8 +75,12 @@ export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: R
       <SheetContent
         side="left"
         aria-describedby="recent-chats-description"
-        // Esc while renaming or confirming leaves the row, not the panel.
-        onEscapeKeyDown={(event) => editing && event.preventDefault()}
+        // Esc while renaming or asking to delete cancels that, leaving the panel open; the next Esc closes it.
+        onEscapeKeyDown={(event) => {
+          if (!editing) return;
+          event.preventDefault();
+          setModes({});
+        }}
       >
         <SheetHeader>
           <SheetTitle className="text-2xl">Recent chats</SheetTitle>
@@ -91,6 +95,8 @@ export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: R
           onRenamed={(id, title) => update((chats) => chats.map((item) => (item.id === id ? { ...item, title } : item)))}
           onDeleted={(id) => {
             update((chats) => chats.filter((item) => item.id !== id));
+            // Its row is gone, so is its "asking first" state; otherwise Esc would stay blocked.
+            setModes((all) => Object.fromEntries(Object.entries(all).filter(([key]) => key !== id)));
             if (id === currentChatId) onCurrentDeleted();
           }}
           onRetry={() => void fetchFirst()}

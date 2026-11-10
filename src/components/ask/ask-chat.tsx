@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
   const [question, setQuestion] = useState("");
   const [openProject, setOpenProject] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const router = useRouter();
   const online = useOnline();
   const guided = useTour({ turns, ask, retry, reset, setQuestion });
   const { tour, active: touring, pause: pauseTour, highlight } = guided;
@@ -106,6 +108,13 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
 
   function newChat() {
     if (inTour) guided.exit();
+    // A screen the server opened for a saved chat is keyed by that chat: going home gives the new chat a fresh
+    // screen, so opening the old chat again later loads it instead of reusing a cleared one.
+    if (chat) {
+      stop();
+      router.push("/");
+      return;
+    }
     reset();
     setQuestion("");
     inputRef.current?.focus({ preventScroll: true });
