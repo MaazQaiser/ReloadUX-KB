@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { PROJECT_STATUS } from "@/lib/constants";
@@ -30,24 +31,30 @@ export function ProjectList({ items, catalog }: { items: ProjectGridItem[]; cata
           </tr>
         </thead>
         <tbody>
-          {items.map(({ project, leadDesigner, completeness }) => {
+          {items.map(({ project, leadDesigner, completeness, coverUrl }) => {
             const [firstType, ...otherTypes] = project.product_types;
             return (
               // The stretched link in the name cell makes the whole row clickable with one tab stop.
               <tr key={project.id} className="group relative border-b transition-colors last:border-b-0 duration-300 focus-within:bg-muted/60 hover:bg-muted/60">
                 <td className={CELL}>
-                  <div className="flex flex-col gap-0.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        href={`/projects/${project.slug}`}
-                        className="text-base leading-snug font-medium after:absolute after:inset-0 focus:outline-none group-hover:underline group-hover:decoration-foreground/40 group-hover:underline-offset-4"
-                      >
-                        {project.name}
-                      </Link>
-                      {project.review_status === "draft" && <Badge variant="secondary">Draft</Badge>}
-                      {project.nda && <Badge variant="outline">NDA</Badge>}
+                  <div className="flex items-center gap-4">
+                    {/* Pulse's 40px thumbnail of the cover; an empty tile keeps the names lined up when there's none. */}
+                    <div aria-hidden className="relative hidden h-10 w-16 shrink-0 overflow-hidden rounded-lg border bg-muted sm:block">
+                      {coverUrl && <Image src={coverUrl} alt="" fill sizes="64px" unoptimized className="object-cover object-top" />}
                     </div>
-                    <span className="text-muted-foreground">{project.client_name ?? "Client not recorded"}</span>
+                    <div className="flex flex-col gap-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/projects/${project.slug}`}
+                          className="text-base leading-snug font-medium after:absolute after:inset-0 focus:outline-none group-hover:underline group-hover:decoration-foreground/40 group-hover:underline-offset-4"
+                        >
+                          {project.name}
+                        </Link>
+                        {project.review_status === "draft" && <Badge variant="secondary">Draft</Badge>}
+                        {project.nda && <Badge variant="outline">NDA</Badge>}
+                      </div>
+                      <span className="text-muted-foreground">{project.client_name ?? "Client not recorded"}</span>
+                    </div>
                   </div>
                 </td>
                 <td className={`${CELL} hidden text-soft-foreground md:table-cell`}>{tagLabel(catalog.industry, project.industry)}</td>

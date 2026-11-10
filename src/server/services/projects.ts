@@ -11,6 +11,8 @@ import { projectInputSchema, type Project, type ProjectFields, type ProjectInput
 import type { Pagination, ProjectFilters } from "@/schemas/project-filters";
 import type { ReviewStatus, TeamRole } from "@/schemas/tags";
 import { findPeopleByIds, listPeople } from "@/server/repositories/people";
+import { findCoverVisuals } from "@/server/repositories/visuals";
+import { getImageStore } from "@/server/storage";
 import {
   findProjectBySlug,
   insertProject,
@@ -163,6 +165,8 @@ export interface ProjectGridItem {
   project: Project;
   leadDesigner: Person | null;
   completeness: Completeness;
+  /** The cover screen, through the auth-checked file route; null when none is picked. */
+  coverUrl: string | null;
 }
 
 export interface ProjectGridPage {
@@ -184,15 +188,23 @@ async function listGridProjects(filters: ProjectFilters, { page, page_size }: Pa
 
 export async function listProjectsForGrid(filters: ProjectFilters, pagination: Pagination): Promise<ProjectGridPage> {
   const { items, total } = await listGridProjects(filters, pagination);
-  const leads = await findPeopleByIds([...new Set(items.map((item) => item.lead_designer))]);
+  // One lookup each for the page's leads and covers, however many cards there are.
+  const [leads, covers] = await Promise.all([
+    findPeopleByIds([...new Set(items.map((item) => item.lead_designer))]),
+    findCoverVisuals(items.map((item) => item.id)),
+  ]);
   const byId = new Map(leads.map((person) => [person.id, person]));
 
   return {
-    items: items.map((project) => ({
-      project,
-      leadDesigner: byId.get(project.lead_designer) ?? null,
-      completeness: getCompleteness(project),
-    })),
+    items: items.map((project) => {
+      const cover = covers.get(project.id);
+      return {
+        project,
+        leadDesigner: byId.get(project.lead_designer) ?? null,
+        completeness: getCompleteness(project),
+        coverUrl: cover ? getImageStore().url(cover.image_key) : null,
+      };
+    }),
     total,
     page: pagination.page,
     pageCount: Math.max(1, Math.ceil(total / pagination.page_size)),

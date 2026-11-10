@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Person } from "@/schemas/person";
 import type { Project, ProjectInput } from "@/schemas/project";
+import type { Visual } from "@/schemas/visual";
 import * as peopleRepository from "@/server/repositories/people";
 import * as projectsRepository from "@/server/repositories/projects";
+import * as visualsRepository from "@/server/repositories/visuals";
 import {
   createProject,
   deleteProject,
@@ -16,6 +18,7 @@ import {
 
 vi.mock("@/server/repositories/people");
 vi.mock("@/server/repositories/projects");
+vi.mock("@/server/repositories/visuals");
 vi.mock("@/server/services/tags", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/services/tags")>()),
   getTagCatalog: async () => (await import("@/lib/tag-catalog")).builtInCatalog(),
@@ -185,6 +188,20 @@ describe("listProjectsForGrid", () => {
     const second = { ...stored, id: "64b7f0c2a1b2c3d4e5f60721", slug: "other", lead_designer: ALI };
     vi.mocked(projectsRepository.listProjects).mockResolvedValue({ items: [stored, second, stored], total: 50 });
     vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([person(SARA, "Sara")]);
+    const now = new Date();
+    const cover: Visual = {
+      id: "64b7f0c2a1b2c3d4e5f60730",
+      project_id: second.id,
+      image_key: "projects/other/0b6f1c1e-5c47-4b5e-9a39-1d3c8f2a9b10.jpg",
+      source: "upload",
+      order: 0,
+      is_cover: true,
+      created_by: "system:test",
+      created_at: now,
+      updated_by: "system:test",
+      updated_at: now,
+    };
+    vi.mocked(visualsRepository.findCoverVisuals).mockResolvedValue(new Map([[second.id, cover]]));
 
     const page = await listProjectsForGrid({ industry: "healthcare" }, { page: 2, page_size: 24 });
 
@@ -192,12 +209,15 @@ describe("listProjectsForGrid", () => {
     expect(peopleRepository.findPeopleByIds).toHaveBeenCalledTimes(1);
     expect(peopleRepository.findPeopleByIds).toHaveBeenCalledWith([SARA, ALI]);
     expect(page.items.map((item) => item.leadDesigner?.name ?? null)).toEqual(["Sara", null, "Sara"]);
+    expect(visualsRepository.findCoverVisuals).toHaveBeenCalledTimes(1);
+    expect(page.items.map((item) => item.coverUrl)).toEqual([null, `/api/files/${cover.image_key}`, null]);
     expect(page).toMatchObject({ total: 50, page: 2, pageCount: 3 });
   });
 
   it("reports one page when there are no results", async () => {
     vi.mocked(projectsRepository.listProjects).mockResolvedValue({ items: [], total: 0 });
     vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([]);
+    vi.mocked(visualsRepository.findCoverVisuals).mockResolvedValue(new Map());
 
     expect(await listProjectsForGrid({}, { page: 1, page_size: 24 })).toEqual({
       items: [],
@@ -311,6 +331,7 @@ describe("listProjectsForGrid sorted least complete first", () => {
     const low = { ...stored, id: "64b7f0c2a1b2c3d4e5f60724", slug: "low", designers: [] };
     vi.mocked(projectsRepository.listAllMatchingProjects).mockResolvedValue([full, mid, low]);
     vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([]);
+    vi.mocked(visualsRepository.findCoverVisuals).mockResolvedValue(new Map());
 
     const page = await listProjectsForGrid({ sort: "least_complete" }, { page: 1, page_size: 2 });
 
