@@ -1,15 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { readNdjson } from "@/lib/ndjson";
 import { askEventSchema } from "@/schemas/answer";
 import { applyEvent, ERROR_COPY, errorFromResponse, historyFrom, newTurn, type Turn, type TurnError } from "./ask-events";
+import { clearThread, readThread, saveThread, subscribeThreads } from "./thread-storage";
 
 export type { Turn, TurnState } from "./ask-events";
 export { historyFrom } from "./ask-events";
 
 const OFFLINE: TurnError = { code: "offline", message: ERROR_COPY.offline };
 const NETWORK: TurnError = { code: "network", message: ERROR_COPY.network };
+const NO_TURNS: readonly Turn[] = [];
 
 /** How long a rehearsed connection drop "tries" before failing, so it reads like the real thing. */
 export const SIMULATED_FAILURE_MS = 1200;
@@ -32,19 +34,42 @@ function wait(ms: number, signal: AbortSignal): Promise<boolean> {
   });
 }
 
-/** Sends questions to /api/ask and folds the streamed events into a list of turns. */
-export function useAsk() {
-  const [turns, setTurns] = useState<Turn[]>([]);
+const savedFor = (storageKey: string | undefined) => (storageKey ? readThread(storageKey) : null);
+
+/**
+ * Sends questions to /api/ask and folds the streamed events into a list of
+ * turns. With a `storageKey` the thread is kept for the tab's visit (see
+ * thread-storage), so leaving Ask and coming back finds it where it was.
+ */
+export function useAsk(storageKey?: string) {
+  // The server render has no saved thread; the client reads it after hydrating, so the two agree.
+  const saved = useSyncExternalStore(subscribeThreads, () => savedFor(storageKey), () => null);
+  // null until this visit changes the thread; until then the thread is whatever was saved.
+  const [own, setOwn] = useState<readonly Turn[] | null>(null);
+  const turns = own ?? saved ?? NO_TURNS;
+  const setTurns = useCallback(
+    (change: (all: readonly Turn[]) => readonly Turn[]) => setOwn((current) => change(current ?? savedFor(storageKey) ?? NO_TURNS)),
+    [storageKey],
+  );
   // Read inside ask() without making it change on every event.
-  const turnsRef = useRef<Turn[]>([]);
+  const turnsRef = useRef<readonly Turn[]>(NO_TURNS);
   useEffect(() => {
     turnsRef.current = turns;
   }, [turns]);
   const controllerRef = useRef<AbortController | null>(null);
 
-  const update = useCallback((key: string, change: (turn: Turn) => Partial<Turn>) => {
-    setTurns((all) => all.map((turn) => (turn.key === key ? { ...turn, ...change(turn) } : turn)));
-  }, []);
+  // Saved each time the thread settles, never mid-answer; what was restored is already saved.
+  useEffect(() => {
+    if (!storageKey || !own || own.length === 0 || own.some((turn) => turn.state === "streaming")) return;
+    saveThread(storageKey, own);
+  }, [own, storageKey]);
+
+  const update = useCallback(
+    (key: string, change: (turn: Turn) => Partial<Turn>) => {
+      setTurns((all) => all.map((turn) => (turn.key === key ? { ...turn, ...change(turn) } : turn)));
+    },
+    [setTurns],
+  );
 
   const run = useCallback(
     async (turn: Turn, simulate?: AskOptions["simulate"]) => {
@@ -104,7 +129,7 @@ export function useAsk() {
       void run(turn, simulate);
       return turn.key;
     },
-    [run],
+    [run, setTurns],
   );
 
   /** Asks a turn's question again, with the history it was first asked with. */
@@ -116,16 +141,17 @@ export function useAsk() {
       setTurns((all) => all.map((turn) => (turn.key === key ? fresh : turn)));
       await run(fresh);
     },
-    [run],
+    [run, setTurns],
   );
 
   const stop = useCallback(() => controllerRef.current?.abort(), []);
 
-  /** New chat: stops any answer on its way and clears the thread. */
+  /** New chat: stops any answer on its way and clears the thread, saved copy included. */
   const reset = useCallback(() => {
     controllerRef.current?.abort();
-    setTurns([]);
-  }, []);
+    setOwn(NO_TURNS);
+    if (storageKey) clearThread(storageKey);
+  }, [storageKey]);
 
   const busy = turns.at(-1)?.state === "streaming";
   return { turns, ask, retry, stop, reset, busy };

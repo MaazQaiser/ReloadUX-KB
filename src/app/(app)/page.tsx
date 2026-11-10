@@ -28,6 +28,7 @@ async function SignedInHome() {
       name={firstName(user.name)}
       preview={!getIntegrations().anthropic}
       canReviewStates={user.role === "admin"}
+      userId={user.id}
     />
   );
 }

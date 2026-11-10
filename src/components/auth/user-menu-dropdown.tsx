@@ -3,6 +3,7 @@
 import { ChevronDown, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRef } from "react";
+import { clearAllThreads } from "@/components/ask/thread-storage";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -60,7 +61,8 @@ export function UserMenuDropdown({ user }: { user: MenuUser }) {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <form ref={signOutForm} action="/api/auth/signout" method="post" hidden />
+      {/* Signing out also forgets every Ask thread kept in this tab. */}
+      <form ref={signOutForm} action="/api/auth/signout" method="post" onSubmit={clearAllThreads} hidden />
     </>
   );
 }

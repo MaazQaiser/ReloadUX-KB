@@ -10,6 +10,7 @@ import { AskComposer } from "./ask-composer";
 import { AskWelcome } from "./ask-welcome";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
+import { threadKey } from "./thread-storage";
 import { SEHAR_JOURNEY } from "./tour/script";
 import { TourBar } from "./tour/tour-bar";
 import { TourFinish } from "./tour/tour-finish";
@@ -29,6 +30,8 @@ interface AskChatProps {
   preview: boolean;
   /** Admins get a link from the end of a tour to the page with every state. */
   canReviewStates: boolean;
+  /** The signed-in person's id: their thread is kept for the tab's visit under it, out of anyone else's reach. */
+  userId: string;
 }
 
 /**
@@ -37,8 +40,9 @@ interface AskChatProps {
  * made without Claude, so nobody mistakes them for the agent. A guided tour
  * can play the conversation for you; anything you do yourself takes over.
  */
-export function AskChat({ starters, name, preview, canReviewStates }: AskChatProps) {
-  const { turns, ask, retry, stop, reset, busy } = useAsk();
+export function AskChat({ starters, name, preview, canReviewStates, userId }: AskChatProps) {
+  // reset() is New chat, and forgets the saved thread too.
+  const { turns, ask, retry, stop, reset, busy } = useAsk(threadKey(userId));
   const [question, setQuestion] = useState("");
   const [openProject, setOpenProject] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
