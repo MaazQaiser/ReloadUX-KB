@@ -37,3 +37,24 @@ export async function createPerson(
 export async function listPeopleForForm(): Promise<Person[]> {
   return listPeople();
 }
+
+/**
+ * The person with this name, created as a designer if nobody has it yet.
+ * For imports, where names come from another system and must not duplicate
+ * someone already in the library.
+ */
+export async function findOrCreatePersonByName(
+  name: string,
+  actor: Actor,
+  { active = true }: { active?: boolean } = {},
+): Promise<Result<Person, CreatePersonError>> {
+  const parsed = personInputSchema.safeParse({ name, slug: toSlug(name), roles: ["designer"], active });
+  if (!parsed.success) return err({ kind: "invalid", issues: toValidationIssues(parsed.error) });
+  const existing = await findPersonBySlug(parsed.data.slug);
+  if (existing) return ok(existing);
+  const created = await insertPerson(parsed.data, actor);
+  if (created) return ok(created);
+  // Lost a race with another insert, or the slug belongs to a deleted person.
+  const winner = await findPersonBySlug(parsed.data.slug);
+  return winner ? ok(winner) : err({ kind: "person_exists", person: null });
+}
