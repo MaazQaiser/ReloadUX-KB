@@ -68,7 +68,8 @@ describe("streamPreviewAnswer: Sehar's journey", () => {
     const turn = await ask("Tell me everything about Admitly");
 
     expect(turn.answer).toMatchObject({ verdict: null, projects: [], records: [{ slug: "admitly", name: "Admitly" }] });
-    expect(kinds(turn)).toEqual(["brief", "scope", "deliverables", "team", "links", "visuals", "not_recorded", "follow_ups"]);
+    // Screens straight after the summary: the strongest proof comes first.
+    expect(kinds(turn)).toEqual(["brief", "visuals", "scope", "deliverables", "team", "links", "not_recorded", "follow_ups"]);
     expect(block(turn, "brief")).toMatchObject({ client: "Northgate University (fictional)", meta: ["education", "delivered", "2025"] });
     expect(block(turn, "not_recorded").fields).toEqual(["visuals"]);
     expect(turn.text).toBe("Admitly is an education project for Northgate University (fictional), delivered in 2025.");

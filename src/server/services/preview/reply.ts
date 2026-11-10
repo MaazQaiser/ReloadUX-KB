@@ -77,7 +77,10 @@ const SECTION_BLOCKS: Record<Section, { blocks: AnswerBlock["kind"][]; gaps: str
   brief: { blocks: ["brief", "scope", "deliverables", "team", "links", "visuals"], gaps: [] },
 };
 
+// What was asked leads, and the screens support it.
 const BLOCK_ORDER: AnswerBlock["kind"][] = ["brief", "scope", "deliverables", "team", "links", "visuals"];
+// "Everything about X": screens straight after the summary, the strongest proof and the first thing sales reaches for.
+const EVERYTHING_ORDER: AnswerBlock["kind"][] = ["brief", "visuals", "scope", "deliverables", "team", "links"];
 
 /** The answer about one project: its lead sentence, the blocks the question asked for, and what's missing. */
 export function focusReply(brief: ProjectBrief, asked: readonly Section[]): Reply {
@@ -97,7 +100,8 @@ export function focusReply(brief: ProjectBrief, asked: readonly Section[]): Repl
     visuals: () => visualsBlock(brief),
   };
   // Shown top to bottom in reading order, whatever order the question asked in.
-  const blocks = BLOCK_ORDER.filter((kind) => kinds.has(kind)).flatMap((kind) => build[kind]?.() ?? []);
+  const order = sections.includes("brief") ? EVERYTHING_ORDER : BLOCK_ORDER;
+  const blocks = order.filter((kind) => kinds.has(kind)).flatMap((kind) => build[kind]?.() ?? []);
 
   const gapsFor = sections.some((section) => section === "brief") ? brief.missing : sections.flatMap((section) => SECTION_BLOCKS[section].gaps);
   const missing = brief.missing.filter((field) => gapsFor.includes(field));
