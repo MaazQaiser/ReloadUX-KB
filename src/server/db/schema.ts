@@ -180,6 +180,22 @@ export const visuals = pgTable(
   (table) => [index("visuals_project_order").on(table.project_id, table.order)],
 );
 
+/** A saved Ask conversation, private to the person who asked (SPEC decisions log, 2026-11-10). Kept until they delete it. */
+export const chats = pgTable(
+  "chats",
+  {
+    id: id(),
+    user_id: text("user_id").notNull(),
+    title: text("title").notNull(),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    // When it was last asked in, for "Recent chats"; renaming changes updated_at but not this.
+    last_turn_at: timestamp("last_turn_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+    deleted_at: timestamp("deleted_at", { withTimezone: true }),
+  },
+  (table) => [index("chats_user_last_turn").on(table.user_id, table.last_turn_at)],
+);
+
 export const conversations = pgTable(
   "conversations",
   {
@@ -196,9 +212,17 @@ export const conversations = pgTable(
     preview: boolean("preview").notNull(),
     // reason: a FEEDBACK_REASON key, chosen with a thumbs down.
     feedback: jsonb("feedback").$type<{ rating: "up" | "down"; reason?: string; note?: string; at: string }>(),
+    // The saved chat this turn belongs to; empty for turns from before chats were kept, and for guided tours.
+    chat_id: text("chat_id").references(() => chats.id),
+    // What the person saw (verdict, cards, blocks, text), so a saved chat reopens as it was. Validated by Zod on read.
+    answer: jsonb("answer").$type<Record<string, unknown>>(),
     created_at: timestamp("created_at", { withTimezone: true }).notNull(),
   },
-  (table) => [uniqueIndex("conversations_turn_id_unique").on(table.turn_id), index("conversations_created_at").on(table.created_at)],
+  (table) => [
+    uniqueIndex("conversations_turn_id_unique").on(table.turn_id),
+    index("conversations_created_at").on(table.created_at),
+    index("conversations_chat_created").on(table.chat_id, table.created_at),
+  ],
 );
 
 export const knowledgeGaps = pgTable(

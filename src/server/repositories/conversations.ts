@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import { conversations } from "@/server/db/schema";
 import type { FeedbackReason } from "@/schemas/answer";
@@ -15,6 +15,16 @@ function toConversation(row: typeof conversations.$inferSelect): Conversation {
 export async function insertConversation(turn: NewConversation): Promise<void> {
   const fields = conversationSchema.omit({ id: true, feedback: true }).parse(turn);
   await (await getDb()).insert(conversations).values({ id: newId(), ...fields });
+}
+
+/** A saved chat's turns, oldest first. Scoped to the owner too, so a chat id alone never reads anyone else's turns. */
+export async function listChatTurns(chatId: string, userId: string): Promise<Conversation[]> {
+  const rows = await (await getDb())
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.chat_id, chatId), eq(conversations.user_id, userId)))
+    .orderBy(asc(conversations.created_at));
+  return rows.map(toConversation);
 }
 
 /** Stores a rating on the asker's own turn; null if the turn isn't theirs or doesn't exist. */

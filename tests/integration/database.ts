@@ -1,6 +1,7 @@
 import { getTableName, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import {
+  chats,
   conversations,
   knowledgeGaps,
   people,
@@ -14,7 +15,7 @@ import {
   visuals,
 } from "@/server/db/schema";
 
-const TABLES = [projectChunks, projectDesigners, projectTeam, visuals, projects, people, users, conversations, knowledgeGaps, verifiedAnswers, tagValues];
+const TABLES = [projectChunks, projectDesigners, projectTeam, visuals, projects, people, users, conversations, chats, knowledgeGaps, verifiedAnswers, tagValues];
 
 /** Empties every table, keeping the schema the setup file migrated. */
 export async function resetDatabase(): Promise<void> {
