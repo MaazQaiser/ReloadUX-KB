@@ -2,6 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 export const ADMIN = { email: "admin@reloadux.com", state: "playwright/.auth/admin.json" };
 export const VIEWER = { email: "viewer@reloadux.com", state: "playwright/.auth/viewer.json" };
+/** A viewer for the whole guided tour: its 10 questions get their own per-minute limit. */
+export const SEHAR = { email: "sehar@reloadux.com", state: "playwright/.auth/sehar.json" };
 
 const SIGN_IN_ATTEMPTS = 3;
 const RELAY_READY_TIMEOUT_MS = 10_000;
