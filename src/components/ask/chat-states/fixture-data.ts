@@ -171,3 +171,46 @@ export const EDUCATION_LIST: AnswerBlock = {
 };
 
 export const followUps = (...questions: string[]): AnswerBlock => ({ kind: "follow_ups", questions });
+
+// Seeded screens, by their stored keys (scripts/seed/visuals.ts), so the page shows the real images once `pnpm db:seed` has run.
+const seeded = (key: string) => `/api/files/projects/${key}.jpg`;
+
+export const ONBOARDING_SCREENS: BlockOf<"screens"> = {
+  kind: "screens",
+  items: [
+    {
+      slug: "ledgerly",
+      name: "Ledgerly",
+      url: seeded("ledgerly/9e3edb6f-8252-5841-8428-23eb8bec5225"),
+      caption: "AI onboarding: a short chat sets up accounts, a budget and savings goals",
+      flow: "onboarding",
+      nda: false,
+    },
+    {
+      slug: "admitly",
+      name: "Admitly",
+      url: seeded("admitly/38bd3e8f-06ca-5d5a-88c4-5812d0e2f513"),
+      caption: "Applicant portal: live status for every step of the application, from signup to offer",
+      flow: "onboarding",
+      nda: false,
+    },
+    {
+      slug: "fluentry",
+      name: "Fluentry",
+      url: seeded("fluentry/cb4639af-e8b6-5251-8024-6096ede7982a"),
+      caption: "Onboarding: choosing a speaking goal, fitting sessions into the workday and meeting a tutor",
+      flow: "onboarding",
+      nda: true,
+    },
+    {
+      slug: "calmly-care",
+      name: "Calmly Care",
+      url: seeded("calmly-care/b1822868-21c1-5fd4-9b62-24b523b7c810"),
+      caption: "Intake chat: the assistant asks about symptoms before booking a therapy session",
+      flow: "onboarding",
+      nda: true,
+    },
+  ],
+  total: 4,
+  see_all: { label: "See all onboarding screens in the visual library", href: "/projects/visuals?flow=onboarding" },
+};

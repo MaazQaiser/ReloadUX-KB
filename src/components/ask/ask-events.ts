@@ -132,6 +132,8 @@ export function doneLine(turn: Pick<Turn, "projects" | "records" | "blocks">): s
   const searched = turn.blocks.find((block) => block.kind === "search_scope");
   if (searched?.kind === "search_scope") return `Searched ${searched.checked} ${searched.checked === 1 ? "project" : "projects"}`;
   if (turn.blocks.some((block) => block.kind === "choices")) return "Found more than one match";
+  const screens = turn.blocks.find((block) => block.kind === "screens");
+  if (screens?.kind === "screens") return `Found ${screens.total} ${screens.total === 1 ? "screen" : "screens"}`;
   if (count > 0) return `Found ${count} ${count === 1 ? "project" : "projects"}`;
   if (turn.records[0]) return `Opened ${turn.records[0].name}`;
   return "Checked the records";

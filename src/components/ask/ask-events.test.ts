@@ -99,6 +99,8 @@ describe("waiting and done", () => {
     expect(doneLine(found)).toBe("Found 1 project");
     expect(announcement(found)).toBe("Answer ready: Yes, 1 project.");
     expect(doneLine(turn(2, { records: [{ slug: "admitly", name: "Admitly" }] }))).toBe("Opened Admitly");
+    const screens = { kind: "screens" as const, items: [{ slug: "ledgerly", name: "Ledgerly", url: "/api/files/x.jpg", nda: false }], total: 7 };
+    expect(doneLine(turn(4, { records: [{ slug: "ledgerly", name: "Ledgerly" }], blocks: [screens] }))).toBe("Found 7 screens");
     expect(announcement(turn(3, { state: "stopped" }))).toBe("Stopped.");
   });
 });

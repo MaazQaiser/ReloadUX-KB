@@ -5,6 +5,7 @@ import { DeliverablesBlock, ScopeBlock, TeamBlock, VisualsBlock } from "./detail
 import { ClosestMatchBlock, NotRecordedBlock, SearchScopeBlock } from "./gap-blocks";
 import { LinksBlock } from "./links-block";
 import { ProjectCards } from "./project-list-block";
+import { ScreensBlock } from "./screens-block";
 
 /**
  * An answer's rich parts in the order the server sent them. Follow-ups and
@@ -49,6 +50,8 @@ export function AnswerBlocks({
             return <LinksBlock key={key} block={block} />;
           case "visuals":
             return <VisualsBlock key={key} block={block} />;
+          case "screens":
+            return <ScreensBlock key={key} block={block} onOpenProject={onOpenProject} />;
           case "closest_match":
             return <ClosestMatchBlock key={key} block={block} />;
           case "search_scope":

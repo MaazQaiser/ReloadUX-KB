@@ -9,8 +9,10 @@ import { findPeopleByIds } from "@/server/repositories/people";
 import { listAllVisibleProjects } from "@/server/repositories/projects";
 import { getProjectBrief } from "@/server/services/project-brief";
 import { getTagCatalog } from "@/server/services/tags";
+import { searchLibrary } from "@/server/services/visuals";
 import type { LibraryEntry } from "./match";
 import { choicesReply, focusReply, routeQuestion, searchReply, type Reply } from "./reply";
+import { matchScreens, screensReply } from "./screens";
 
 const log = logger.child({ module: "preview" });
 
@@ -87,6 +89,10 @@ export async function* streamPreviewAnswer(
     reply = brief ? focusReply(brief, route.sections) : choicesReply([route.entry], "brief");
   } else if (route.kind === "choices") {
     reply = choicesReply(route.entries, route.section);
+  } else if (route.kind === "screens") {
+    await next();
+    yield { type: "status", label: "Searching the visual library" };
+    reply = screensReply(matchScreens(await searchLibrary({}), library, route.criteria), route, library, catalog);
   } else {
     await next();
     yield { type: "status", label: `Searching ${library.length} projects` };

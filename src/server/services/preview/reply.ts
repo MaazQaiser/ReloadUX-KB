@@ -34,13 +34,15 @@ export interface Reply {
 export type Route =
   | { kind: "focus"; entry: LibraryEntry; sections: Section[] }
   | { kind: "choices"; entries: LibraryEntry[]; section: Section }
+  | { kind: "screens"; criteria: Criterion[]; terms: string[] }
   | { kind: "search"; criteria: Criterion[]; terms: string[]; intent: Intent };
 
 const CARD_LIMIT = 6;
 
 /**
  * Which kind of answer a question needs: one project (named, or "it" from the
- * last turn), a choice between several, or a search of the library.
+ * last turn), a choice between several, screens across projects, or a search
+ * of the library.
  */
 export function routeQuestion(question: string, history: readonly AskHistoryTurn[], library: readonly LibraryEntry[], catalog: TagCatalog): Route {
   const intent = readIntent(question);
@@ -59,6 +61,8 @@ export function routeQuestion(question: string, history: readonly AskHistoryTurn
     if (entries.length === 1 && entries[0]) return { kind: "focus", entry: entries[0], sections: intent.sections };
     if (entries.length > 1) return { kind: "choices", entries, section };
   }
+  // "Show me onboarding screens from healthcare apps": the screens themselves, not a list of projects.
+  if (intent.sections.length === 1 && intent.sections[0] === "visuals") return { kind: "screens", criteria, terms };
   return { kind: "search", criteria, terms, intent };
 }
 

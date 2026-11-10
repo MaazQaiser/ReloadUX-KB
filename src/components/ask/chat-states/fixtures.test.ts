@@ -32,7 +32,9 @@ describe("chat state fixtures", () => {
     const slugs = examples.flatMap(({ turn }) => [
       ...turn.projects.map((project) => project.slug),
       ...turn.records.map((record) => record.slug),
-      ...turn.blocks.flatMap((block) => ("slug" in block ? [block.slug] : block.kind === "project_list" ? block.slugs : [])),
+      ...turn.blocks.flatMap((block) =>
+        "slug" in block ? [block.slug] : block.kind === "project_list" ? block.slugs : block.kind === "screens" ? block.items.map((item) => item.slug) : [],
+      ),
     ]);
     expect(slugs.filter((slug) => !seeded.has(slug))).toEqual([]);
   });

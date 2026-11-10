@@ -1,5 +1,5 @@
 import { ERROR_COPY, newTurn, type Turn, type TurnErrorCode } from "../ask-events";
-import { ADMITLY_BRIEF, ADMITLY_DETAIL, EDUCATION_LIST, FLUENTRY_CLIENT_SAFE, followUps, PROJECTS } from "./fixture-data";
+import { ADMITLY_BRIEF, ADMITLY_DETAIL, EDUCATION_LIST, FLUENTRY_CLIENT_SAFE, followUps, ONBOARDING_SCREENS, PROJECTS } from "./fixture-data";
 
 /**
  * Every state of an Ask turn, as data, for the chat states page: the real
@@ -158,6 +158,21 @@ export function chatStateGroups(now: number): StateGroup[] {
             records: [{ slug: "fluentry", name: "Fluentry" }],
             blocks: [FLUENTRY_CLIENT_SAFE],
             text: "Client-safe text for Fluentry. It leaves out the client and anything under NDA.",
+          }),
+        },
+        {
+          id: "screens",
+          title: "Screens across projects",
+          note: "A screens question gets screens: each opens full size, names its project (opens the panel) and is marked when under NDA.",
+          turn: done("screens", "Show me onboarding screens", now, {
+            records: [
+              { slug: "ledgerly", name: "Ledgerly" },
+              { slug: "admitly", name: "Admitly" },
+              { slug: "fluentry", name: "Fluentry" },
+              { slug: "calmly-care", name: "Calmly Care" },
+            ],
+            blocks: [ONBOARDING_SCREENS, followUps("Tell me everything about Ledgerly", "Who worked on Ledgerly?")],
+            text: "4 onboarding screens: Ledgerly, Admitly, Fluentry and Calmly Care. Fluentry and Calmly Care are under NDA, so keep those screens inside the team.",
           }),
         },
         {

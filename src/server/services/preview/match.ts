@@ -180,7 +180,7 @@ export function readCriteria(question: string, catalog: TagCatalog, library: rea
   return { criteria, terms: criteria.map((criterion) => criterion.label) };
 }
 
-function wordPattern(word: string): RegExp {
+export function wordPattern(word: string): RegExp {
   // A rough stem, so "dashboards" finds "dashboard" and "clinics" finds "clinic".
   const stem = word.length > 4 && word.endsWith("s") ? word.slice(0, -1) : word;
   return new RegExp(`(^|[^a-z0-9])${escapeRegExp(stem)}`);

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH } from "@/lib/constants";
-import { imageUrlSchema, linkSchema, metricSchema, shortTextSchema, slugSchema } from "./common";
+import { httpUrlSchema, imageUrlSchema, linkSchema, metricSchema, shortTextSchema, slugSchema } from "./common";
 
 /**
  * The rich parts of an answer, shown under its text: a project brief, the
@@ -62,6 +62,25 @@ export const answerBlockSchema = z.discriminatedUnion("kind", [
     ...project,
     screens: z.array(z.object({ url: imageUrlSchema, caption: label.optional() })).max(6),
     total: z.number().int().min(0),
+  }),
+  // Screens across projects ("onboarding screens from healthcare apps"), each with its project, and the way into the visual library.
+  z.object({
+    kind: z.literal("screens"),
+    items: z
+      .array(
+        z.object({
+          url: imageUrlSchema,
+          caption: label.optional(),
+          flow: label.optional(),
+          figma_link: httpUrlSchema.optional(),
+          nda: z.boolean(),
+          ...project,
+        }),
+      )
+      .min(1)
+      .max(12),
+    total: z.number().int().min(1),
+    see_all: z.object({ label, href: sitePath }).optional(),
   }),
   // On a No: the nearest record, what it covers and what it doesn't (Pulse scope callout).
   z.object({ kind: z.literal("closest_match"), ...project, covers: z.array(label).max(6), missing: z.array(label).min(1).max(6) }),
