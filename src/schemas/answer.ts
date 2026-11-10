@@ -29,6 +29,8 @@ export const askRequestSchema = z.object({
     )
     .max(MAX_HISTORY_TURNS)
     .default([]),
+  /** A guided-tour question: always answered by the preview, so the tour plays the same way every time and costs nothing. */
+  tour: z.boolean().optional(),
 });
 
 /** A project card in an answer: enough to judge the match without opening the record. */

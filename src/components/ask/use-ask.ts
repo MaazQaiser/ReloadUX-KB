@@ -9,6 +9,28 @@ export type { Turn, TurnState } from "./ask-events";
 export { historyFrom } from "./ask-events";
 
 const OFFLINE: TurnError = { code: "offline", message: ERROR_COPY.offline };
+const NETWORK: TurnError = { code: "network", message: ERROR_COPY.network };
+
+/** How long a rehearsed connection drop "tries" before failing, so it reads like the real thing. */
+export const SIMULATED_FAILURE_MS = 1200;
+
+export interface AskOptions {
+  /** Asked by the guided tour. */
+  tour?: boolean;
+  /** The tour's rehearsed failure: shows the network error without sending anything. Try again asks for real. */
+  simulate?: "network";
+}
+
+/** Waits, unless the answer is stopped first. Resolves true when it ran to the end. */
+function wait(ms: number, signal: AbortSignal): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(true), ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      resolve(false);
+    });
+  });
+}
 
 /** Sends questions to /api/ask and folds the streamed events into a list of turns. */
 export function useAsk() {
@@ -25,7 +47,7 @@ export function useAsk() {
   }, []);
 
   const run = useCallback(
-    async (turn: Turn) => {
+    async (turn: Turn, simulate?: AskOptions["simulate"]) => {
       const { key } = turn;
       // Known offline: say so at once instead of waiting for the request to fail.
       if (typeof navigator !== "undefined" && !navigator.onLine) {
@@ -34,11 +56,17 @@ export function useAsk() {
       }
       const controller = new AbortController();
       controllerRef.current = controller;
+      if (simulate) {
+        const failed = await wait(SIMULATED_FAILURE_MS, controller.signal);
+        update(key, () => (failed ? { state: "error", status: undefined, error: NETWORK } : { state: "stopped", status: undefined }));
+        if (controllerRef.current === controller) controllerRef.current = null;
+        return;
+      }
       try {
         const response = await fetch("/api/ask", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ question: turn.question, history: turn.history }),
+          body: JSON.stringify({ question: turn.question, history: turn.history, ...(turn.tour && { tour: true }) }),
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
@@ -58,7 +86,7 @@ export function useAsk() {
       } catch {
         if (controller.signal.aborted) update(key, () => ({ state: "stopped", status: undefined }));
         else {
-          const error = typeof navigator !== "undefined" && !navigator.onLine ? OFFLINE : { code: "network" as const, message: ERROR_COPY.network };
+          const error = typeof navigator !== "undefined" && !navigator.onLine ? OFFLINE : NETWORK;
           update(key, () => ({ state: "error", status: undefined, error }));
         }
       } finally {
@@ -68,11 +96,13 @@ export function useAsk() {
     [update],
   );
 
+  /** Adds the question to the thread and starts answering it. Returns the new turn's key; run() reports its own failures. */
   const ask = useCallback(
-    async (question: string) => {
-      const turn = newTurn(crypto.randomUUID(), question, historyFrom(turnsRef.current));
+    (question: string, { tour, simulate }: AskOptions = {}): string => {
+      const turn: Turn = { ...newTurn(crypto.randomUUID(), question, historyFrom(turnsRef.current)), ...(tour && { tour }) };
       setTurns((all) => [...all, turn]);
-      await run(turn);
+      void run(turn, simulate);
+      return turn.key;
     },
     [run],
   );
@@ -82,7 +112,7 @@ export function useAsk() {
     async (key: string) => {
       const previous = turnsRef.current.find((turn) => turn.key === key);
       if (!previous) return;
-      const fresh = newTurn(key, previous.question, previous.history);
+      const fresh: Turn = { ...newTurn(key, previous.question, previous.history), ...(previous.tour && { tour: true }) };
       setTurns((all) => all.map((turn) => (turn.key === key ? fresh : turn)));
       await run(fresh);
     },

@@ -30,7 +30,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "rate_limited", retry_after_s: seconds }, { status: 429, headers: { "retry-after": String(seconds) } });
   }
 
-  const events = streamAnswer(body.data.question, auth.value, { signal: request.signal, history: body.data.history });
+  const events = streamAnswer(body.data.question, auth.value, {
+    signal: request.signal,
+    history: body.data.history,
+    previewOnly: body.data.tour === true,
+  });
   return new Response(toNdjsonStream(events), {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
   });

@@ -3,13 +3,19 @@ import type { AskEvent } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
 import * as conversations from "@/server/repositories/conversations";
 import * as gaps from "@/server/repositories/knowledge-gaps";
+import * as claude from "@/server/ai/claude";
+import * as agent from "@/server/services/agent-answer";
 import * as preview from "@/server/services/preview/answer";
 import { recordAnswerFeedback, streamAnswer, toDeltas } from "./ask";
 
 vi.mock("@/server/repositories/conversations");
 vi.mock("@/server/repositories/knowledge-gaps");
-vi.mock("@/server/ai/claude", () => ({ getClaude: () => null }));
+vi.mock("@/server/ai/claude", () => ({ getClaude: vi.fn(() => null) }));
 vi.mock("@/server/services/preview/answer", () => ({ streamPreviewAnswer: vi.fn() }));
+vi.mock("@/server/services/agent-answer", async (original) => ({
+  ...(await original<typeof import("@/server/services/agent-answer")>()),
+  streamAgentAnswer: vi.fn(),
+}));
 
 vi.mock("@/server/logger", () => {
   const log = { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), child: () => log };
@@ -38,6 +44,21 @@ describe("streamAnswer without Claude", () => {
 
     expect(seen).toEqual(events);
     expect(preview.streamPreviewAnswer).toHaveBeenCalledWith("Who worked on it?", user, { signal: undefined, history, statusMinMs: 0 });
+  });
+});
+
+describe("streamAnswer for the guided tour", () => {
+  it("answers with the preview even when Claude is connected", async () => {
+    vi.mocked(claude.getClaude).mockReturnValue({} as ReturnType<typeof claude.getClaude>);
+    vi.mocked(preview.streamPreviewAnswer).mockImplementation(async function* () {
+      yield { type: "status", label: "Reading the question" };
+    });
+    const seen: AskEvent[] = [];
+    for await (const event of streamAnswer("Have we built a VR game?", user, { previewOnly: true })) seen.push(event);
+
+    expect(seen).toHaveLength(1);
+    expect(agent.streamAgentAnswer).not.toHaveBeenCalled();
+    vi.mocked(claude.getClaude).mockReturnValue(null);
   });
 });
 

@@ -17,6 +17,8 @@ export interface StreamOptions {
   history?: readonly AskHistoryTurn[];
   /** Shortest time a preview status line stays up. Tests pass 0. */
   statusMinMs?: number;
+  /** Answer with the preview even when Claude is connected (the guided tour). */
+  previewOnly?: boolean;
 }
 
 export { toDeltas };
@@ -24,14 +26,15 @@ export { toDeltas };
 /**
  * Answers one question as a stream of events: by the agent when Claude is
  * connected, otherwise by the preview, which answers from the real records
- * with fixed rules (development without keys, e2e). Both emit the same events.
+ * with fixed rules (development without keys, e2e, the guided tour). Both
+ * emit the same events.
  */
 export async function* streamAnswer(
   question: string,
   user: User,
-  { signal, history = [], statusMinMs }: StreamOptions = {},
+  { signal, history = [], statusMinMs, previewOnly = false }: StreamOptions = {},
 ): AsyncGenerator<AskEvent> {
-  const claude = getClaude();
+  const claude = previewOnly ? null : getClaude();
   if (claude) {
     yield* streamAgentAnswer(claude, question, history, user, signal);
     return;

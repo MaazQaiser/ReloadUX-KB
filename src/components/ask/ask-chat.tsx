@@ -54,7 +54,7 @@ export function AskChat({ starters, name, preview }: { starters: readonly string
     const trimmed = text.trim();
     if (!trimmed || busy) return;
     setQuestion("");
-    void ask(trimmed);
+    ask(trimmed);
   }
 
   function newChat() {

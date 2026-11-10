@@ -51,6 +51,8 @@ export interface Turn {
   error?: TurnError;
   /** The history this turn was asked with, so Try again asks exactly the same. */
   history: AskHistoryTurn[];
+  /** Asked by the guided tour, which the server always answers with the preview. */
+  tour?: boolean;
 }
 
 export function newTurn(key: string, question: string, history: AskHistoryTurn[], now = Date.now()): Turn {
