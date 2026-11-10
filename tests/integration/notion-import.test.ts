@@ -123,6 +123,16 @@ describe("runNotionImport", () => {
     expect(claude.create).not.toHaveBeenCalled();
   });
 
+  it("re-reads unchanged pages when asked to refresh", async () => {
+    const pages = [page("p1", "Comet", { Lead: leads("Sahar Khan") })];
+    await run(pages);
+
+    const report = await run(pages, fakeClaude(() => extraction({ summary: "Refreshed." })), { refresh: true });
+
+    expect(report.items).toEqual([{ title: "Comet", status: "imported", slug: "comet" }]);
+    expect((await findProjectBySlug("comet", { includeDrafts: true }))?.summary).toBe("Refreshed.");
+  });
+
   it("updates its own draft when the page changes, but never a reviewed one", async () => {
     await run([page("p1", "Comet", { Lead: leads("Sahar Khan") })]);
     await run([page("p1", "Comet", { Lead: leads("Sahar Khan") }, "2026-11-02T10:00:00.000Z")], fakeClaude(() => extraction({ summary: "Updated summary." })));
@@ -142,6 +152,26 @@ describe("runNotionImport", () => {
 
     expect(report.items[0]).toMatchObject({ status: "skipped", reason: expect.stringContaining('slug "comet" already exists') });
     expect((await item("p9"))?.project_id).toBeNull();
+  });
+
+  it("takes only the first of two rows with the same name in one run", async () => {
+    const report = await run([page("p1", "Comet", { Lead: leads("Sahar Khan"), Industry: multi("SaaS") }), page("p2", "Comet")]);
+    expect(report.items).toEqual([
+      { title: "Comet", status: "imported", slug: "comet" },
+      { title: "Comet", status: "skipped", reason: expect.stringContaining("same name") },
+    ]);
+    expect(await item("p2")).toBeUndefined();
+  });
+
+  it("doesn't send a skipped page to Claude again until Notion changes it", async () => {
+    await run([page("p0", "Comet", { Lead: leads("Sahar Khan") })]);
+    await run([page("p9", "Comet")]);
+    const claude = fakeClaude(() => extraction());
+
+    const report = await run([page("p9", "Comet")], claude);
+
+    expect(report.items).toEqual([{ title: "Comet", status: "unchanged" }]);
+    expect(claude.create).not.toHaveBeenCalled();
   });
 
   it("records a page Claude can't read and carries on with the rest", async () => {

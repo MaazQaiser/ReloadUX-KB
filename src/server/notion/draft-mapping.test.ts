@@ -55,6 +55,17 @@ describe("buildDraft", () => {
     ]);
   });
 
+  it("lists Notion's industries as unmatched whenever the draft ends up as other", () => {
+    const { draft, notes } = draftOf(
+      buildDraft({ ...row, Industry: ["Real Estate", "AI"] }, extraction({ industry: "other", unmatched: [{ field: "industry", value: "AI" }] }), catalog, "", NOW),
+    );
+    expect(draft.industry).toBe("other");
+    expect(notes.unmatched).toEqual([
+      { field: "industry", value: "AI" },
+      { field: "industry", value: "Real Estate" },
+    ]);
+  });
+
   it("keeps only links that appear in the source, filed by kind", () => {
     const source = "Live Website Links: eminnt.ai (https://eminnt.ai)\nDribbble - Live (https://dribbble.com/shots/1)";
     const { draft, notes } = draftOf(

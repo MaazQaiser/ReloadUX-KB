@@ -18,7 +18,8 @@ export class NotionApiError extends Error {
 /** A database row, as the import uses it. */
 export const notionPageSchema = z.object({
   id: z.string().min(1),
-  url: z.url(),
+  // Shown as a link on the review screen, so only https (never javascript: or data:).
+  url: z.url({ protocol: /^https$/ }),
   last_edited_time: z.iso.datetime({ offset: true }),
   in_trash: z.boolean().optional(),
   properties: z.record(z.string(), notionPropertySchema),

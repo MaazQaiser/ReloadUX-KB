@@ -22,7 +22,7 @@ export type ImportNotes = z.infer<typeof importNotesSchema>;
 export const importItemSchema = z.object({
   id: idSchema,
   notion_page_id: z.string().min(1).max(100),
-  notion_url: z.url(),
+  notion_url: z.url({ protocol: /^https$/ }),
   title: z.string().max(500),
   properties: z.record(z.string(), z.unknown()),
   content_markdown: z.string(),

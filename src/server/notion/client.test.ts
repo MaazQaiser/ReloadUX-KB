@@ -61,6 +61,11 @@ describe("queryDataSource", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(NOTION_API.maxRetries + 1);
   });
 
+  it("refuses page URLs that aren't https", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json(list([page("a", { url: "javascript:alert(1)" })])));
+    await expect(createNotionClient("t", { fetchImpl, sleep: noSleep }).queryDataSource("ds-1")).rejects.toThrow();
+  });
+
   it("refuses a response that isn't a list of pages", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ results: "nope" }));
     await expect(createNotionClient("t", { fetchImpl, sleep: noSleep }).queryDataSource("ds-1")).rejects.toThrow();

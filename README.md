@@ -36,3 +36,4 @@ Every page needs Google sign-in, and new accounts wait for an admin to approve t
 | `pnpm db:migrate` | Apply pending migrations from `drizzle/` |
 | `pnpm db:generate` | Write a migration after editing `src/server/db/schema.ts` |
 | `pnpm db:seed [--dry-run]` | Seed fictional people and projects |
+| `pnpm notion:import --data-source <id> [--limit 20] [--dry-run] [--refresh]` | Import Notion portfolio pages as drafts for review (needs Notion connected in Settings and an Anthropic key) |

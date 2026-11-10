@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DetailSection } from "@/components/project-detail/section";
 import { ApproveDraftForm } from "@/components/review/approve-draft-form";
+import { ImportNotes } from "@/components/review/import-notes";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { hasRole } from "@/lib/auth-rules";
@@ -10,7 +11,7 @@ import { getCompleteness } from "@/lib/completeness";
 import { tagLabel } from "@/lib/tag-catalog";
 import { formatDate } from "@/lib/format";
 import { requireRole } from "@/server/auth";
-import { listDrafts } from "@/server/services/review";
+import { listDraftImportInfo, listDrafts } from "@/server/services/review";
 import { getTagCatalog } from "@/server/services/tags";
 
 export const metadata: Metadata = { title: "drafts" };
@@ -32,6 +33,7 @@ export default function DraftsPage() {
 async function DraftsView() {
   const user = await requireRole("editor");
   const [drafts, catalog] = await Promise.all([listDrafts(), getTagCatalog()]);
+  const imports = await listDraftImportInfo(drafts.map((draft) => draft.id));
   const canApprove = hasRole(user.role, "admin");
 
   return (
@@ -44,6 +46,7 @@ async function DraftsView() {
           <ul className="flex flex-col border-t">
             {drafts.map((draft) => {
               const { score } = getCompleteness(draft);
+              const imported = imports[draft.id];
               return (
                 <li key={draft.id} className="flex flex-col gap-4 border-b py-5 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex flex-col gap-1">
@@ -52,6 +55,7 @@ async function DraftsView() {
                     </p>
                     <h3 className="text-lg font-medium">{draft.name}</h3>
                     <p className="max-w-2xl text-soft-foreground">{draft.summary}</p>
+                    {imported && <ImportNotes info={imported} />}
                   </div>
                   <div className="flex shrink-0 items-start gap-3">
                     <Link href={`/projects/${draft.slug}/edit`} className={buttonVariants({ variant: "outline" })}>

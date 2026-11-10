@@ -36,6 +36,8 @@ export interface NotionImportOptions {
   limit: number;
   /** Reads Notion and reports what would happen; no Claude calls, no writes. */
   dryRun: boolean;
+  /** Re-reads pages even if Notion hasn't changed them, e.g. after adding tag values or changing the prompt. */
+  refresh?: boolean;
   log: Logger;
   /** Injected in tests. */
   notion?: NotionClient;
@@ -95,10 +97,12 @@ async function slugBlocker(slug: string, staged: ImportItem): Promise<string | n
   return null;
 }
 
-async function importRow(row: Row, notion: NotionClient, claude: Anthropic, catalog: TagCatalog, now: Date): Promise<ItemOutcome> {
+async function importRow(row: Row, notion: NotionClient, claude: Anthropic, catalog: TagCatalog, now: Date, refresh: boolean): Promise<ItemOutcome> {
   const { page, properties, title } = row;
   const known = await findImportItemByPageId(page.id);
-  if (known?.status === "imported" && known.notion_last_edited_at.getTime() === new Date(page.last_edited_time).getTime()) {
+  // Failed pages are retried every run; imported and skipped ones only when Notion changed them (or on --refresh).
+  const settled = known?.status === "imported" || known?.status === "skipped";
+  if (!refresh && settled && known.notion_last_edited_at.getTime() === new Date(page.last_edited_time).getTime()) {
     return { title, status: "unchanged" };
   }
 
@@ -172,11 +176,21 @@ export async function runNotionImport(options: NotionImportOptions): Promise<Res
     return ok({ rows: pages.length, useCasesSkipped: useCases, selected: selected.length, items });
   }
 
+  // Two rows with the same name would race for one slug; the first (most complete) one wins this run.
+  const seen = new Set<string>();
+  const duplicates: ItemOutcome[] = [];
+  const unique = selected.filter((row) => {
+    const slug = slugForName(row.title);
+    if (!seen.has(slug)) return seen.add(slug);
+    duplicates.push({ title: row.title, status: "skipped", reason: `Another Notion row in this run has the same name ("${row.title}"); rename one in Notion.` });
+    return false;
+  });
+
   const catalog = await getTagCatalog();
   const now = (options.now ?? (() => new Date()))();
-  const items = await mapWithConcurrency(selected, AI_CONFIG.notionImport.concurrency, async (row) => {
+  const imported = await mapWithConcurrency(unique, AI_CONFIG.notionImport.concurrency, async (row) => {
     try {
-      const outcome = await importRow(row, notion, claude, catalog, now);
+      const outcome = await importRow(row, notion, claude, catalog, now, options.refresh ?? false);
       log.info("notion page", { title: outcome.title, status: outcome.status, reason: outcome.reason, slug: outcome.slug });
       return outcome;
     } catch (error) {
@@ -185,5 +199,6 @@ export async function runNotionImport(options: NotionImportOptions): Promise<Res
       return { title: row.title, status: "failed" as const, reason: "Unexpected error; see the logs. It will be retried on the next run." };
     }
   });
-  return ok({ rows: pages.length, useCasesSkipped: useCases, selected: selected.length, items });
+  for (const duplicate of duplicates) log.info("notion page", { title: duplicate.title, status: duplicate.status, reason: duplicate.reason });
+  return ok({ rows: pages.length, useCasesSkipped: useCases, selected: selected.length, items: [...imported, ...duplicates] });
 }

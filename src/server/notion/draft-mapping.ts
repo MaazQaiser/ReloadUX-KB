@@ -6,12 +6,13 @@ import { httpUrlSchema, type Link } from "@/schemas/common";
 import type { ImportNotes } from "@/schemas/notion-import";
 import type { ProjectInput } from "@/schemas/project";
 import type { Extraction } from "@/server/ai/project-extractor";
-import { dateOf, textOf, type PlainProperties } from "./properties";
+import { dateOf, listOf, textOf, type PlainProperties } from "./properties";
 
 /** The Notion columns the import reads directly, without Claude. */
 export const NOTION_COLUMNS = {
   name: "Project Name",
   type: "Type",
+  industry: "Industry",
   lead: "Lead",
   start: "Start Date",
   end: "End Date",
@@ -77,6 +78,12 @@ export function buildDraft(
     TAG_LIST_NAMES.filter((list) => list !== "industry").map((list) => [list, tags(list, extraction[list as Exclude<TagListName, "industry">])]),
   ) as Record<Exclude<TagListName, "industry">, string[]>;
   if (!industry) notes.warnings.push(`Industry "${extraction.industry}" isn't a known value, so it was set to other.`);
+  if ((industry ?? "other") === "other") {
+    // Said by the code, not left to the model: the editor needs Notion's own industries to pick or add one.
+    for (const value of listOf(properties, NOTION_COLUMNS.industry)) {
+      if (!notes.unmatched.some((entry) => entry.field === "industry" && entry.value === value)) notes.unmatched.push({ field: "industry", value });
+    }
+  }
 
   const links: Record<(typeof LINK_FIELDS)[keyof typeof LINK_FIELDS], Link[]> = {
     live_url: [],

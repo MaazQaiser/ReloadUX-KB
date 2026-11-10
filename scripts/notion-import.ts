@@ -16,13 +16,15 @@ const argsSchema = z.object({
   "data-source": z.string().trim().min(1, "pass --data-source <id> (the Notion data source of the portfolio database)"),
   limit: z.coerce.number().int().min(1).max(500),
   "dry-run": z.boolean(),
+  refresh: z.boolean(),
 });
 
 /**
  * Imports Notion portfolio pages as draft projects for review.
- *   pnpm notion:import --data-source <id> [--limit 20] [--dry-run]
- * Safe to run twice: unchanged pages are skipped and reviewed projects are
- * never overwritten. --dry-run lists the rows it would take, with no Claude
+ *   pnpm notion:import --data-source <id> [--limit 20] [--dry-run] [--refresh]
+ * Safe to run twice: unchanged pages are skipped (unless --refresh, used after
+ * adding tag values or changing the prompt) and reviewed projects are never
+ * overwritten. --dry-run lists the rows it would take, with no Claude
  * calls and no writes.
  */
 async function main(): Promise<number> {
@@ -31,6 +33,7 @@ async function main(): Promise<number> {
       "data-source": { type: "string", default: "" },
       limit: { type: "string", default: "20" },
       "dry-run": { type: "boolean", default: false },
+      refresh: { type: "boolean", default: false },
     },
     strict: true,
   });
@@ -40,7 +43,13 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  const result = await runNotionImport({ dataSourceId: args.data["data-source"], limit: args.data.limit, dryRun: args.data["dry-run"], log });
+  const result = await runNotionImport({
+    dataSourceId: args.data["data-source"],
+    limit: args.data.limit,
+    dryRun: args.data["dry-run"],
+    refresh: args.data.refresh,
+    log,
+  });
   if (!result.ok) {
     log.error(MESSAGES[result.error]);
     return 1;
