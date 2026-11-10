@@ -21,5 +21,8 @@ export const SUGGESTION =
 /** Small uppercase label over a block (Pulse eyebrow), in ink/60. */
 export const EYEBROW = "text-[11px] font-medium tracking-[0.08em] text-foreground/60 uppercase";
 
+/** What the guided tour is about to press: an ink ring, so watchers see where the "click" lands. */
+export const TOUR_TARGET = "text-foreground ring-2 ring-foreground/50 ring-offset-2 ring-offset-background";
+
 /** Everything attached under an assistant turn sits 44px in: 32px avatar plus the 12px gap. */
 export const INDENT = "pl-11";

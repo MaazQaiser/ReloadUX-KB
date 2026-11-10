@@ -3,71 +3,141 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { AnswerTurn } from "./answer-turn";
 import { announcement, latestSuggestions } from "./ask-events";
 import { AskComposer } from "./ask-composer";
 import { AskWelcome } from "./ask-welcome";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
+import { SEHAR_JOURNEY } from "./tour/script";
+import { TourBar } from "./tour/tour-bar";
+import { TourFinish } from "./tour/tour-finish";
+import { useTour } from "./tour/use-tour";
 import { useAsk } from "./use-ask";
 import { useThreadScroll } from "./use-thread-scroll";
 import { useOnline } from "./use-online";
 
 /** Height the floating composer and its hint cover at the bottom of the view. */
 const COMPOSER_INSET = 150;
+/** The tour's bar sits on top of the composer, so while it shows, the covered bottom grows by its height. */
+const TOUR_BAR_INSET = 100;
+
+interface AskChatProps {
+  starters: readonly string[];
+  name?: string;
+  preview: boolean;
+  /** Admins get a link from the end of a tour to the page with every state. */
+  canReviewStates: boolean;
+}
 
 /**
  * The Ask screen: one conversation on one page (Pulse). `name` is the
  * signed-in person's first name, for the welcome; `preview` marks answers
- * made without Claude, so nobody mistakes them for the agent.
+ * made without Claude, so nobody mistakes them for the agent. A guided tour
+ * can play the conversation for you; anything you do yourself takes over.
  */
-export function AskChat({ starters, name, preview }: { starters: readonly string[]; name?: string; preview: boolean }) {
+export function AskChat({ starters, name, preview, canReviewStates }: AskChatProps) {
   const { turns, ask, retry, stop, reset, busy } = useAsk();
   const [question, setQuestion] = useState("");
   const [openProject, setOpenProject] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const online = useOnline();
+  const guided = useTour({ turns, ask, retry, reset, setQuestion });
+  const { tour, active: touring, pause: pauseTour, highlight } = guided;
   const lastTurn = turns.at(-1);
   const { tailRef, endRef, atBottom, jump } = useThreadScroll(lastTurn && { key: lastTurn.key, settled: lastTurn.state !== "streaming" }, {
-    composerInset: COMPOSER_INSET,
+    composerInset: COMPOSER_INSET + (touring ? TOUR_BAR_INSET : 0),
   });
   const { followUps, choices } = latestSuggestions(turns);
 
-  // Hand focus back to the box when an answer ends, so the next question is one keystroke away.
+  // Hand focus back to the box when an answer ends, so the next question is one keystroke away;
+  // not during a tour, so someone using its controls keeps their place.
   const lastState = lastTurn?.state;
+  const inTour = tour !== null;
   useEffect(() => {
     // preventScroll: focusing must not cancel the smooth scroll that brings the new answer into view.
-    if (lastState && lastState !== "streaming") inputRef.current?.focus({ preventScroll: true });
-  }, [lastState]);
+    if (!inTour && lastState && lastState !== "streaming") inputRef.current?.focus({ preventScroll: true });
+  }, [lastState, inTour]);
 
-  // Esc stops an answer on its way, unless it's closing the project panel.
+  // Esc stops an answer on its way, or pauses the tour, unless it's closing the project panel.
   useEffect(() => {
-    if (!busy) return;
+    if (!busy && !touring) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && openProject === null) stop();
+      if (event.key !== "Escape" || openProject !== null) return;
+      if (busy) stop();
+      else pauseTour();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [busy, openProject, stop]);
+  }, [busy, touring, openProject, stop, pauseTour]);
+
+  // Bring what the tour is about to press into view, so watchers see where the "click" lands.
+  // Choices sit in the composer, which is always in view.
+  useEffect(() => {
+    if (!highlight) return;
+    const target = document.querySelector<HTMLElement>("[data-tour-target]");
+    if (!target || target.closest("form")) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }, [highlight]);
 
   function send(text: string) {
     const trimmed = text.trim();
     if (!trimmed || busy) return;
+    // Asking your own question ends the tour: the conversation is yours now.
+    if (inTour) guided.exit();
     setQuestion("");
     ask(trimmed);
   }
 
+  function type(value: string) {
+    // Typing while the tour plays takes over; the tour waits instead of typing over you.
+    if (touring && tour?.hold?.reason !== "takeover") guided.holdFor("takeover");
+    setQuestion(value);
+  }
+
   function newChat() {
+    if (inTour) guided.exit();
     reset();
     setQuestion("");
     inputRef.current?.focus({ preventScroll: true });
   }
 
+  function openPanel(slug: string) {
+    setOpenProject(slug);
+    guided.holdFor("panel");
+  }
+
+  function closePanel() {
+    setOpenProject(null);
+    guided.releaseFor("panel");
+  }
+
+  function retryTurn(key: string) {
+    // Try again on the turn the tour is waiting on is the same as Resume.
+    if (touring && tour?.turnKey === key) guided.resume();
+    else void retry(key);
+  }
+
+  function askOwn() {
+    guided.exit();
+    inputRef.current?.focus({ preventScroll: true });
+  }
+
+  const startTour = () => guided.start(SEHAR_JOURNEY);
+
   return (
     // Pulse's single 840px column.
     <div className="mx-auto flex w-full max-w-[52.5rem] flex-1 flex-col gap-8">
       {turns.length === 0 ? (
-        <AskWelcome name={name} preview={preview} starters={starters} onAsk={send} />
+        <AskWelcome
+          name={name}
+          preview={preview}
+          starters={starters}
+          onAsk={send}
+          tour={{ script: SEHAR_JOURNEY, onStart: startTour, playing: touring }}
+        />
       ) : (
         <>
           <div className="flex items-center justify-between gap-4">
@@ -83,38 +153,59 @@ export function AskChat({ starters, name, preview }: { starters: readonly string
               <AnswerTurn
                 key={turn.key}
                 turn={turn}
-                onOpenProject={setOpenProject}
+                onOpenProject={openPanel}
                 onAsk={send}
-                onRetry={(key) => void retry(key)}
+                onRetry={retryTurn}
                 followUps={turn === lastTurn ? followUps : []}
                 busy={busy}
+                highlight={turn === lastTurn ? highlight : undefined}
               />
             ))}
           </ol>
+          {tour?.phase === "finished" && (
+            <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={startTour} />
+          )}
           <div ref={tailRef} aria-hidden className="-mt-8 h-px" />
         </>
       )}
 
-      <ProjectPanel slug={openProject} onClose={() => setOpenProject(null)} />
+      <ProjectPanel slug={openProject} onClose={closePanel} />
 
       {/* One polite announcement per change of state, never the streamed text itself (AI-native rule 19). */}
       <p role="status" className="sr-only">
         {announcement(lastTurn)}
       </p>
-      {/* Room for the floating composer, with the end marker after it, so following the thread shows the whole last answer. */}
-      <div aria-hidden className="h-52 shrink-0" />
+      {/* Room for the floating composer (and the tour's bar), with the end marker after it, so following the thread shows the whole last answer. */}
+      <div aria-hidden className={cn("shrink-0", touring ? "h-80" : "h-52")} />
       <div ref={endRef} aria-hidden className="-mt-8 h-px" />
 
-      {turns.length > 0 && !atBottom && <JumpToLatest onJump={jump} />}
+      {turns.length > 0 && !atBottom && <JumpToLatest onJump={jump} raised={touring} />}
       <AskComposer
         ref={inputRef}
         value={question}
-        onChange={setQuestion}
+        onChange={type}
         onSend={send}
         onStop={stop}
         busy={busy}
         offline={!online}
         choices={choices}
+        header={
+          touring &&
+          tour && (
+            <TourBar
+              tour={tour}
+              readMs={guided.readMs}
+              canSkip={guided.canSkip}
+              onPause={pauseTour}
+              onResume={guided.resume}
+              onNext={guided.next}
+              onExit={guided.exit}
+            />
+          )
+        }
+        typist={guided.typist}
+        open={touring}
+        highlight={highlight}
       />
     </div>
   );

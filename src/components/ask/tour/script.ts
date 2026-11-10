@@ -36,7 +36,7 @@ export const SEHAR_JOURNEY: TourScript = {
   title: "Sehar's journey",
   persona: { name: "Sehar Khan", role: "Sales" },
   intro: "Sehar has a call with an edtech founder in 15 minutes. She checks what we've built before she joins.",
-  minutes: 3,
+  minutes: 2,
   steps: [
     {
       id: "list",

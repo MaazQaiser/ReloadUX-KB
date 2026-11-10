@@ -22,7 +22,14 @@ export default function HomePage() {
 async function SignedInHome() {
   const user = await requireRole("viewer");
   // Without Claude the answers are canned, and the screen says so.
-  return <AskChat starters={STARTER_QUESTIONS} name={firstName(user.name)} preview={!getIntegrations().anthropic} />;
+  return (
+    <AskChat
+      starters={STARTER_QUESTIONS}
+      name={firstName(user.name)}
+      preview={!getIntegrations().anthropic}
+      canReviewStates={user.role === "admin"}
+    />
+  );
 }
 
 /** Names come from Google; an email address in its place isn't a name to greet. */

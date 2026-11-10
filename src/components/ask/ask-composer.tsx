@@ -1,13 +1,14 @@
 "use client";
 
-import { useId, useState, type FormEvent, type KeyboardEvent, type Ref } from "react";
+import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_QUESTION_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { CHIP } from "./pulse-classes";
+import { CHIP, TOUR_TARGET } from "./pulse-classes";
+import { ThinkingDots } from "./thinking-dots";
 
 interface ComposerProps {
   value: string;
@@ -21,6 +22,14 @@ interface ComposerProps {
   /** False shows it in the page flow, as the chat states page does; the Ask screen floats it. */
   docked?: boolean;
   ref?: Ref<HTMLTextAreaElement>;
+  /** Docked above the box, such as the guided tour's controls. */
+  header?: ReactNode;
+  /** The guided tour's persona, while it types the question in. */
+  typist?: string;
+  /** Keeps the box open, as it is while a tour plays. */
+  open?: boolean;
+  /** The choice the guided tour is about to press. */
+  highlight?: string;
 }
 
 function placeholder({ busy, offline, expanded }: { busy: boolean; offline: boolean; expanded: boolean }) {
@@ -35,13 +44,13 @@ function placeholder({ busy, offline, expanded }: { busy: boolean; offline: bool
  * adds a line, Stop replaces Send while an answer is on its way, and a scope
  * line says where answers come from (AI-native research §4.1).
  */
-export function AskComposer({ value, onChange, onSend, onStop, busy, offline, choices, docked = true, ref }: ComposerProps) {
+export function AskComposer({ value, onChange, onSend, onStop, busy, offline, choices, docked = true, ref, header, typist, open = false, highlight }: ComposerProps) {
   const [focused, setFocused] = useState(false);
   // Unique ids, so several composers (the chat states page) keep their labels apart.
   const id = useId();
   const inputId = docked ? "ask-question" : `ask-question-${id}`;
   const hintId = `${inputId}-hint`;
-  const expanded = focused || value.trim() !== "" || busy || choices.length > 0;
+  const expanded = open || focused || value.trim() !== "" || busy || choices.length > 0;
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -68,6 +77,7 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
       <Label htmlFor={inputId} className="sr-only">
         Ask about past projects
       </Label>
+      {header}
       {/* Compact until someone clicks in, types, is waiting or has choices to pick from; then it opens up. */}
       <div
         onFocus={() => setFocused(true)}
@@ -83,12 +93,18 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
           <ul className="flex flex-wrap gap-2 px-1" aria-label="Pick a project">
             {choices.map((choice) => (
               <li key={choice.question}>
-                <button type="button" className={CHIP} onClick={() => onSend(choice.question)} disabled={busy}>
+                <button type="button" className={cn(CHIP, choice.question === highlight && TOUR_TARGET)} onClick={() => onSend(choice.question)} disabled={busy}>
                   {choice.label}
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {typist && (
+          // The tour types as its persona; the dots say someone is at the keys.
+          <p className="flex items-center gap-2 px-2 text-xs text-foreground/60">
+            {typist} is typing <ThinkingDots />
+          </p>
         )}
         <div className="flex items-end gap-2 rounded-3xl border bg-muted p-1.5 transition-colors duration-300 focus-within:border-foreground/25">
           <Textarea

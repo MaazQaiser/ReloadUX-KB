@@ -22,6 +22,8 @@ interface AnswerTurnProps {
   busy: boolean;
   /** The chat states page holds a waiting example at a set length; the Ask screen runs the clock. */
   fixedWaitMs?: number;
+  /** What the guided tour is about to press here: a follow-up's question, or "retry". */
+  highlight?: string;
 }
 
 /**
@@ -29,7 +31,7 @@ interface AnswerTurnProps {
  * line, the verdict, the reply, the rich blocks, the records it used, then
  * what you can do with it and where to go next (SPEC answer rules 1 and 5).
  */
-export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = [], busy, fixedWaitMs }: AnswerTurnProps) {
+export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = [], busy, fixedWaitMs, highlight }: AnswerTurnProps) {
   const streaming = turn.state === "streaming";
   const waiting = streaming && !turn.text && turn.projects.length === 0 && turn.blocks.length === 0;
   // Agent answers carry cards without a list block; show them as the default grid.
@@ -64,7 +66,7 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
           {looseCards && <ProjectCards projects={turn.projects} onOpen={onOpenProject} />}
 
           {turn.state === "stopped" && <p className="text-sm text-foreground/60">Stopped. Ask again whenever you&apos;re ready.</p>}
-          {turn.state === "error" && turn.error && <AnswerError error={turn.error} onRetry={() => onRetry(turn.key)} />}
+          {turn.state === "error" && turn.error && <AnswerError error={turn.error} onRetry={() => onRetry(turn.key)} highlight={highlight === "retry"} />}
 
           {turn.state === "done" && (
             <div className="flex flex-col gap-4">
@@ -83,7 +85,7 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
               )}
               {/* A question back ("which project?") has nothing to copy or rate; its choices sit in the composer. */}
               {!turn.blocks.some((block) => block.kind === "choices") && <AnswerActions turn={turn} onRetry={() => onRetry(turn.key)} />}
-              <FollowUps questions={followUps} onAsk={onAsk} disabled={busy} />
+              <FollowUps questions={followUps} onAsk={onAsk} disabled={busy} highlight={highlight} />
             </div>
           )}
         </div>

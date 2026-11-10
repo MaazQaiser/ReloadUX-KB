@@ -1,21 +1,27 @@
+import { UserAvatar } from "@/components/auth/user-avatar";
 import { PreviewBadge } from "@/components/preview-badge";
 import { CHIP } from "./pulse-classes";
+import type { TourScript } from "./tour/script";
 
 /**
  * The empty Ask screen: a quiet greeting and a few starters that show the
  * kinds of question that work (AI-native research rule 7). The composer is
- * the hero; there are no tours or promos.
+ * the hero; there are no pop-up tours or promos. A guided tour is offered as
+ * one more suggestion and only plays when someone picks it.
  */
 export function AskWelcome({
   name,
   preview,
   starters,
   onAsk,
+  tour,
 }: {
   name?: string;
   preview: boolean;
   starters: readonly string[];
   onAsk: (question: string) => void;
+  /** A guided tour to offer first, and what starts it. */
+  tour?: { script: TourScript; onStart: () => void; playing: boolean };
 }) {
   return (
     // The welcome fills the space above the composer until the first question.
@@ -43,6 +49,23 @@ export function AskWelcome({
         aria-label="Suggestions"
         className="-mx-4 flex w-[calc(100%+2rem)] max-w-none snap-x scroll-px-4 gap-2 overflow-x-auto px-4 py-2 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0"
       >
+        {tour && (
+          <li className="shrink-0 snap-start">
+            <button
+              type="button"
+              onClick={tour.onStart}
+              disabled={tour.playing}
+              aria-label={`Watch ${tour.script.title}: a ${tour.script.minutes}-minute guided tour of the chat`}
+              className={`${CHIP} gap-2 border-foreground/25 pl-1.5 whitespace-nowrap text-foreground`}
+            >
+              <span aria-hidden>
+                <UserAvatar name={tour.script.persona.name} className="size-6" />
+              </span>
+              Watch {tour.script.title}
+              <span className="text-foreground/50">· {tour.script.minutes} min</span>
+            </button>
+          </li>
+        )}
         {starters.map((starter) => (
           <li key={starter} className="shrink-0 snap-start">
             <button type="button" onClick={() => onAsk(starter)} className={`${CHIP} whitespace-nowrap`}>
