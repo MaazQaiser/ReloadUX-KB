@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { readNdjson } from "@/lib/ndjson";
 import { askEventSchema } from "@/schemas/answer";
 import { applyEvent, ERROR_COPY, errorFromResponse, historyFrom, newTurn, type Turn, type TurnError } from "./ask-events";
-import { clearThread, readThread, saveThread, subscribeThreads } from "./thread-storage";
 
 export type { Turn, TurnState } from "./ask-events";
 export { historyFrom } from "./ask-events";
@@ -34,41 +33,35 @@ function wait(ms: number, signal: AbortSignal): Promise<boolean> {
   });
 }
 
-const savedFor = (storageKey: string | undefined) => (storageKey ? readThread(storageKey) : null);
+/** Puts the open chat in the address without a navigation, so reload, Back and a copied link all come back to it. */
+function showChatInAddress(chatId: string | undefined) {
+  const url = chatId ? `/?chat=${encodeURIComponent(chatId)}` : "/";
+  if (`${window.location.pathname}${window.location.search}` !== url) window.history.replaceState(null, "", url);
+}
 
 /**
  * Sends questions to /api/ask and folds the streamed events into a list of
- * turns. With a `storageKey` the thread is kept for the tab's visit (see
- * thread-storage), so leaving Ask and coming back finds it where it was.
+ * turns. The thread is a saved chat on the server: it starts from the chat
+ * the page opened (if any), the server starts one with the first question,
+ * and its id rides along with every question after that.
  */
-export function useAsk(storageKey?: string) {
-  // The server render has no saved thread; the client reads it after hydrating, so the two agree.
-  const saved = useSyncExternalStore(subscribeThreads, () => savedFor(storageKey), () => null);
-  // null until this visit changes the thread; until then the thread is whatever was saved.
-  const [own, setOwn] = useState<readonly Turn[] | null>(null);
-  const turns = own ?? saved ?? NO_TURNS;
-  const setTurns = useCallback(
-    (change: (all: readonly Turn[]) => readonly Turn[]) => setOwn((current) => change(current ?? savedFor(storageKey) ?? NO_TURNS)),
-    [storageKey],
-  );
+export function useAsk({ initialTurns = NO_TURNS, chatId: openedChat }: { initialTurns?: readonly Turn[]; chatId?: string } = {}) {
+  const [turns, setTurns] = useState<readonly Turn[]>(initialTurns);
+  const [chatId, setChatId] = useState(openedChat);
+  // Read inside run() without making it change when a chat starts.
+  const chatRef = useRef(openedChat);
   // Read inside ask() without making it change on every event.
-  const turnsRef = useRef<readonly Turn[]>(NO_TURNS);
+  const turnsRef = useRef<readonly Turn[]>(initialTurns);
   useEffect(() => {
     turnsRef.current = turns;
   }, [turns]);
   const controllerRef = useRef<AbortController | null>(null);
 
-  // Saved each time the thread settles, never mid-answer; what was restored is already saved.
-  useEffect(() => {
-    if (!storageKey || !own || own.length === 0 || own.some((turn) => turn.state === "streaming")) return;
-    saveThread(storageKey, own);
-  }, [own, storageKey]);
-
   const update = useCallback(
     (key: string, change: (turn: Turn) => Partial<Turn>) => {
       setTurns((all) => all.map((turn) => (turn.key === key ? { ...turn, ...change(turn) } : turn)));
     },
-    [setTurns],
+    [],
   );
 
   const run = useCallback(
@@ -91,7 +84,12 @@ export function useAsk(storageKey?: string) {
         const response = await fetch("/api/ask", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ question: turn.question, history: turn.history, ...(turn.tour && { tour: true }) }),
+          // A tour question is never kept in a chat; any other carries the chat it continues.
+          body: JSON.stringify({
+            question: turn.question,
+            history: turn.history,
+            ...(turn.tour ? { tour: true } : chatRef.current && { chat_id: chatRef.current }),
+          }),
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
@@ -104,6 +102,11 @@ export function useAsk(storageKey?: string) {
           if (!event.success) throw new Error("unexpected event from /api/ask");
           if (event.data.type === "done" || event.data.type === "error") finished = true;
           const data = event.data;
+          if (data.type === "chat") {
+            chatRef.current = data.chat_id;
+            setChatId(data.chat_id);
+            showChatInAddress(data.chat_id);
+          }
           update(key, (current) => applyEvent(current, data));
         }
         // The stream closed without done or error: the answer was cut off.
@@ -129,7 +132,7 @@ export function useAsk(storageKey?: string) {
       void run(turn, simulate);
       return turn.key;
     },
-    [run, setTurns],
+    [run],
   );
 
   /** Asks a turn's question again, with the history it was first asked with. */
@@ -141,18 +144,20 @@ export function useAsk(storageKey?: string) {
       setTurns((all) => all.map((turn) => (turn.key === key ? fresh : turn)));
       await run(fresh);
     },
-    [run, setTurns],
+    [run],
   );
 
   const stop = useCallback(() => controllerRef.current?.abort(), []);
 
-  /** New chat: stops any answer on its way and clears the thread, saved copy included. */
+  /** New chat: stops any answer on its way and starts a fresh thread. The old chat stays in Recent chats. */
   const reset = useCallback(() => {
     controllerRef.current?.abort();
-    setOwn(NO_TURNS);
-    if (storageKey) clearThread(storageKey);
-  }, [storageKey]);
+    setTurns(NO_TURNS);
+    chatRef.current = undefined;
+    setChatId(undefined);
+    showChatInAddress(undefined);
+  }, []);
 
   const busy = turns.at(-1)?.state === "streaming";
-  return { turns, ask, retry, stop, reset, busy };
+  return { turns, ask, retry, stop, reset, busy, chatId };
 }

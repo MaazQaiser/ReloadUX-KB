@@ -1,5 +1,5 @@
 import "server-only";
-import type { Chat, ChatSummary, StoredAnswer } from "@/schemas/chat";
+import type { Chat, ChatSummary, SavedTurn } from "@/schemas/chat";
 import type { User } from "@/schemas/user";
 import { findChatForUser, insertChat, listChatsForUser, renameChat, softDeleteChat, touchChat } from "@/server/repositories/chats";
 import { listChatTurns } from "@/server/repositories/conversations";
@@ -54,16 +54,6 @@ export async function renameOwnChat(user: User, id: string, title: string): Prom
 
 export async function deleteOwnChat(user: User, id: string): Promise<boolean> {
   return softDeleteChat(id, user.id);
-}
-
-/** A turn as it was saved: enough to show it again exactly, feedback included. */
-export interface SavedTurn {
-  turnId: string;
-  question: string;
-  answer: StoredAnswer;
-  preview: boolean;
-  /** When it was asked (epoch ms). */
-  askedAt: number;
 }
 
 /**

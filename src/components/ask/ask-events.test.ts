@@ -9,6 +9,7 @@ import {
   historyFrom,
   latestSuggestions,
   newTurn,
+  turnFromSaved,
   waitingStage,
   type Turn,
 } from "./ask-events";
@@ -104,3 +105,20 @@ describe("waiting and done", () => {
     expect(announcement(turn(3, { state: "stopped" }))).toBe("Stopped.");
   });
 });
+
+describe("turnFromSaved", () => {
+  it("shows a saved turn as it was answered, its feedback still tied to it", () => {
+    const answer = {
+      verdict: "yes" as const,
+      projects: [],
+      records: [{ slug: "admitly", name: "Admitly" }],
+      blocks: [{ kind: "follow_ups" as const, questions: ["Who worked on Admitly?"] }],
+      text: "Yes. 1 education project on record.",
+    };
+    const saved = turnFromSaved({ turnId: "0b6f1c1e-5c47-4b5e-9a39-1d3c8f2a9b10", question: "Any education work?", answer, preview: true, askedAt: 1_000 });
+    expect(saved).toMatchObject({ key: saved.turnId, state: "done", startedAt: 1_000, verdict: "yes", text: answer.text, preview: true });
+    expect(doneLine(saved)).toBe("Opened Admitly");
+    expect(latestSuggestions([saved]).followUps).toEqual(["Who worked on Admitly?"]);
+  });
+});
+

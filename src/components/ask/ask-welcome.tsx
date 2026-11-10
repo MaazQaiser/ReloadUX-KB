@@ -15,6 +15,7 @@ export function AskWelcome({
   starters,
   onAsk,
   tour,
+  notice,
 }: {
   name?: string;
   preview: boolean;
@@ -22,6 +23,8 @@ export function AskWelcome({
   onAsk: (question: string) => void;
   /** A guided tour to offer first, and what starts it. */
   tour?: { script: TourScript; onStart: () => void; playing: boolean };
+  /** A quiet line above the greeting, such as "That chat isn't available." */
+  notice?: string;
 }) {
   return (
     // The welcome fills the space above the composer until the first question.
@@ -30,6 +33,11 @@ export function AskWelcome({
       className="flex flex-1 animate-in flex-col justify-center gap-10 py-6 duration-500 ease-pulse fade-in-0 slide-in-from-bottom-5 sm:py-12 motion-reduce:animate-none"
     >
       <div className="flex flex-col items-start gap-4">
+        {notice && (
+          <p role="status" className="text-sm text-foreground/60">
+            {notice}
+          </p>
+        )}
         {preview && <PreviewBadge />}
         <h1 id="ask-welcome" className="font-heading text-3xl leading-tight italic sm:text-4xl md:text-5xl">
           {name ? (

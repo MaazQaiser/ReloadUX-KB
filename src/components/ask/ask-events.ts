@@ -9,6 +9,7 @@ import type {
   AskEvent,
   AskHistoryTurn,
 } from "@/schemas/answer";
+import type { SavedTurn } from "@/schemas/chat";
 
 /**
  * The Ask screen's turn state and how each stream event changes it. Kept
@@ -57,6 +58,22 @@ export interface Turn {
 
 export function newTurn(key: string, question: string, history: AskHistoryTurn[], now = Date.now()): Turn {
   return { key, question, state: "streaming", startedAt: now, steps: [], verdict: null, projects: [], records: [], blocks: [], text: "", history };
+}
+
+/** A turn from a saved chat, as it was shown: the same answer, its feedback still tied to it. */
+export function turnFromSaved({ turnId, question, answer, preview, askedAt }: SavedTurn): Turn {
+  return {
+    ...newTurn(turnId, question, [], askedAt),
+    state: "done",
+    verdict: answer.verdict,
+    ...(answer.criteria && { criteria: answer.criteria }),
+    projects: answer.projects,
+    records: answer.records,
+    blocks: answer.blocks,
+    text: answer.text,
+    turnId,
+    preview,
+  };
 }
 
 /** Sober, reassuring copy (Pulse voice): what happened, and that nothing was lost. */

@@ -5,12 +5,12 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AnswerTurn } from "./answer-turn";
-import { announcement, latestSuggestions } from "./ask-events";
+import type { SavedTurn } from "@/schemas/chat";
+import { announcement, latestSuggestions, turnFromSaved } from "./ask-events";
 import { AskComposer } from "./ask-composer";
 import { AskWelcome } from "./ask-welcome";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
-import { threadKey } from "./thread-storage";
 import { SEHAR_JOURNEY } from "./tour/script";
 import { TourBar } from "./tour/tour-bar";
 import { TourFinish } from "./tour/tour-finish";
@@ -30,8 +30,10 @@ interface AskChatProps {
   preview: boolean;
   /** Admins get a link from the end of a tour to the page with every state. */
   canReviewStates: boolean;
-  /** The signed-in person's id: their thread is kept for the tab's visit under it, out of anyone else's reach. */
-  userId: string;
+  /** The saved chat the page opened, with its turns; none for a new chat. */
+  chat?: { id: string; turns: SavedTurn[] };
+  /** Said quietly on the welcome when a chat link didn't open. */
+  notice?: string;
 }
 
 /**
@@ -40,9 +42,9 @@ interface AskChatProps {
  * made without Claude, so nobody mistakes them for the agent. A guided tour
  * can play the conversation for you; anything you do yourself takes over.
  */
-export function AskChat({ starters, name, preview, canReviewStates, userId }: AskChatProps) {
-  // reset() is New chat, and forgets the saved thread too.
-  const { turns, ask, retry, stop, reset, busy } = useAsk(threadKey(userId));
+export function AskChat({ starters, name, preview, canReviewStates, chat, notice }: AskChatProps) {
+  const [initialTurns] = useState(() => chat?.turns.map(turnFromSaved) ?? []);
+  const { turns, ask, retry, stop, reset, busy } = useAsk({ initialTurns, chatId: chat?.id });
   const [question, setQuestion] = useState("");
   const [openProject, setOpenProject] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -141,6 +143,7 @@ export function AskChat({ starters, name, preview, canReviewStates, userId }: As
           starters={starters}
           onAsk={send}
           tour={{ script: SEHAR_JOURNEY, onStart: startTour, playing: touring }}
+          notice={notice}
         />
       ) : (
         <>

@@ -39,6 +39,16 @@ export const storedAnswerSchema = z.object({
 
 export type StoredAnswer = z.infer<typeof storedAnswerSchema>;
 
+/** A turn as it was saved: enough to show it again exactly. */
+export interface SavedTurn {
+  turnId: string;
+  question: string;
+  answer: StoredAnswer;
+  preview: boolean;
+  /** When it was asked (epoch ms). */
+  askedAt: number;
+}
+
 /** One row in Recent chats. */
 export const chatSummarySchema = z.object({ id: idSchema, title: chatTitleSchema, last_turn_at: z.date() });
 export type ChatSummary = z.infer<typeof chatSummarySchema>;
