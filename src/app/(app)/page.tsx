@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AskChat } from "@/components/ask/ask-chat";
-import { getIntegrations } from "@/env";
+import { askUsesAgent } from "@/env";
 import { Skeleton } from "@/components/ui/skeleton";
 import { STARTER_QUESTIONS } from "@/lib/constants";
 import { idSchema } from "@/schemas/common";
@@ -35,7 +35,7 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
       starters={STARTER_QUESTIONS}
       name={firstName(user.name)}
       // Without Claude the answers are canned, and the screen says so.
-      preview={!getIntegrations().anthropic}
+      preview={!askUsesAgent()}
       canReviewStates={user.role === "admin"}
       chat={chat}
       notice={raw !== undefined && !saved ? "That chat isn't available." : undefined}

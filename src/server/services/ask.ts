@@ -5,6 +5,7 @@ import type { User } from "@/schemas/user";
 import { logger } from "@/server/logger";
 import { setConversationFeedback } from "@/server/repositories/conversations";
 import { insertGap } from "@/server/repositories/knowledge-gaps";
+import { askUsesAgent } from "@/env";
 import { getClaude } from "@/server/ai/claude";
 import { streamAgentAnswer, toDeltas } from "@/server/services/agent-answer";
 import { noteChatTurn, startOrContinueChat } from "@/server/services/chats";
@@ -47,7 +48,7 @@ export async function* streamAnswer(
     if (kept.chat.id !== chat.id) yield { type: "chat", chat_id: kept.chat.id };
   }
 
-  const claude = previewOnly ? null : getClaude();
+  const claude = previewOnly || !askUsesAgent() ? null : getClaude();
   if (claude) yield* streamAgentAnswer(claude, question, history, user, signal, undefined, chatId);
   else yield* streamPreviewAnswer(question, user, { signal, history, statusMinMs, chatId });
 

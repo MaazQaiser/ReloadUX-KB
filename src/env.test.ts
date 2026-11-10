@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EnvError, parseAiConfig, parseAuthConfig, parseIntegrations, parseServerEnv } from "./env";
+import { askUsesAgent, EnvError, parseAiConfig, parseAuthConfig, parseIntegrations, parseServerEnv } from "./env";
 
 const valid = {
   DATABASE_URL: "postgres://reloadux:s3cret@127.0.0.1:5433/reloadux",
@@ -126,6 +126,15 @@ describe("parseAiConfig", () => {
   it("returns the keys when set", () => {
     const keys = { ANTHROPIC_API_KEY: "sk-ant-test-0123456789abcdef", VOYAGE_API_KEY: "pa-test-0123456789abcdef" };
     expect(parseAiConfig(keys)).toEqual({ anthropicApiKey: keys.ANTHROPIC_API_KEY, voyageApiKey: keys.VOYAGE_API_KEY });
+  });
+
+  it("answers with the agent only with a key, unless ASK_ANSWERS asks for the preview", () => {
+    const key = { ANTHROPIC_API_KEY: "sk-ant-test-0123456789abcdef" };
+    expect(askUsesAgent(parseAiConfig({}))).toBe(false);
+    expect(askUsesAgent(parseAiConfig(key))).toBe(true);
+    expect(askUsesAgent(parseAiConfig({ ...key, ASK_ANSWERS: "agent" }))).toBe(true);
+    expect(askUsesAgent(parseAiConfig({ ...key, ASK_ANSWERS: "preview" }))).toBe(false);
+    expect(() => parseAiConfig({ ...key, ASK_ANSWERS: "claude" })).toThrow(/ASK_ANSWERS/);
   });
 
   it("names a malformed key without echoing it", () => {
