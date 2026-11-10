@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Maximize2 } from "lucide-react";
+import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { TagBadges } from "@/components/tag-badges";
 import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
@@ -17,10 +18,21 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
   return (
     <article className="relative flex h-full flex-col gap-3 rounded-2xl border bg-card p-3 pb-5 shadow-pulse-soft transition-all duration-300 ease-pulse focus-within:-translate-y-0.5 focus-within:shadow-pulse-soft-lg hover:-translate-y-0.5 hover:shadow-pulse-soft-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       {project.cover_url && (
-        <div className="relative aspect-[16/10] overflow-hidden rounded-xl border bg-muted">
+        // Above the card's stretched button: the cover opens the image, the rest of the card opens the project.
+        <ViewImageButton
+          images={[{ url: project.cover_url, caption: `${project.name}: cover screen`, project: { slug: project.slug, name: project.name }, nda: project.nda }]}
+          label={`View ${project.name}'s cover screen`}
+          className="group/cover relative z-10 block aspect-[16/10] overflow-hidden rounded-xl border bg-muted outline-none focus-visible:ring-4 focus-visible:ring-ring/15"
+        >
           {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
           <Image src={project.cover_url} alt="" fill sizes="(min-width: 640px) 400px, 100vw" unoptimized className="object-cover object-top" />
-        </div>
+          <span
+            aria-hidden
+            className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-background/85 text-foreground/80 opacity-0 shadow-pulse-soft backdrop-blur transition-opacity duration-300 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 motion-reduce:transition-none"
+          >
+            <Maximize2 className="size-4" />
+          </span>
+        </ViewImageButton>
       )}
       <div className="flex flex-1 flex-col gap-3 px-2">
         <div className="flex items-center justify-between gap-2">

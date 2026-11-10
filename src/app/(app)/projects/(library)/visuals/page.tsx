@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { ImageViewerProvider, ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { DetailSection } from "@/components/project-detail/section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +39,13 @@ async function VisualsView({ searchParams }: { searchParams: PageProps<"/project
   const flow = flowSchema.safeParse(first(params.flow)).data;
   const [results, figma, catalog] = await Promise.all([searchLibrary({ q, flow }), listFigmaFilesByProject(), getTagCatalog()]);
   const filtered = Boolean(q || flow);
+  const libraryImages = results.map((visual) => ({
+    url: visual.url,
+    caption: visual.caption,
+    project: { slug: visual.project.slug, name: visual.project.name },
+    flow: visual.flow && tagLabel(catalog.flows, visual.flow),
+    figmaLink: visual.figma_link,
+  }));
 
   return (
     <div className="flex flex-col gap-12">
@@ -75,27 +83,35 @@ async function VisualsView({ searchParams }: { searchParams: PageProps<"/project
           )}
         </div>
       ) : (
-        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-          {results.map((visual) => (
-            <li key={visual.id} className="flex flex-col gap-2">
-              <a href={visual.url} target="_blank" rel="noopener noreferrer" aria-label={`Open full size: ${visual.caption ?? visual.project.name}`}>
-                <VisualImage url={visual.url} alt={visual.caption ?? `Screenshot from ${visual.project.name}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
-              </a>
-              <Link href={`/projects/${visual.project.slug}`} className="text-base font-medium underline-offset-4 hover:underline">
-                {visual.project.name}
-              </Link>
-              <p className="text-sm text-soft-foreground">{visual.caption ?? "No caption yet"}</p>
-              <p className="flex gap-3 text-sm text-muted-foreground">
-                {visual.flow && <span>{tagLabel(catalog.flows, visual.flow)}</span>}
-                {visual.figma_link && (
-                  <a href={visual.figma_link} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">
-                    Figma frame<span className="sr-only"> (opens in a new tab)</span>
-                  </a>
-                )}
-              </p>
-            </li>
-          ))}
-        </ul>
+        // One viewer for the whole library: the arrows step through every result.
+        <ImageViewerProvider>
+          <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {results.map((visual, index) => (
+              <li key={visual.id} className="flex flex-col gap-2">
+                <ViewImageButton
+                  images={libraryImages}
+                  index={index}
+                  label={`View ${visual.caption ?? `screen from ${visual.project.name}`}`}
+                  className="block rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/15"
+                >
+                  <VisualImage url={visual.url} alt={visual.caption ?? `Screenshot from ${visual.project.name}`} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+                </ViewImageButton>
+                <Link href={`/projects/${visual.project.slug}`} className="text-base font-medium underline-offset-4 hover:underline">
+                  {visual.project.name}
+                </Link>
+                <p className="text-sm text-soft-foreground">{visual.caption ?? "No caption yet"}</p>
+                <p className="flex gap-3 text-sm text-muted-foreground">
+                  {visual.flow && <span>{tagLabel(catalog.flows, visual.flow)}</span>}
+                  {visual.figma_link && (
+                    <a href={visual.figma_link} target="_blank" rel="noopener noreferrer" className="text-foreground underline underline-offset-4">
+                      Figma frame<span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </ImageViewerProvider>
       )}
 
       <DetailSection title={`Figma files on record (${figma.reduce((sum, item) => sum + item.files.length, 0)})`}>

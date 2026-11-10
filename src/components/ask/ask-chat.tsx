@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { ImageViewerProvider } from "@/components/image-viewer/image-viewer";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AnswerTurn } from "./answer-turn";
@@ -144,93 +145,96 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
   const startTour = (script: TourScript) => guided.start(script);
 
   return (
-    // Pulse's single 840px column.
-    <div className="mx-auto flex w-full max-w-[52.5rem] flex-1 flex-col gap-8">
-      {/* Past chats are one click away from anywhere on the screen, before the first question too. */}
-      <div className="flex items-center justify-between gap-4">
-        <RecentChats
-          currentChatId={chatId}
-          onCurrentDeleted={newChat}
-          onOpenChange={(open) => (open ? guided.holdFor("panel") : guided.releaseFor("panel"))}
-        />
-        {turns.length > 0 && (
-          <Button type="button" variant="ghost" size="sm" onClick={newChat}>
-            <Plus aria-hidden />
-            New chat
-          </Button>
-        )}
-      </div>
-      {turns.length === 0 ? (
-        <AskWelcome
-          name={name}
-          preview={preview}
-          starters={starters}
-          onAsk={send}
-          tours={{ scripts: TOURS, onStart: startTour, playing: touring }}
-          notice={notice}
-        />
-      ) : (
-        <>
-          <h1 className="sr-only">Ask about projects</h1>
-          <ol className="flex flex-col gap-8" aria-label="Conversation">
-            {turns.map((turn) => (
-              <AnswerTurn
-                key={turn.key}
-                turn={turn}
-                onOpenProject={openPanel}
-                onAsk={send}
-                onRetry={retryTurn}
-                followUps={turn === lastTurn ? followUps : []}
-                busy={busy}
-                highlight={turn === lastTurn ? highlight : undefined}
-              />
-            ))}
-          </ol>
-          {tour?.phase === "finished" && (
-            <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={() => startTour(tour.script)} onShown={jump} />
+    // One image viewer for every screen on the Ask screen; "Open <project>" in it opens the panel.
+    <ImageViewerProvider onOpenProject={openPanel}>
+      {/* Pulse's single 840px column. */}
+      <div className="mx-auto flex w-full max-w-[52.5rem] flex-1 flex-col gap-8">
+        {/* Past chats are one click away from anywhere on the screen, before the first question too. */}
+        <div className="flex items-center justify-between gap-4">
+          <RecentChats
+            currentChatId={chatId}
+            onCurrentDeleted={newChat}
+            onOpenChange={(open) => (open ? guided.holdFor("panel") : guided.releaseFor("panel"))}
+          />
+          {turns.length > 0 && (
+            <Button type="button" variant="ghost" size="sm" onClick={newChat}>
+              <Plus aria-hidden />
+              New chat
+            </Button>
           )}
-          <div ref={tailRef} aria-hidden className="-mt-8 h-px" />
-        </>
-      )}
+        </div>
+        {turns.length === 0 ? (
+          <AskWelcome
+            name={name}
+            preview={preview}
+            starters={starters}
+            onAsk={send}
+            tours={{ scripts: TOURS, onStart: startTour, playing: touring }}
+            notice={notice}
+          />
+        ) : (
+          <>
+            <h1 className="sr-only">Ask about projects</h1>
+            <ol className="flex flex-col gap-8" aria-label="Conversation">
+              {turns.map((turn) => (
+                <AnswerTurn
+                  key={turn.key}
+                  turn={turn}
+                  onOpenProject={openPanel}
+                  onAsk={send}
+                  onRetry={retryTurn}
+                  followUps={turn === lastTurn ? followUps : []}
+                  busy={busy}
+                  highlight={turn === lastTurn ? highlight : undefined}
+                />
+              ))}
+            </ol>
+            {tour?.phase === "finished" && (
+              <TourFinish script={tour.script} canReviewStates={canReviewStates} onAskOwn={askOwn} onReplay={() => startTour(tour.script)} onShown={jump} />
+            )}
+            <div ref={tailRef} aria-hidden className="-mt-8 h-px" />
+          </>
+        )}
 
-      <ProjectPanel slug={openProject} onClose={closePanel} />
+        <ProjectPanel slug={openProject} onClose={closePanel} />
 
-      {/* One polite announcement per change of state, never the streamed text itself (AI-native rule 19). */}
-      <p role="status" className="sr-only">
-        {announcement(lastTurn)}
-      </p>
-      {/* Room for the floating composer (and the tour's bar), with the end marker after it, so following the thread shows the whole last answer. */}
-      <div aria-hidden className={cn("shrink-0", touring ? "h-80" : "h-52")} />
-      <div ref={endRef} aria-hidden className="-mt-8 h-px" />
+        {/* One polite announcement per change of state, never the streamed text itself (AI-native rule 19). */}
+        <p role="status" className="sr-only">
+          {announcement(lastTurn)}
+        </p>
+        {/* Room for the floating composer (and the tour's bar), with the end marker after it, so following the thread shows the whole last answer. */}
+        <div aria-hidden className={cn("shrink-0", touring ? "h-80" : "h-52")} />
+        <div ref={endRef} aria-hidden className="-mt-8 h-px" />
 
-      {turns.length > 0 && !atBottom && <JumpToLatest onJump={jump} raised={touring} />}
-      <AskComposer
-        ref={inputRef}
-        value={question}
-        onChange={type}
-        onSend={send}
-        onStop={stop}
-        busy={busy}
-        offline={!online}
-        choices={choices}
-        header={
-          touring &&
-          tour && (
-            <TourBar
-              tour={tour}
-              readMs={guided.readMs}
-              canSkip={guided.canSkip}
-              onPause={pauseTour}
-              onResume={guided.resume}
-              onNext={guided.next}
-              onExit={guided.exit}
-            />
-          )
-        }
-        typist={guided.typist}
-        open={touring}
-        highlight={highlight}
-      />
-    </div>
+        {turns.length > 0 && !atBottom && <JumpToLatest onJump={jump} raised={touring} />}
+        <AskComposer
+          ref={inputRef}
+          value={question}
+          onChange={type}
+          onSend={send}
+          onStop={stop}
+          busy={busy}
+          offline={!online}
+          choices={choices}
+          header={
+            touring &&
+            tour && (
+              <TourBar
+                tour={tour}
+                readMs={guided.readMs}
+                canSkip={guided.canSkip}
+                onPause={pauseTour}
+                onResume={guided.resume}
+                onNext={guided.next}
+                onExit={guided.exit}
+              />
+            )
+          }
+          typist={guided.typist}
+          open={touring}
+          highlight={highlight}
+        />
+      </div>
+    </ImageViewerProvider>
   );
 }

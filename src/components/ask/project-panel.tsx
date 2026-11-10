@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { getProjectBriefAction } from "@/app/(app)/actions";
+import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
 import { PeopleList } from "@/components/people-list";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -84,6 +85,8 @@ export function ProjectPanel({ slug, onClose }: { slug: string | null; onClose: 
 
 function BriefView({ brief }: { brief: ProjectBrief }) {
   const [cover, ...screens] = brief.screens;
+  // Every screen in the panel is one set in the viewer, cover first.
+  const gallery: ViewerImage[] = brief.screens.map((screen) => ({ url: screen.url, caption: screen.caption, figmaLink: screen.figma_link }));
   const timeline = [
     ["Started", brief.start_date && formatDate(brief.start_date)],
     ["Delivered", brief.delivery_date && formatDate(brief.delivery_date)],
@@ -107,7 +110,7 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
       </SheetHeader>
 
       <div className="flex flex-1 flex-col gap-7 overflow-y-auto p-6">
-        {cover && <Screen url={cover.url} caption={cover.caption} name={brief.name} large />}
+        {cover && <Screen gallery={gallery} index={0} caption={cover.caption} name={brief.name} large />}
 
         <p className="text-sm leading-relaxed">{brief.summary}</p>
 
@@ -196,9 +199,9 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
         {screens.length > 0 && (
           <Group title="More screens">
             <ul className="grid grid-cols-2 gap-3">
-              {screens.map((screen) => (
+              {screens.map((screen, index) => (
                 <li key={screen.url}>
-                  <Screen url={screen.url} caption={screen.caption} name={brief.name} />
+                  <Screen gallery={gallery} index={index + 1} caption={screen.caption} name={brief.name} />
                 </li>
               ))}
             </ul>
@@ -259,13 +262,13 @@ function NotRecorded() {
   return <span className="text-sm text-pulse-muted italic">not recorded</span>;
 }
 
-function Screen({ url, caption, name, large = false }: { url: string; caption?: string; name: string; large?: boolean }) {
+function Screen({ gallery, index, caption, name, large = false }: { gallery: ViewerImage[]; index: number; caption?: string; name: string; large?: boolean }) {
+  const url = gallery[index]?.url ?? "";
   return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="block cursor-zoom-in rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/15">
+    <ViewImageButton images={gallery} index={index} label={`View ${caption ?? `screen from ${name}`}`} className="block w-full rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/15">
       <span className={`relative block overflow-hidden rounded-xl border bg-muted shadow-pulse-soft ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
         <Image src={url} alt={caption ?? `Screenshot from ${name}`} fill sizes={large ? "512px" : "240px"} unoptimized className="object-cover object-top" />
       </span>
-      <span className="sr-only">Open full size (new tab)</span>
-    </a>
+    </ViewImageButton>
   );
 }

@@ -1,30 +1,38 @@
 import Image from "next/image";
 import Link from "next/link";
+import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { SUGGESTION } from "../pulse-classes";
 import { BlockSection } from "./parts";
 
 /**
  * Screens across projects, for "show me onboarding screens from healthcare
- * apps": each opens full size in a new tab (the project page's pattern),
- * names its project (which opens the panel), and links its Figma frame when
+ * apps": each opens in the image viewer, where the arrows step through the
+ * rest, names its project (which opens the panel), and links its Figma frame when
  * one is recorded. NDA screens are marked, since they mustn't reach a deck.
  */
 export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens">; onOpenProject: (slug: string) => void }) {
   const more = block.total - block.items.length;
+  const images: ViewerImage[] = block.items.map((item) => ({
+    url: item.url,
+    caption: item.caption,
+    project: { slug: item.slug, name: item.name },
+    flow: item.flow,
+    figmaLink: item.figma_link,
+    nda: item.nda,
+  }));
   return (
     <BlockSection label="Screens">
       <ul className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2 md:grid-cols-3">
-        {block.items.map((screen) => {
+        {block.items.map((screen, index) => {
           const alt = screen.caption ?? `${screen.name} screen`;
           return (
             <li key={screen.url} className="flex min-w-0 flex-col gap-2">
-              <a
-                href={screen.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Open full size: ${alt}${screen.nda ? " (under NDA)" : ""}`}
-                className="relative block aspect-[16/10] cursor-zoom-in overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
+              <ViewImageButton
+                images={images}
+                index={index}
+                label={`View ${alt}${screen.nda ? " (under NDA)" : ""}`}
+                className="relative block aspect-[16/10] overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
               >
                 {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
                 <Image src={screen.url} alt={alt} fill sizes="(min-width: 768px) 260px, (min-width: 640px) 50vw, 100vw" unoptimized className="object-cover object-top" />
@@ -36,7 +44,7 @@ export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens
                     NDA
                   </span>
                 )}
-              </a>
+              </ViewImageButton>
               {screen.caption && <p className="text-sm leading-snug text-foreground/80">{screen.caption}</p>}
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground/60">
                 <button type="button" aria-haspopup="dialog" onClick={() => onOpenProject(screen.slug)} className={`${SUGGESTION} text-xs`}>

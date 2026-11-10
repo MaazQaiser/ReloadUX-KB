@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { PeopleList } from "@/components/people-list";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { BlockSection, ChipList, Rows, StoryText } from "./parts";
@@ -45,20 +46,18 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
         <p className="text-sm text-foreground/60">No screens uploaded yet. Editors can add them from the project&apos;s edit page.</p>
       ) : (
         <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
-          {block.screens.map((screen) => (
+          {block.screens.map((screen, index) => (
             <li key={screen.url} className="w-56 shrink-0 snap-start">
               <figure className="flex flex-col gap-2">
-                {/* Full size in a new tab, as on the project page, so the chat stays where it was. */}
-                <a
-                  href={screen.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Open full size: ${screen.caption ?? `${block.name} screen`}`}
-                  className="relative block aspect-[16/10] cursor-zoom-in overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
+                <ViewImageButton
+                  images={block.screens.map((item) => ({ url: item.url, caption: item.caption, project: { slug: block.slug, name: block.name }, figmaLink: item.figma_link }))}
+                  index={index}
+                  label={`View ${screen.caption ?? `${block.name} screen`}`}
+                  className="relative block aspect-[16/10] overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
                 >
                   {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
                   <Image src={screen.url} alt={screen.caption ?? `${block.name} screen`} fill sizes="224px" unoptimized className="object-cover object-top" />
-                </a>
+                </ViewImageButton>
                 {(screen.caption || screen.figma_link) && (
                   <figcaption className="flex flex-col gap-1 text-sm text-foreground/80">
                     {screen.caption}
