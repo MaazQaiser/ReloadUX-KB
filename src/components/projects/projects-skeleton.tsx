@@ -7,7 +7,8 @@ export function ProjectsSkeleton() {
       <Skeleton className="h-4 w-24" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 6 }, (_, index) => (
-          <Skeleton key={index} className="h-72" />
+          // Square, like the record cards that replace them.
+          <Skeleton key={index} className="h-72 rounded-none" />
         ))}
       </div>
     </div>
