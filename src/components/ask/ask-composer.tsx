@@ -1,14 +1,16 @@
 "use client";
 
-import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
+import { useEffect, useId, useState, type FormEvent, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { ArrowUp, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_QUESTION_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { MicButton } from "./mic-button";
 import { CHIP, TOUR_TARGET } from "./pulse-classes";
 import { ThinkingDots } from "./thinking-dots";
+import { useDictation } from "./use-dictation";
 
 interface ComposerProps {
   value: string;
@@ -30,40 +32,105 @@ interface ComposerProps {
   open?: boolean;
   /** The choice the guided tour is about to press. */
   highlight?: string;
+  /** Voice dictation is offered (off while a guided tour types the questions in). */
+  voice?: boolean;
+  /** Shows the listening state without a microphone: the chat states page's example. */
+  listening?: boolean;
 }
 
-function placeholder({ busy, offline, expanded }: { busy: boolean; offline: boolean; expanded: boolean }) {
+function placeholder({ busy, offline, expanded, listening }: { busy: boolean; offline: boolean; expanded: boolean; listening: boolean }) {
   // Pulse: a disabled or waiting composer says what's happening instead of going blank.
   if (offline) return "You're offline. I'll be here when you're back…";
   if (busy) return "Thinking…";
+  if (listening) return "Listening…";
   return expanded ? "Have we built any education platforms?" : "Ask about past projects…";
 }
 
 /**
- * Pulse's floating glass composer, always mounted. Enter sends, Shift+Enter
- * adds a line, Stop replaces Send while an answer is on its way, and a scope
- * line says where answers come from (AI-native research §4.1).
+ * Pulse's floating glass composer, always mounted: one glass surface (no box
+ * inside the box). Closed, it's a slim pill; open, the question gets the full
+ * width and a tools row below holds the scope line, the mic and send
+ * (AI-native research §4.2). Enter sends, Shift+Enter adds a line, Stop
+ * replaces Send while an answer is on its way, and the mic dictates into the
+ * box with the browser's own speech recognition (§4.18).
  */
-export function AskComposer({ value, onChange, onSend, onStop, busy, offline, choices, docked = true, ref, header, typist, open = false, highlight }: ComposerProps) {
+export function AskComposer({
+  value,
+  onChange,
+  onSend,
+  onStop,
+  busy,
+  offline,
+  choices,
+  docked = true,
+  ref,
+  header,
+  typist,
+  open = false,
+  highlight,
+  voice = true,
+  listening: showListening = false,
+}: ComposerProps) {
   const [focused, setFocused] = useState(false);
+  const dictation = useDictation();
+  const listening = dictation.listening || showListening;
   // Unique ids, so several composers (the chat states page) keep their labels apart.
   const id = useId();
   const inputId = docked ? "ask-question" : `ask-question-${id}`;
   const hintId = `${inputId}-hint`;
-  const expanded = open || focused || value.trim() !== "" || busy || choices.length > 0;
+  const expanded = open || focused || value.trim() !== "" || busy || choices.length > 0 || listening;
+  const canDictate = voice && !busy && !offline;
+  const { listening: dictating, stop: stopDictating } = dictation;
+
+  // Esc stops listening wherever focus is; the microphone is never left on.
+  useEffect(() => {
+    if (!dictating) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      stopDictating();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [dictating, stopDictating]);
+
+  function send() {
+    if (dictation.listening) dictation.stop();
+    onSend(value);
+  }
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    onSend(value);
+    send();
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // IME composition must not send half a word.
     if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      onSend(value);
+      send();
     }
   }
+
+  function toggleVoice() {
+    if (dictation.listening) dictation.stop();
+    else dictation.start(value, onChange);
+  }
+
+  const actions = (
+    <div className="flex shrink-0 items-center gap-2">
+      {(dictation.supported || showListening) && voice && <MicButton listening={listening} disabled={!canDictate && !dictation.listening} onClick={toggleVoice} />}
+      {busy ? (
+        <Button type="button" size="icon" onClick={onStop} aria-label="Stop" className={SEND_BUTTON}>
+          <Square aria-hidden className="size-3.5 fill-current" />
+        </Button>
+      ) : (
+        <Button type="submit" size="icon" disabled={!value.trim() || offline} aria-label="Ask" className={SEND_BUTTON}>
+          <ArrowUp aria-hidden strokeWidth={2} />
+        </Button>
+      )}
+    </div>
+  );
 
   return (
     // Only the shell takes clicks, so the page stays scrollable around it.
@@ -106,8 +173,8 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
             {typist} is typing <ThinkingDots />
           </p>
         )}
-        {/* No stroke of its own: the shell's glow stroke frames it and brightens while typing, so one edge is enough. */}
-        <div className="flex items-end gap-2 rounded-3xl bg-muted p-1.5">
+        {/* One surface: the question sits on the glass itself, with no box of its own inside the shell. */}
+        <div className={cn("flex gap-2", expanded ? "flex-col" : "items-center")}>
           <Textarea
             ref={ref}
             id={inputId}
@@ -115,24 +182,46 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
             maxLength={MAX_QUESTION_LENGTH}
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={placeholder({ busy, offline, expanded })}
+            placeholder={placeholder({ busy, offline, expanded, listening })}
             aria-describedby={hintId}
-            className="max-h-48 min-h-10 resize-none rounded-none border-0 bg-transparent px-3 py-2.5 text-sm hover:bg-transparent focus-visible:ring-0 md:text-sm"
+            className={cn(
+              "resize-none rounded-none border-0 bg-transparent shadow-none hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent md:text-[15px]",
+              expanded ? "max-h-48 min-h-12 px-2 py-1 text-[15px]" : "max-h-10 min-h-10 px-3 py-2.5 text-[15px]",
+            )}
             rows={1}
           />
-          {busy ? (
-            <Button type="button" size="icon" onClick={onStop} aria-label="Stop" className={SEND_BUTTON}>
-              <Square aria-hidden className="size-3.5 fill-current" />
-            </Button>
-          ) : (
-            <Button type="submit" size="icon" disabled={!value.trim() || offline} aria-label="Ask" className={SEND_BUTTON}>
-              <ArrowUp aria-hidden strokeWidth={2} />
-            </Button>
-          )}
+          {/* The tools row. The buttons stay in this one place, open or closed: moving them as the box opens
+              would lose a click that opened it (the mic pressed while the box was closed). */}
+          <div className={cn("flex items-center gap-3", expanded && "justify-between pl-2")}>
+            {expanded && (
+              <p role="status" className="flex min-w-0 items-center gap-2 text-xs text-foreground/55 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
+                {listening ? (
+                  <>
+                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-pulse-accent" />
+                    <span className="truncate">
+                      <span className="text-foreground">Listening…</span> Esc or the mic to stop
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground/35" />
+                    <span className="truncate">From our project records</span>
+                  </>
+                )}
+              </p>
+            )}
+            {actions}
+          </div>
         </div>
       </div>
+      {dictation.error && (
+        <p role="alert" className="pointer-events-auto max-w-[44.1rem] text-center text-xs text-foreground/75">
+          {dictation.error}
+        </p>
+      )}
       <p id={hintId} className={cn("pointer-events-auto text-center text-xs text-pulse-muted", !expanded && "sr-only")}>
-        Answers come only from our project records. Enter to send, Shift+Enter for a new line{busy ? ", Esc to stop" : ""}.
+        <span className="sr-only">Answers come only from our project records. </span>
+        Enter to send · Shift+Enter for a new line{busy ? " · Esc to stop" : ""}
       </p>
     </form>
   );

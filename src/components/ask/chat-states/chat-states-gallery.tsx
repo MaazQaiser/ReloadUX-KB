@@ -39,7 +39,16 @@ function Example({ title, note, children }: { title: string; note: string; child
 
 const COMPOSER_STATES = [
   { title: "Ready", note: "Compact until focused; the placeholder shows the kind of question that works.", value: "", busy: false, offline: false, choices: [] },
-  { title: "Typing", note: "Send lights up; Enter sends, Shift+Enter adds a line.", value: "Who worked on Admitly?", busy: false, offline: false, choices: [] },
+  { title: "Typing", note: "One glass surface: the question on top, then the tools row with the mic and send. Enter sends, Shift+Enter adds a line.", value: "Who worked on Admitly?", busy: false, offline: false, choices: [] },
+  {
+    title: "Listening",
+    note: "Voice dictation: the mic's outline turns into the Pulse gradient and breathes, words land in the box as they're heard, and nothing sends until Enter. Esc or the mic stops.",
+    value: "Have we built a healthcare",
+    busy: false,
+    offline: false,
+    choices: [],
+    listening: true,
+  },
   { title: "Thinking", note: "Stop replaces Send; Esc also stops. The placeholder says what's happening.", value: "", busy: true, offline: false, choices: [] },
   { title: "Offline", note: "Sending is off until the connection is back.", value: "", busy: false, offline: true, choices: [] },
   {
@@ -124,6 +133,7 @@ export function ChatStatesGallery() {
                 busy={state.busy}
                 offline={state.offline}
                 choices={state.choices}
+                listening={"listening" in state && state.listening}
               />
             </Example>
           ))}

@@ -235,6 +235,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
           }
           typist={guided.typist}
           open={touring}
+          voice={!touring}
           highlight={highlight}
         />
       </div>

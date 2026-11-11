@@ -171,6 +171,38 @@ html.theme-switching::view-transition-new(root) {
   background-image: var(--page-aura-top);
 }
 
+/* The mic while listening: its outline becomes the Pulse gradient and breathes (Pulse 01-design-language §5),
+   with a faint violet halo. Under reduced motion it stays still, still violet, so the state is never lost. */
+@utility mic-listening {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--pulse-violet-500) 16%, transparent);
+  animation: mic-breathe 1.6s var(--pulse-ease-out-expo) infinite alternate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    padding: 1.5px;
+    border-radius: inherit;
+    pointer-events: none;
+    background: conic-gradient(from 210deg, var(--pulse-violet-900), var(--pulse-violet-500), var(--pulse-violet-200), var(--pulse-violet-500), var(--pulse-violet-900));
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes mic-breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06);
+  }
+}
+
 /* The ask bar's stroke: a violet edge lit at the top-left and bottom-right corners, with a soft
    violet light around it. Brighter while someone is typing. */
 @utility glow-stroke {
