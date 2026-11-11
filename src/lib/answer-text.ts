@@ -1,17 +1,32 @@
+import { ANSWER_VERDICT } from "@/lib/constants";
+import { toPlainText } from "@/lib/rich-text";
 import type { AnswerBlock } from "@/schemas/answer-blocks";
-import type { AnswerProject } from "@/schemas/answer";
+import type { AnswerProject, AnswerVerdict } from "@/schemas/answer";
 
 /**
  * An answer as plain text for the clipboard: the reply, then each project
  * with its links, ready to paste into a message to a client or colleague.
  * A client-safe answer copies only the public summary, so nothing internal
- * leaves by accident.
+ * leaves by accident. On screen the badge says Yes, Partly or No above the
+ * text; pasted, that word leads the text instead.
  */
-export function answerAsText({ text, projects, blocks }: { text: string; projects: readonly AnswerProject[]; blocks: readonly AnswerBlock[] }): string {
+export function answerAsText({
+  text,
+  projects,
+  blocks,
+  verdict = null,
+}: {
+  text: string;
+  projects: readonly AnswerProject[];
+  blocks: readonly AnswerBlock[];
+  verdict?: AnswerVerdict | null;
+}): string {
   const clientSafe = blocks.find((block) => block.kind === "brief" && block.client_safe);
   if (clientSafe?.kind === "brief") return `${clientSafe.name}: ${clientSafe.summary}`;
 
-  const lines = [text.trim()];
+  const plain = toPlainText(text);
+  const word = verdict ? ANSWER_VERDICT.labels[verdict] : null;
+  const lines = [word && !plain.startsWith(word) ? `${word}. ${plain}` : plain];
   for (const project of projects) {
     const about = [project.client_name, project.year].filter(Boolean).join(", ");
     lines.push("", `${project.name}${about ? ` (${about})` : ""}: ${project.why}`);

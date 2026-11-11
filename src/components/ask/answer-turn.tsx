@@ -8,6 +8,7 @@ import { AnswerBlocks } from "./blocks/answer-blocks";
 import { ProjectCards } from "./blocks/project-list-block";
 import { FollowUps } from "./follow-ups";
 import { ENTER, SUGGESTION } from "./pulse-classes";
+import { RichText } from "./rich-text";
 import { DoneLine, TurnStatus } from "./turn-status";
 import { turnElementId } from "./use-thread-scroll";
 import { VerdictBadge } from "./verdict-badge";
@@ -58,7 +59,7 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
           {(turn.verdict || turn.text) && (
             <div className="flex flex-col gap-3">
               {turn.verdict && <VerdictBadge verdict={turn.verdict} criteria={turn.criteria} />}
-              {turn.text && <p className="text-base leading-relaxed break-words whitespace-pre-line">{turn.text}</p>}
+              {turn.text && <RichText text={turn.text} />}
             </div>
           )}
 

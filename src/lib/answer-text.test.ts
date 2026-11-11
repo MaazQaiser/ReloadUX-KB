@@ -20,6 +20,13 @@ describe("answerAsText", () => {
     );
   });
 
+  it("leads with the badge's verdict and pastes the brief without its formatting", () => {
+    const text = answerAsText({ text: "**1 education project**, newest first.\n\n**Worth knowing.** Nothing.", projects: [], blocks: [], verdict: "yes" });
+    expect(text).toBe("Yes. 1 education project, newest first.\n\nWorth knowing. Nothing.");
+    // Text that already opens with the verdict, as the agent's does, isn't given it twice.
+    expect(answerAsText({ text: "Partly. Two come close.", projects: [], blocks: [], verdict: "partly" })).toBe("Partly. Two come close.");
+  });
+
   it("adds a project's links and team when the answer shows them", () => {
     const text = answerAsText({
       text: "6 people worked on Admitly.",
