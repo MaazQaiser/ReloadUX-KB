@@ -15,6 +15,8 @@ export interface LibraryEntry {
   people: string[];
   /** The lead designer, by name, for "which projects did Sara lead?". */
   lead?: string;
+  /** The lead designer has left reloadux, so an answer doesn't send people to ask them. */
+  leadLeft?: boolean;
 }
 
 const TAG_LISTS = ["industry", "product_types", "services", "ai_features", "business_model", "flows"] as const;

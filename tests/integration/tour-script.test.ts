@@ -106,10 +106,10 @@ const ALI_EXPECT: Record<string, (turn: Turn) => void> = {
     expect(turn.verdict).toBe("yes");
     expect(turn.projects.map((project) => project.slug)).toContain("ledgerly");
   },
-  typo: (turn) => expect(turn.text).toBe("Nothing on record is called “Ledgerley”. Did you mean Ledgerly?"),
+  typo: (turn) => expect(turn.text).toBe("**I don't have a project called “Ledgerley”.** Did you mean **Ledgerly**?"),
   "no-screens": (turn) => {
     expect(turn.blocks.some((b) => b.kind === "screens")).toBe(false);
-    expect(turn.text).toMatch(/^No checkout screens from healthcare projects on record yet\./);
+    expect(turn.text).toMatch(/^\*\*No checkout screens from healthcare projects yet\.\*\*/);
   },
 };
 

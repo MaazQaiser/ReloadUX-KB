@@ -104,7 +104,13 @@ describe("screensReply", () => {
     expect(followUps).toMatchObject({ kind: "follow_ups" });
     expect(reply.records.map((record) => record.slug)).toEqual(["brightpath", "ledgerly", "calmly-care"]);
     expect(reply.text).toBe(
-      "3 onboarding screens: Brightpath, Ledgerly and Calmly Care. Calmly Care is under NDA, so keep those screens inside the team.",
+      [
+        "**3 onboarding screens**, from Brightpath, Ledgerly and Calmly Care.",
+        "",
+        "**Worth knowing.** Calmly Care is under NDA, so keep its screens inside the team.",
+        "",
+        "Click any screen to see it full size.",
+      ].join("\n"),
     );
   });
 
@@ -114,7 +120,7 @@ describe("screensReply", () => {
     expect(full.blocks[0]?.kind === "screens" && full.blocks[0].items).toHaveLength(SCREEN_LIMIT);
 
     const none = screensReply([], route("Show me checkout screens from healthcare apps"), library, catalog);
-    expect(none.text).toBe("No checkout screens from healthcare projects on record yet. The projects may match without screens uploaded.");
+    expect(none.text).toBe("**No checkout screens from healthcare projects yet.** The projects may match even though no screens are uploaded.");
     expect(none.blocks.map((block) => block.kind)).toEqual(["search_scope", "follow_ups"]);
   });
 });

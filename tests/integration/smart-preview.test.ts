@@ -61,7 +61,8 @@ describe("streamPreviewAnswer: Sehar's journey", () => {
     expect(turn.answer.projects[1]).toMatchObject({ name: "Fluentry", nda: true, year: 2025, lead_designer: "Hamza Tariq" });
     expect(block(turn, "project_list")).toMatchObject({ total: 4, see_all: { href: "/projects?industry=education" } });
     expect(block(turn, "follow_ups").questions).toHaveLength(3);
-    expect(turn.text).toMatch(/^Yes\. 4 education projects on record\./);
+    expect(turn.text).toMatch(/^\*\*4 education projects\*\*, newest first\./);
+    expect(turn.text).toContain("**Where to start.**");
     expect(turn.text).toContain("Fluentry is under NDA");
   });
 
@@ -130,7 +131,8 @@ describe("streamPreviewAnswer: other states", () => {
       { label: "education", met: true },
       { label: "kids", met: false },
     ]);
-    expect(turn.text).toMatch(/^Partly\. 4 education projects on record, but none mention “kids”\./);
+    expect(turn.text).toMatch(/^\*\*We've built 4 education projects, but none of the records mention “kids”\.\*\*/);
+    expect(turn.text).toContain("**Who to ask.** The lead designers:");
   });
 
   it("asks which project when 'it' could mean several", async () => {
@@ -171,13 +173,13 @@ describe("streamPreviewAnswer: other states", () => {
 
     expect(turn.answer).toMatchObject({ verdict: null, projects: [] });
     expect(kinds(turn)).toEqual(["search_scope", "follow_ups"]);
-    expect(turn.text).toContain("Nothing on record matches");
+    expect(turn.text).toContain("Nothing we've built matches");
   });
 
   it("asks 'did you mean' for a misspelt project name, with the corrected question first", async () => {
     const turn = await ask("Tell me everything about Admitley");
     expect(turn.answer).toMatchObject({ verdict: null, projects: [] });
-    expect(turn.text).toBe("Nothing on record is called “Admitley”. Did you mean Admitly?");
+    expect(turn.text).toBe("**I don't have a project called “Admitley”.** Did you mean **Admitly**?");
     expect(block(turn, "follow_ups").questions[0]).toBe("Tell me everything about Admitly");
     // The corrected question answers.
     const corrected = await ask(block(turn, "follow_ups").questions[0] ?? "");
@@ -203,7 +205,7 @@ describe("follow-ups", () => {
       for (const followUp of block(turn, "follow_ups").questions) {
         const next = await ask(followUp, [historyOf(question, turn)]);
         expect(next.text, followUp).not.toContain(UNCLEAR);
-        expect(next.text, followUp).not.toContain("Nothing on record matches");
+        expect(next.text, followUp).not.toContain("Nothing we've built matches");
       }
     }
   });

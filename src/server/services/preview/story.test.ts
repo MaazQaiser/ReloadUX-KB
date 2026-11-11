@@ -150,7 +150,7 @@ describe("projectText", () => {
       "**Admitly, ready to share.** The summary below leaves out the client's name and anything under NDA.\n\nRead it once before it goes into a proposal.",
     );
     expect(projectText("client_safe", casebook, [])).toBe(
-      "**Casebook has no client-safe summary yet**, so there's nothing safe to share outside the team.\n\n**Who to ask.** Ayesha Noor led the design.",
+      "**Casebook has no client-safe summary yet**, so there's nothing safe to share outside the team.\n\n**Who to ask.** Ayesha Noor led the design and can add one.",
     );
   });
 

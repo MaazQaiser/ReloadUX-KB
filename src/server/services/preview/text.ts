@@ -1,13 +1,14 @@
 import { listPhrase } from "@/lib/list-phrase";
 import type { ProjectBrief } from "@/server/services/project-brief";
 import { sectionQuestion, type Section } from "./intent";
-import type { Criterion } from "./match";
-import { plural, spokenKey } from "./phrases";
+import type { Criterion, LibraryEntry } from "./match";
+import { plural, spokenKey, withArticle } from "./phrases";
+import { leadsOf, startWith } from "./pointers";
 
 /**
- * The preview's sentences. Every fact in them comes from a record or from
- * the question itself; the shape follows the answer rules: verdict and
- * limits first, short sentences, no greetings (SPEC rule 6, AI-native §7.3).
+ * The preview's search sentences and follow-ups. Every fact in them comes from
+ * a record or from the question itself, in the voice of
+ * docs/voice/answer-persona.md; answers about one project are in story.ts.
  */
 
 export { listPhrase };
@@ -61,41 +62,113 @@ export function criteriaPhrase(criteria: readonly Criterion[], count?: number): 
   return [...adjectives, noun, ...(features.length > 0 ? [`with ${listPhrase(features)}`] : []), ...peopleYearsWords(criteria)].join(" ");
 }
 
-/** What the question asked for, as people would say it: "a “VR game”", "fintech mobile app projects". */
+/** What the question asked for, as people would say it: "“VR game”", "fintech projects with a chatbot". */
 function askedPhrase(criteria: readonly Criterion[]): string {
   const words = criteria.filter((criterion) => criterion.kind === "word");
   return words.length === criteria.length ? `“${words.map((word) => word.label).join(" ")}”` : criteriaPhrase(criteria);
 }
 
-const ndaNote = (names: readonly string[]) =>
-  names.length === 0 ? "" : ` ${listPhrase(names)} ${names.length === 1 ? "is" : "are"} under NDA, so use the client-safe summary outside the team.`;
+const bold = (text: string) => `**${text}**`;
+const quoted = (criteria: readonly Criterion[]) => listPhrase(criteria.map((criterion) => `“${criterion.label}”`));
+const lines = (parts: readonly (string | null | false | undefined)[]) => parts.filter(Boolean).join("\n\n");
+
+function ndaLine(names: readonly string[], about: string): string | null {
+  if (names.length === 0) return null;
+  const one = names.length === 1;
+  return `${bold("Worth knowing.")} ${listPhrase(names)} ${one ? "is" : "are"} under NDA, so ${about.replace("{its}", one ? "its" : "their")}.`;
+}
+
+function startLine(entries: readonly LibraryEntry[]): string | null {
+  const start = startWith(entries);
+  if (!start) return null;
+  return `${bold("Where to start.")} ${bold(start.name)} has the fullest record: ${listPhrase(start.has)}.${start.lead ? ` ${start.lead} led the design.` : ""}`;
+}
+
+function leadsLine(entries: readonly LibraryEntry[]): string | null {
+  const leads = leadsOf(entries);
+  if (leads.length === 0) return null;
+  const named = leads.map((lead) => `${lead.name} (${listPhrase(lead.projects)})`);
+  return `${bold("Who to ask.")} ${leads.length === 1 ? "The lead designer" : "The lead designers"}: ${listPhrase(named)}.`;
+}
+
+/** Why the closest match falls short, clause by clause: what its record doesn't mention, who wasn't on it, when it wasn't delivered. */
+function shortOf(missing: readonly Criterion[]): string {
+  const mentions = missing.filter((criterion) => criterion.kind === "word" || criterion.kind === "tag");
+  const clauses = [
+    mentions.length > 0 && `nothing in its record mentions ${quoted(mentions)}`,
+    ...missing.flatMap((criterion) => (criterion.kind === "person" ? [`${criterion.name} isn't on its team`] : [])),
+    ...missing.flatMap((criterion) => (criterion.kind === "year" ? [`it wasn't ${criterion.label}`] : [])),
+  ].filter((clause): clause is string => Boolean(clause));
+  return listPhrase(clauses);
+}
+
+/** What the closest match does share: "a gaming project", "a fintech project that mentions “budget”", "which mentions “game”". */
+function sharedOf(covers: readonly Criterion[]): string {
+  const words = covers.filter((criterion) => criterion.kind === "word");
+  const rest = covers.filter((criterion) => criterion.kind !== "word");
+  if (rest.length === 0) return words.length > 0 ? `, which mentions ${quoted(words)}` : "";
+  return `, ${withArticle(criteriaPhrase(rest, 1))}${words.length > 0 ? ` that mentions ${quoted(words)}` : ""}`;
+}
 
 export type SearchOutcome =
-  | { kind: "yes" | "list"; total: number; criteria: readonly Criterion[]; ndaNames: readonly string[] }
-  | { kind: "partly"; total: number; met: readonly Criterion[]; missing: readonly Criterion[]; ndaNames: readonly string[] }
-  | { kind: "no"; criteria: readonly Criterion[]; closest: { name: string; covers: readonly Criterion[]; missing: readonly Criterion[] } }
-  | { kind: "zero"; criteria: readonly Criterion[]; asksYesNo: boolean }
+  | { kind: "yes" | "list"; criteria: readonly Criterion[]; entries: readonly LibraryEntry[] }
+  | { kind: "partly"; met: readonly Criterion[]; missing: readonly Criterion[]; entries: readonly LibraryEntry[] }
+  | { kind: "no"; criteria: readonly Criterion[]; closest: { entry: LibraryEntry; covers: readonly Criterion[]; missing: readonly Criterion[] } }
+  | { kind: "zero"; criteria: readonly Criterion[] }
   | { kind: "near_name"; typed: string; name: string }
   | { kind: "unclear" };
 
+const ndaNames = (entries: readonly LibraryEntry[]) => entries.filter((entry) => entry.project.nda).map((entry) => entry.project.name);
+
+/**
+ * The brief above a search answer (docs/voice/answer-persona.md §6). The badge
+ * shows Yes, Partly or No and the cards list the projects, so the text says
+ * what was found, where to start, who to ask and what to watch for.
+ */
 export function searchText(outcome: SearchOutcome): string {
   switch (outcome.kind) {
     case "yes":
-      return `Yes. ${outcome.total} ${criteriaPhrase(outcome.criteria, outcome.total)} on record.${ndaNote(outcome.ndaNames)}`;
-    case "list":
-      return `${outcome.total} ${criteriaPhrase(outcome.criteria, outcome.total)} on record, newest first.${ndaNote(outcome.ndaNames)}`;
-    case "partly":
-      return `Partly. ${outcome.total} ${criteriaPhrase(outcome.met, outcome.total)} on record, but none mention ${listPhrase(outcome.missing.map((word) => `“${word.label}”`))}.${ndaNote(outcome.ndaNames)}`;
-    case "no": {
-      const { name, covers, missing } = outcome.closest;
-      return `No. Nothing on record matches ${askedPhrase(outcome.criteria)}. The closest is ${name}: it covers ${listPhrase(covers.map((c) => c.label))}, not ${listPhrase(missing.map((c) => c.label))}.`;
+    case "list": {
+      const { entries } = outcome;
+      const total = entries.length;
+      const found = `${total} ${criteriaPhrase(outcome.criteria, total)}`;
+      const only = entries[0];
+      return lines([
+        total === 1 && only ? `${bold(found)}: ${only.project.name}.` : `${bold(found)}, newest first.`,
+        total === 1 ? leadsLine(entries) : startLine(entries),
+        ndaLine(ndaNames(entries), "use {its} client-safe summary outside the team"),
+      ]);
     }
-    case "zero":
-      return `${outcome.asksYesNo ? "No. " : ""}Nothing on record matches ${askedPhrase(outcome.criteria)}, and nothing comes close.`;
+    case "partly": {
+      const { entries } = outcome;
+      return lines([
+        bold(`We've built ${entries.length} ${criteriaPhrase(outcome.met, entries.length)}, but none of the records mention ${quoted(outcome.missing)}.`),
+        leadsLine(entries),
+        ndaLine(ndaNames(entries), "use {its} client-safe summary outside the team"),
+      ]);
+    }
+    case "no": {
+      const { entry, covers, missing } = outcome.closest;
+      const lead = entry.lead && !entry.leadLeft ? `${bold("Who to ask.")} ${entry.lead} led ${entry.project.name}'s design.` : null;
+      return lines([
+        bold(`Nothing we've built matches ${askedPhrase(outcome.criteria)}.`),
+        `The closest is ${bold(entry.project.name)}${sharedOf(covers)}, but ${shortOf(missing)}.`,
+        lead,
+      ]);
+    }
+    case "zero": {
+      const outOfScope = outcome.criteria.every((criterion) => criterion.kind === "word");
+      return lines([
+        `${bold(`Nothing we've built matches ${askedPhrase(outcome.criteria)}`)}, and nothing comes close.`,
+        outOfScope
+          ? "I only know reloadux's past projects: what we built, for whom, who worked on them and where the files are."
+          : "Try a broader question; there are a few below.",
+      ]);
+    }
     case "near_name":
-      return `Nothing on record is called “${outcome.typed}”. Did you mean ${outcome.name}?`;
+      return `${bold(`I don't have a project called “${outcome.typed}”.`)} Did you mean ${bold(outcome.name)}?`;
     case "unclear":
-      return "I couldn't tell what to look for. Try an industry, a kind of product, a person or a project name.";
+      return `${bold("I couldn't tell what to look for.")} Ask about an industry, a kind of product, a person or a project name, or try one of the questions below.`;
   }
 }
 

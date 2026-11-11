@@ -59,7 +59,7 @@ describe("screens as an answer, on the seeded screens", () => {
 
   it("says so plainly when no screen matches, and offers the projects instead", async () => {
     const { blocks, text } = await ask("Show me checkout screens from healthcare apps");
-    expect(text).toMatch(/^No checkout screens from healthcare projects on record yet\./);
+    expect(text).toMatch(/^\*\*No checkout screens from healthcare projects yet\.\*\*/);
     expect(block(blocks, "follow_ups").questions[0]).toBe("Have we built any healthcare checkout projects?");
   });
 

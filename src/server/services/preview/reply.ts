@@ -1,4 +1,5 @@
 import "server-only";
+import { listPhrase } from "@/lib/list-phrase";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
 import type { AnswerBlock } from "@/schemas/answer-blocks";
 import type { AnswerCriterion, AnswerRecord, AnswerVerdict, AskHistoryTurn } from "@/schemas/answer";
@@ -131,7 +132,7 @@ export function choicesReply(entries: readonly LibraryEntry[], section: Section)
         options: entries.slice(0, 6).map(({ project }) => ({ label: project.name, question: sectionQuestion(section, project.name) })),
       },
     ],
-    text: "Which project do you mean? Pick one below, or type its name.",
+    text: "**Which project do you mean?** Pick one below, or type its name.",
   };
 }
 
@@ -155,8 +156,6 @@ function seeAllHref(criteria: readonly Criterion[]): string | null {
   return Object.keys(filters).length > 0 ? projectSearchHref(filters as ProjectFilters) : null;
 }
 
-const why = (item: Scored) => item.met.map((criterion) => criterion.label).join(" · ") || "Matches the question";
-
 /** A card's line for a full match: what the project is, since the tags it matched are on the card already. */
 const what = (item: Scored) => clip(item.entry.project.summary, 160);
 
@@ -175,7 +174,6 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
   }
 
   const { full, partial, closest } = evaluate(library, criteria);
-  const ndaNames = (items: Scored[]) => items.filter((item) => item.entry.project.nda).map((item) => item.entry.project.name);
   const cardsOf = (items: Scored[], label: (item: Scored) => string) =>
     items.slice(0, CARD_LIMIT).map((item) => ({ slug: item.entry.project.slug, why: label(item) }));
 
@@ -194,7 +192,7 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
         },
         { kind: "follow_ups", questions: listFollowUps(full.map((item) => item.entry.project.name)) },
       ],
-      text: searchText({ kind: intent.asksList ? "list" : "yes", total: full.length, criteria, ndaNames: ndaNames(full) }),
+      text: searchText({ kind: intent.asksList ? "list" : "yes", criteria, entries: full.map((item) => item.entry) }),
     };
   }
 
@@ -205,12 +203,12 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
       ...empty,
       verdict: "partly",
       criteria: [...met.map((c) => ({ label: c.label, met: true })), ...missing.map((c) => ({ label: c.label, met: false }))],
-      cards: cardsOf(partial, (item) => `${why(item)} · no mention of ${item.missed.map((c) => c.label).join(", ")}`),
+      cards: cardsOf(partial, (item) => `${clip(item.entry.project.summary, 120)} Nothing in it mentions ${listPhrase(item.missed.map((c) => `“${c.label}”`))}.`),
       blocks: [
         { kind: "project_list", slugs: partial.slice(0, CARD_LIMIT).map((item) => item.entry.project.slug), total: partial.length },
         { kind: "follow_ups", questions: closestFollowUps(partial[0]?.entry.project.name, met) },
       ],
-      text: searchText({ kind: "partly", total: partial.length, met, missing, ndaNames: ndaNames(partial) }),
+      text: searchText({ kind: "partly", met, missing, entries: partial.map((item) => item.entry) }),
     };
   }
 
@@ -233,7 +231,7 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
         scope,
         { kind: "follow_ups", questions: closestFollowUps(project.name, broader) },
       ],
-      text: searchText({ kind: "no", criteria, closest: { name: project.name, covers: closest.met, missing: closest.missed } }),
+      text: searchText({ kind: "no", criteria, closest: { entry: closest.entry, covers: closest.met, missing: closest.missed } }),
     };
   }
 
@@ -253,6 +251,6 @@ export function searchReply(route: Extract<Route, { kind: "search" }>, library: 
     ...empty,
     verdict: intent.asksYesNo ? "no" : null,
     blocks: [scope, { kind: "follow_ups", questions: starterFollowUps(topIndustries(library, catalog)) }],
-    text: searchText({ kind: "zero", criteria, asksYesNo: intent.asksYesNo }),
+    text: searchText({ kind: "zero", criteria }),
   };
 }

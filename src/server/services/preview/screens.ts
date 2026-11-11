@@ -91,7 +91,7 @@ export function screensReply(
         { kind: "search_scope", terms: terms.slice(0, 8), checked: library.length },
         ...(projectsQuestion ? [{ kind: "follow_ups" as const, questions: [projectsQuestion, "Show me onboarding screens"] }] : []),
       ],
-      text: `No ${screensPhrase(criteria, 2)} on record yet. The projects may match without screens uploaded.`,
+      text: `**No ${screensPhrase(criteria, 2)} yet.** The projects may match even though no screens are uploaded.`,
     };
   }
 
@@ -100,8 +100,10 @@ export function screensReply(
   // Every project with a matching screen, including those past the grid, so the count and the names agree.
   const projects = [...new Map(matches.map((screen) => [screen.project.slug, screen.project])).values()];
   const underNda = projects.filter((project) => nda.has(project.slug)).map((project) => project.name);
-  const ndaNote =
-    underNda.length > 0 ? ` ${listPhrase(underNda)} ${underNda.length === 1 ? "is" : "are"} under NDA, so keep those screens inside the team.` : "";
+  const one = underNda.length === 1;
+  const ndaNote = underNda.length > 0 ? `**Worth knowing.** ${listPhrase(underNda)} ${one ? "is" : "are"} under NDA, so keep ${one ? "its" : "their"} screens inside the team.` : null;
+  const names = listPhrase(projects.map((project) => project.name));
+  const phrase = screensPhrase(criteria, matches.length);
 
   return {
     verdict: null,
@@ -124,6 +126,9 @@ export function screensReply(
       },
       { kind: "follow_ups", questions: listFollowUps(projects.map((project) => project.name)) },
     ],
-    text: `${matches.length} ${screensPhrase(criteria, matches.length)}: ${listPhrase(projects.map((project) => project.name))}.${ndaNote}`,
+    // "…screens from education projects: Fluentry and Admitly", but "…onboarding screens, from Fluentry and Admitly".
+    text: [`**${matches.length} ${phrase}**${phrase.includes(" from ") ? ":" : ", from"} ${names}.`, ndaNote, "Click any screen to see it full size."]
+      .filter(Boolean)
+      .join("\n\n"),
   };
 }

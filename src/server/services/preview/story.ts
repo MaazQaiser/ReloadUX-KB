@@ -45,10 +45,11 @@ export function whoToAsk(brief: ProjectBrief): string | null {
   return null;
 }
 
-function worthKnowing(brief: ProjectBrief, ndaLine: string): string | null {
+/** NDA, and on answers about the work, a record that stops at its summary. */
+function worthKnowing(brief: ProjectBrief, ndaLine: string, { aboutWork = true } = {}): string | null {
   const notes = [
     brief.nda ? ndaLine : null,
-    hasStory(brief) ? null : `The record stops at a summary so far: no story or results${teamSize(brief) === 0 ? ", and no team" : ""} yet.`,
+    aboutWork && !hasStory(brief) ? `The record stops at a summary so far: no story or results${teamSize(brief) === 0 ? ", and no team" : ""} yet.` : null,
   ].filter(Boolean);
   return notes.length > 0 ? `${bold("Worth knowing.")} ${notes.join(" ")}` : null;
 }
@@ -90,7 +91,7 @@ const designersWith = (brief: ProjectBrief) => {
 
 function teamText(brief: ProjectBrief): string {
   const size = teamSize(brief);
-  if (size === 0) return sections([`${bold(`No one is recorded on ${brief.name}'s team yet.`)}`, worthKnowing(brief, ndaDetails(brief))]);
+  if (size === 0) return sections([`${bold(`No one is recorded on ${brief.name}'s team yet.`)}`, worthKnowing(brief, ndaDetails(brief), { aboutWork: false })]);
   const lead = brief.lead_designer;
   const roles = ROLE_TOPICS.flatMap(([heading, topic]) => {
     const names = brief.team.find((member) => member.role === heading)?.people ?? [];
@@ -104,7 +105,7 @@ function teamText(brief: ProjectBrief): string {
   return sections([
     `${bold(`${people(size)} worked on ${brief.name}`)}, ${whenPhrase(brief)}.`,
     rows.length > 0 && `${bold("Who to ask")}\n${bullets(rows.slice(0, 4))}`,
-    worthKnowing(brief, ndaDetails(brief)),
+    worthKnowing(brief, ndaDetails(brief), { aboutWork: false }),
   ]);
 }
 
@@ -161,7 +162,9 @@ function clientSafeText(brief: ProjectBrief): string {
       "Read it once before it goes into a proposal.",
     ]);
   }
-  const owner = brief.account_manager && !isFormer(brief.account_manager) ? `${brief.account_manager}, who manages the account, can add one.` : whoToAsk(brief);
+  const manager = brief.account_manager && !isFormer(brief.account_manager) ? brief.account_manager : null;
+  const lead = brief.lead_designer && !isFormer(brief.lead_designer) ? brief.lead_designer : null;
+  const owner = manager ? `${manager} manages the account and can add one.` : lead ? `${lead} led the design and can add one.` : null;
   return sections([`${bold(`${brief.name} has no client-safe summary yet`)}, so there's nothing safe to share outside the team.`, labelled("Who to ask.", owner)]);
 }
 

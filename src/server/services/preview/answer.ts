@@ -49,12 +49,16 @@ function peopleIds(project: Project): string[] {
 /** Every visible project with the names of everyone on it. Hundreds of rows at most, so one read is fine. */
 async function loadLibrary(): Promise<LibraryEntry[]> {
   const projects = await listAllVisibleProjects();
-  const names = new Map((await findPeopleByIds([...new Set(projects.flatMap(peopleIds))])).map((person) => [person.id, person.name]));
-  return projects.map((project) => ({
-    project,
-    people: [...new Set(peopleIds(project).flatMap((id) => names.get(id) ?? []))],
-    lead: names.get(project.lead_designer),
-  }));
+  const people = new Map((await findPeopleByIds([...new Set(projects.flatMap(peopleIds))])).map((person) => [person.id, person]));
+  return projects.map((project) => {
+    const lead = people.get(project.lead_designer);
+    return {
+      project,
+      people: [...new Set(peopleIds(project).flatMap((id) => people.get(id)?.name ?? []))],
+      lead: lead?.name,
+      ...(lead && !lead.active && { leadLeft: true }),
+    };
+  });
 }
 
 /** Cards keep the reply's order; a failed cover lookup costs the thumbnails, never the answer. */
