@@ -18,8 +18,14 @@ export const CHIP_SELECTED = "bg-muted text-foreground";
 export const SUGGESTION =
   "rounded-sm text-left text-[15px] text-foreground/70 underline decoration-border underline-offset-4 transition-colors duration-300 outline-none hover:text-foreground hover:decoration-foreground/40 focus-visible:ring-4 focus-visible:ring-ring/15";
 
-/** Small uppercase label over a block (Pulse eyebrow), in ink/60. */
+/** Small uppercase label for chat chrome (Pulse eyebrow), in ink/60. */
 export const EYEBROW = "text-[11px] font-medium tracking-[0.08em] text-foreground/60 uppercase";
+
+/** The record's violet small caps, for anything that shows a project's record (the project page's eyebrow). */
+export const RECORD_EYEBROW = "text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase";
+
+/** The record's callout: a 3px violet edge on the callout fill (the project page's completeness and client-safe boxes). */
+export const RECORD_CALLOUT = "border-l-[3px] border-(--pulse-border-accent) bg-pulse-fill";
 
 /**
  * What the guided tour is about to press: an ink ring, so watchers see where the "click" lands.

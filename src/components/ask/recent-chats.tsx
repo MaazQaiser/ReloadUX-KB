@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetEyebrow, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { groupChats } from "@/lib/chat-groups";
 import { RecentChatRow, type RowMode } from "./recent-chat-row";
+import { RECORD_EYEBROW } from "./pulse-classes";
 import { ThinkingDots } from "./thinking-dots";
 
 export type RecentChatsLoad =
@@ -150,7 +151,7 @@ export function RecentChatsBody({ load, currentChatId, modes, onMode, onOpen, on
           {groupChats(load.chats, new Date(load.now)).map((group) => (
             <section key={group.label} aria-label={group.label} className="flex flex-col gap-3">
               {/* The project page's small caps, over ruled rows like its Team list. */}
-              <h3 className="text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase">{group.label}</h3>
+              <h3 className={RECORD_EYEBROW}>{group.label}</h3>
               <ul className="border-t border-pulse-rule">
                 {group.chats.map((chat) => (
                   <RecentChatRow

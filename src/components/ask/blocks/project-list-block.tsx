@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { AnswerProject } from "@/schemas/answer";
 import { AnswerProjectCard } from "../answer-project-card";
-import { EYEBROW } from "../pulse-classes";
+import { RECORD_EYEBROW } from "../pulse-classes";
 
 /**
  * The answer's project cards, two to a row (one on phones). A heading marks
@@ -25,7 +25,7 @@ export function ProjectCards({
   if (projects.length === 0) return null;
   return (
     <div className="flex flex-col gap-3">
-      {heading && <h3 className={EYEBROW}>{heading}</h3>}
+      {heading && <h3 className={RECORD_EYEBROW}>{heading}</h3>}
       <ul className="grid gap-4 sm:grid-cols-2" aria-label={heading ?? "Matching projects"}>
         {projects.map((project) => (
           <li key={project.slug}>

@@ -4,6 +4,7 @@ import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { TagBadges } from "@/components/tag-badges";
 import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
+import { RECORD_EYEBROW } from "./pulse-classes";
 
 // Built-in labels are enough here; a value added in Settings falls back to a readable key.
 const BUILT_IN = builtInCatalog();
@@ -38,7 +39,7 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
       )}
       <div className="flex flex-1 flex-col gap-3 p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase">{meta}</p>
+          <p className={RECORD_EYEBROW}>{meta}</p>
           {project.nda && (
             <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-foreground/70 uppercase">
               NDA

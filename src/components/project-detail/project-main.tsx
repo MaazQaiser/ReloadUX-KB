@@ -81,10 +81,11 @@ export function ProjectMain({ project, gallery, catalog }: { project: Project; g
           <div className="flex flex-col gap-8">
             {project.metrics.length > 0 && (
               // Pulse's stat row: serif numerals between rules, the first in violet. The 1px gap over
-              // a rule-coloured background draws the dividers, so they never double up when rows wrap.
-              <ul className="grid grid-cols-2 gap-px border-y border-pulse-rule bg-pulse-rule sm:auto-cols-fr sm:grid-flow-col sm:grid-cols-none">
+              // a rule-coloured background draws the dividers; cells grow to fill each row, so an odd
+              // count on a phone never leaves an empty grey cell.
+              <ul className="flex flex-wrap gap-px border-y border-pulse-rule bg-pulse-rule">
                 {project.metrics.map((metric, index) => (
-                  <li key={metric.label} className="bg-background px-3 pt-5 pb-4">
+                  <li key={metric.label} className="min-w-0 flex-1 basis-36 bg-background px-3 pt-5 pb-4">
                     <p
                       className={cn(
                         "font-heading text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums sm:text-[46px]",

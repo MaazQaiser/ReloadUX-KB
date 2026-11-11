@@ -2,21 +2,23 @@ import { Check, X } from "lucide-react";
 import Link from "next/link";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { listPhrase } from "@/lib/list-phrase";
+import { cn } from "@/lib/utils";
+import { RECORD_CALLOUT } from "../pulse-classes";
 
 /**
  * The honest parts of an answer: the nearest record on a No, what was
  * searched, and what a record doesn't hold (AI-native research rule 3).
  */
 
-/** Pulse's scope callout: what the closest match covers, and what it doesn't. */
+/** The record's callout (as on the project page): what the closest match covers, and what it doesn't. */
 export function ClosestMatchBlock({ block }: { block: BlockOf<"closest_match"> }) {
   return (
-    <section aria-label={`How ${block.name} compares`} className="flex flex-col gap-2 rounded-2xl bg-muted px-4 py-3 text-sm">
+    <section aria-label={`How ${block.name} compares`} className={cn(RECORD_CALLOUT, "flex flex-col gap-2 px-5 py-4 text-sm")}>
       {block.covers.length > 0 && (
         <p className="flex items-start gap-2">
           <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground/70" />
           <span>
-            <span className="text-foreground/60">Covers: </span>
+            <span className="text-pulse-tertiary">Covers: </span>
             {listPhrase(block.covers)}
           </span>
         </p>
@@ -24,7 +26,7 @@ export function ClosestMatchBlock({ block }: { block: BlockOf<"closest_match"> }
       <p className="flex items-start gap-2">
         <X aria-hidden className="mt-0.5 size-4 shrink-0 text-foreground/70" />
         <span>
-          <span className="text-foreground/60">Doesn&apos;t cover: </span>
+          <span className="text-pulse-tertiary">Doesn&apos;t cover: </span>
           {listPhrase(block.missing)}
         </span>
       </p>
