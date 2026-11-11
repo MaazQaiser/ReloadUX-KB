@@ -7,6 +7,16 @@ const nextConfig: NextConfig = {
   // PGlite loads WASM and data files from its own package folder; bundling it would break those paths.
   serverExternalPackages: ["@electric-sql/pglite", "@electric-sql/pglite-pgvector"],
   partialPrefetching: true,
+  // Google sign-in opens a popup. This lets that popup call back into the page;
+  // otherwise Chrome reports that Cross-Origin-Opener-Policy would block window.closed.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [{ key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }],
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

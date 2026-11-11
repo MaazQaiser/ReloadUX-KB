@@ -44,7 +44,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       // ThemeScript adds `.dark` before React hydrates, so the class differs from the server's.
       suppressHydrationWarning
     >
-      <head>
+      <head
+        // Browser extensions (LocatorJS) stamp attributes onto <head> before hydration.
+        suppressHydrationWarning
+      >
         <ThemeScript />
       </head>
       <body className="flex min-h-full flex-col">{children}</body>
