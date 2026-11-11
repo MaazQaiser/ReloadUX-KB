@@ -93,11 +93,13 @@ describe("typingDelay", () => {
 
 describe("readTimeMs", () => {
   it("gives more time for more to read, up to 10 seconds", () => {
-    expect(readTimeMs({ blocks: [{ kind: "follow_ups", questions: ["Who worked on Admitly?"] }], projects: [] })).toBe(4_000);
+    expect(readTimeMs({ blocks: [{ kind: "follow_ups", questions: ["Who worked on Admitly?"] }], projects: [], text: "" })).toBe(4_000);
     const many = Array.from({ length: 9 }, () => ({ kind: "follow_ups" as const, questions: ["x"] }));
     const brief = { kind: "not_recorded" as const, slug: "admitly", name: "Admitly", fields: [], logged: false };
-    expect(readTimeMs({ blocks: [brief, brief], projects: [] })).toBe(6_000);
-    expect(readTimeMs({ blocks: [...many, ...Array.from({ length: 9 }, () => brief)], projects: [] })).toBe(10_000);
+    expect(readTimeMs({ blocks: [brief, brief], projects: [], text: "" })).toBe(6_000);
+    // A 20-word brief adds 1.2 s.
+    expect(readTimeMs({ blocks: [], projects: [], text: "word ".repeat(20) })).toBe(5_200);
+    expect(readTimeMs({ blocks: [...many, ...Array.from({ length: 9 }, () => brief)], projects: [], text: "" })).toBe(10_000);
   });
 });
 

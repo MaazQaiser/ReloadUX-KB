@@ -38,7 +38,7 @@ test.describe("ask", () => {
     await page.getByLabel("Ask about past projects").press("Enter");
 
     await expect(page.getByText("You asked:").locator("..")).toContainText("Who is our accountant?");
-    await expect(page.getByText(/Nothing on record matches/)).toBeVisible();
+    await expect(page.getByText(/Nothing we've built matches/)).toBeVisible();
     await expect(page.getByLabel("Ask about past projects")).toHaveValue("");
   });
 });

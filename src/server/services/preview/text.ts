@@ -81,7 +81,7 @@ function ndaLine(names: readonly string[], about: string): string | null {
 function startLine(entries: readonly LibraryEntry[]): string | null {
   const start = startWith(entries);
   if (!start) return null;
-  return `${bold("Where to start.")} ${bold(start.name)} has the fullest record: ${listPhrase(start.has)}.${start.lead ? ` ${start.lead} led the design.` : ""}`;
+  return `${bold("Where to start.")} ${start.name} has the fullest record: ${listPhrase(start.has)}.${start.lead ? ` ${start.lead} led the design.` : ""}`;
 }
 
 function leadsLine(entries: readonly LibraryEntry[]): string | null {

@@ -60,7 +60,7 @@ describe("searchText", () => {
       [
         "**3 education projects**, newest first.",
         "",
-        "**Where to start.** **Admitly** has the fullest record: the story, results in numbers and a client quote. Sara Malik led the design.",
+        "**Where to start.** Admitly has the fullest record: the story, results in numbers and a client quote. Sara Malik led the design.",
         "",
         "**Worth knowing.** Fluentry is under NDA, so use its client-safe summary outside the team.",
       ].join("\n"),

@@ -56,6 +56,7 @@ export const RECOVER_MS = 2_500;
 const READ_BASE_MS = 4_000;
 const READ_PER_BLOCK_MS = 1_000;
 const READ_PER_CARD_MS = 500;
+const READ_PER_WORD_MS = 60;
 const READ_MAX_MS = 10_000;
 
 const HOLD_RANK: Record<TourHold["reason"], number> = { panel: 1, hidden: 1, paused: 2, takeover: 2, stopped: 3, blocked: 3 };
@@ -138,11 +139,12 @@ export function typingDelay(text: string, index: number): number {
   return 35 + jitter;
 }
 
-/** How long an answer stays up before the next question: longer for more to read, never more than 10 s. */
-export function readTimeMs(turn: Pick<Turn, "blocks" | "projects">): number {
+/** How long an answer stays up before the next question: longer for more to read (the brief, blocks, cards), never more than 10 s. */
+export function readTimeMs(turn: Pick<Turn, "blocks" | "projects" | "text">): number {
   const blocks = turn.blocks.filter((block) => block.kind !== "follow_ups" && block.kind !== "choices").length;
   const cards = Math.min(turn.projects.length, 4);
-  return Math.min(READ_MAX_MS, READ_BASE_MS + blocks * READ_PER_BLOCK_MS + cards * READ_PER_CARD_MS);
+  const words = turn.text.split(/\s+/).filter(Boolean).length;
+  return Math.min(READ_MAX_MS, READ_BASE_MS + blocks * READ_PER_BLOCK_MS + cards * READ_PER_CARD_MS + words * READ_PER_WORD_MS);
 }
 
 /** The bar's line while the tour waits, in plain words. The rate-limit countdown is added by the bar. */

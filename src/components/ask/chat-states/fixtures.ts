@@ -79,13 +79,19 @@ export function chatStateGroups(now: number): StateGroup[] {
         {
           id: "yes",
           title: "Yes, with every match",
-          note: "Done line, verdict, NDA note in the first sentence, cards, See all in Projects, follow-ups.",
+          note: "Done line, verdict, the brief (what was found, where to start, NDA), cards, See all in Projects, follow-ups.",
           turn: done("yes", education, now, {
             verdict: "yes",
             projects: [PROJECTS.shiftready, PROJECTS.fluentry, PROJECTS.admitly, PROJECTS.learnloop],
             records: [PROJECTS.shiftready, PROJECTS.fluentry, PROJECTS.admitly, PROJECTS.learnloop].map(({ slug, name }) => ({ slug, name })),
             blocks: [EDUCATION_LIST, followUps("Tell me everything about Shiftready", "Who worked on Shiftready?")],
-            text: "Yes. 4 education projects on record. Fluentry is under NDA, so use the client-safe summary outside the team.",
+            text: [
+              "**4 education projects**, newest first.",
+              "",
+              "**Where to start.** Shiftready has the fullest record: the story, results in numbers, a client quote and screens. Omar Siddiqui led the design.",
+              "",
+              "**Worth knowing.** Fluentry is under NDA, so use its client-safe summary outside the team.",
+            ].join("\n"),
           }),
         },
         {
@@ -98,10 +104,14 @@ export function chatStateGroups(now: number): StateGroup[] {
               { label: "education", met: true },
               { label: "kids", met: false },
             ],
-            projects: [{ ...PROJECTS.admitly, why: "education · no mention of kids" }, { ...PROJECTS.learnloop, why: "education · no mention of kids" }],
+            projects: [PROJECTS.admitly, PROJECTS.learnloop].map((project) => ({ ...project, why: `${project.why} Nothing in it mentions “kids”.` })),
             records: [PROJECTS.admitly, PROJECTS.learnloop].map(({ slug, name }) => ({ slug, name })),
             blocks: [{ kind: "project_list", slugs: ["admitly", "learnloop"], total: 2 }, followUps("Have we built any education projects?")],
-            text: "Partly. 2 education projects on record, but none mention “kids”.",
+            text: [
+              "**We've built 2 education projects, but none of the records mention “kids”.**",
+              "",
+              "**Who to ask.** The lead designers: Sara Malik (Admitly) and Ayesha Noor (Learnloop).",
+            ].join("\n"),
           }),
         },
         {
@@ -118,7 +128,13 @@ export function chatStateGroups(now: number): StateGroup[] {
               { kind: "search_scope", terms: ["VR", "game"], checked: 11 },
               followUps("Tell me everything about Questline", "Have we built any gaming projects?"),
             ],
-            text: "No. Nothing on record matches “VR game”. The closest is Questline: it covers game, not VR.",
+            text: [
+              "**Nothing we've built matches “VR game”.**",
+              "",
+              "The closest is **Questline**, which mentions “game”, but nothing in its record mentions “VR”.",
+              "",
+              "**Who to ask.** Hamza Tariq led Questline's design.",
+            ].join("\n"),
           }),
         },
         {
@@ -130,7 +146,11 @@ export function chatStateGroups(now: number): StateGroup[] {
               { kind: "search_scope", terms: ["office", "wifi", "password"], checked: 11 },
               followUps("Have we built any education projects?", "Have we built any healthcare projects?"),
             ],
-            text: "Nothing on record matches “office wifi password”, and nothing comes close.",
+            text: [
+              "**Nothing we've built matches “office wifi password”**, and nothing comes close.",
+              "",
+              "I only know reloadux's past projects: what we built, for whom, who worked on them and where the files are.",
+            ].join("\n"),
           }),
         },
       ],
@@ -147,7 +167,19 @@ export function chatStateGroups(now: number): StateGroup[] {
           turn: done("brief", "Tell me everything about Admitly", now, {
             records: [{ slug: "admitly", name: "Admitly" }],
             blocks: [ADMITLY_BRIEF, ...ADMITLY_DETAIL, followUps("Share the links for Admitly", "Have we built other education projects?")],
-            text: "Admitly is an education project for Northgate University (fictional), delivered in 2025.",
+            text: [
+              "**Admitly**: an education web app and dashboard for Northgate University (fictional), delivered in June 2025 after 24 weeks.",
+              "",
+              "**At a glance**",
+              "• For an international applicant and an admissions officer",
+              "• 9 people, from research to front-end code",
+              "• 4 flows and 3 screens on file",
+              "• Results: 62% fewer status emails and 2 more",
+              "",
+              "**Who to ask.** Sara Malik led the design, with Hamza Tariq.",
+              "",
+              "Everything on record is below: the screens, the scope, the work, the team and the files.",
+            ].join("\n"),
           }),
         },
         {
@@ -157,7 +189,11 @@ export function chatStateGroups(now: number): StateGroup[] {
           turn: done("client-safe", "Give me client-safe text for Fluentry", now, {
             records: [{ slug: "fluentry", name: "Fluentry" }],
             blocks: [FLUENTRY_CLIENT_SAFE],
-            text: "Client-safe text for Fluentry. It leaves out the client and anything under NDA.",
+            text: [
+              "**Fluentry, ready to share.** The summary below leaves out the client's name and anything under NDA.",
+              "",
+              "Read it once before it goes into a proposal.",
+            ].join("\n"),
           }),
         },
         {
@@ -172,7 +208,13 @@ export function chatStateGroups(now: number): StateGroup[] {
               { slug: "calmly-care", name: "Calmly Care" },
             ],
             blocks: [ONBOARDING_SCREENS, followUps("Tell me everything about Ledgerly", "Who worked on Ledgerly?")],
-            text: "4 onboarding screens: Ledgerly, Admitly, Fluentry and Calmly Care. Fluentry and Calmly Care are under NDA, so keep those screens inside the team.",
+            text: [
+              "**4 onboarding screens**, from Ledgerly, Admitly, Fluentry and Calmly Care.",
+              "",
+              "**Worth knowing.** Fluentry and Calmly Care are under NDA, so keep their screens inside the team.",
+              "",
+              "Click any screen to see it full size.",
+            ].join("\n"),
           }),
         },
         {
@@ -187,7 +229,7 @@ export function chatStateGroups(now: number): StateGroup[] {
                 options: ["Shiftready", "Fluentry", "Admitly"].map((name) => ({ label: name, question: `Tell me everything about ${name}` })),
               },
             ],
-            text: "Which project do you mean? Pick one below, or type its name.",
+            text: "**Which project do you mean?** Pick one below, or type its name.",
           }),
         },
       ],
