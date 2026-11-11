@@ -42,7 +42,7 @@ export function LinksBlock({ block }: { block: BlockOf<"links"> }) {
       <div className="flex flex-col gap-3">
         {block.groups.map(({ group, links }) => (
           <div key={group} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-4">
-            <p className="w-24 shrink-0 pt-1.5 text-sm text-foreground/60">{group}</p>
+            <p className="w-24 shrink-0 pt-1.5 text-sm text-foreground/70">{group}</p>
             <ul className="flex flex-wrap gap-2" aria-label={`${group} links`}>
               {links.map((link) => (
                 <LinkPill key={link.url} link={link} group={group} />

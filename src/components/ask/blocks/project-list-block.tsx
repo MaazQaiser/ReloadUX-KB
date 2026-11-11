@@ -34,7 +34,7 @@ export function ProjectCards({
         ))}
       </ul>
       {total !== undefined && total > projects.length && (
-        <p className="text-sm text-foreground/60">
+        <p className="text-sm text-foreground/70">
           Showing {projects.length} of {total}.
         </p>
       )}

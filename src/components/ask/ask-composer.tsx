@@ -195,8 +195,9 @@ export function AskComposer({
               placeholder={placeholder({ busy, offline, expanded, listening })}
               aria-describedby={hintId}
               className={cn(
-                "resize-none rounded-none border-0 bg-transparent shadow-none [grid-area:1/1] hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent md:text-[15px]",
-                expanded ? FIELD_OPEN : "max-h-10 min-h-10 px-3 py-2.5 text-[15px]",
+                "resize-none rounded-none border-0 bg-transparent shadow-none [grid-area:1/1] hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent md:text-base",
+                // 16px, the chat's body size, which also keeps iOS Safari from zooming into the box.
+                expanded ? FIELD_OPEN : "max-h-10 min-h-10 px-3 py-2 text-base",
                 listening && "text-transparent caret-transparent",
               )}
               rows={1}
@@ -234,7 +235,7 @@ export function AskComposer({
 }
 
 // The open question's type and padding, shared with the dictated words drawn over it so they line up exactly.
-const FIELD_OPEN = "max-h-48 min-h-12 px-2 py-1 text-[15px]";
+const FIELD_OPEN = "max-h-48 min-h-12 px-2 py-1 text-base";
 
 // Pulse's round ink send: grows a little on hover and presses in, instead of the usual lift.
 const SEND_BUTTON = "shadow-none hover:translate-y-0 hover:scale-105 hover:shadow-pulse-soft active:scale-90";

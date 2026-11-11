@@ -69,7 +69,7 @@ export function TourFinish({ script, canReviewStates, onAskOwn, onReplay, onShow
           Watch again
         </Button>
         {canReviewStates && (
-          <Link href="/settings/chat-states" className={`${SUGGESTION} text-sm`}>
+          <Link href="/settings/chat-states" className={SUGGESTION}>
             See every state
           </Link>
         )}

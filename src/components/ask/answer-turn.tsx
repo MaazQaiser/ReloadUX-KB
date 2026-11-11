@@ -39,21 +39,23 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
   const looseCards = !turn.blocks.some((block) => block.kind === "project_list");
 
   return (
-    // Pulse: a question sits 12px above its answer; pairs are 32px apart (set on the list).
+    // A question sits 16px above its answer; pairs are 32px apart (set on the list).
     // The scroll margin clears the sticky header: two rows on phones, one from sm up.
     // Focusable (not tabbable), so jumping here from the conversation outline moves focus to this exchange.
-    <li id={turnElementId(turn.key)} tabIndex={-1} className="flex scroll-mt-36 flex-col gap-3 outline-none sm:scroll-mt-24">
+    <li id={turnElementId(turn.key)} tabIndex={-1} className="flex scroll-mt-36 flex-col gap-4 outline-none sm:scroll-mt-24">
       {/* The user's turn: a solid ink bubble whose sharp top-right corner is the speech tail. */}
       <p
-        className={`max-w-[45rem] self-end rounded-2xl rounded-tr-md bg-primary px-5 py-3 text-base leading-relaxed whitespace-pre-line text-primary-foreground ${ENTER}`}
+        className={`max-w-[min(45rem,85%)] self-end rounded-2xl rounded-tr-md bg-primary px-5 py-3 text-base leading-relaxed whitespace-pre-line text-primary-foreground ${ENTER}`}
       >
         <span className="sr-only">You asked: </span>
         {turn.question}
       </p>
 
+      {/* On phones the avatar column drops away, so the answer gets the full width, as native chat apps do. */}
       <section aria-label="Answer" className={`flex min-w-0 items-start gap-3 ${ENTER}`}>
-        <UxAvatar />
-        <div className="flex min-w-0 flex-1 flex-col gap-5 pt-1">
+        <UxAvatar className="hidden sm:block" />
+        {/* The answer's parts (status, verdict and text, blocks, what to do next) sit 24px apart. */}
+        <div className="flex min-w-0 flex-1 flex-col gap-6 sm:pt-1">
           {waiting && <TurnStatus status={turn.status} steps={turn.steps} startedAt={turn.startedAt} fixedWaitMs={fixedWaitMs} />}
           {turn.state === "done" && <DoneLine text={doneLine(turn)} />}
 
@@ -78,7 +80,7 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
                   {turn.records.map((record, index) => (
                     <span key={record.slug}>
                       {index > 0 && ", "}
-                      <button type="button" aria-haspopup="dialog" onClick={() => onOpenProject(record.slug)} className={`${SUGGESTION} text-sm`}>
+                      <button type="button" aria-haspopup="dialog" onClick={() => onOpenProject(record.slug)} className={SUGGESTION}>
                         {record.name}
                       </button>
                     </span>

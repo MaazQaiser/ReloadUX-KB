@@ -103,7 +103,7 @@ export function ConversationOutline({ turns }: { turns: readonly OutlineTurn[] }
                     Question {index + 1} of {count}
                   </p>
                   <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-foreground">{entry.question}</p>
-                  <p className="mt-1 truncate text-[13px] text-foreground/60">{entry.summary}</p>
+                  <p className="mt-1 truncate text-xs text-foreground/70">{entry.summary}</p>
                 </div>
               )}
             </li>

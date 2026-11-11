@@ -16,6 +16,7 @@ import { RecentChatsBody } from "../recent-chats";
 import { chatStateGroups } from "./fixtures";
 import { recentChatsExamples } from "./recent-fixtures";
 import { tourExamples } from "./tour-fixtures";
+import { TypeScale } from "./type-scale";
 
 // The waiting and countdown examples depend on the clock, so they render in the browser only;
 // the server sends a placeholder and the two never disagree.
@@ -77,12 +78,14 @@ export function ChatStatesGallery() {
     <ImageViewerProvider onOpenProject={setOpenProject}>
       <div className="flex flex-col gap-14">
         <nav aria-label="States on this page" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          {[{ id: "welcome", title: "Welcome" }, ...groups, { id: "composer", title: "Composer" }, { id: "recent", title: "Recent chats" }, { id: "tour", title: "Guided tour" }].map((group) => (
+          {[{ id: "type", title: "Type scale" }, { id: "welcome", title: "Welcome" }, ...groups, { id: "composer", title: "Composer" }, { id: "recent", title: "Recent chats" }, { id: "tour", title: "Guided tour" }].map((group) => (
             <a key={group.id} href={`#${group.id}`} className="text-foreground/70 underline decoration-border underline-offset-4 hover:text-foreground">
               {group.title}
             </a>
           ))}
         </nav>
+
+        <TypeScale />
 
         <section id="welcome" aria-labelledby="welcome-title" className="flex scroll-mt-24 flex-col gap-6">
           <h2 id="welcome-title" className={EYEBROW}>

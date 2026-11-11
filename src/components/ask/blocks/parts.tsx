@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { RECORD_EYEBROW } from "../pulse-classes";
+import { RECORD_EYEBROW, TYPE } from "../pulse-classes";
 
 /**
  * Shared pieces of the answer blocks. A block shows part of a project's
@@ -34,10 +34,10 @@ export function ChipList({ values, label }: { values: readonly string[]; label?:
 /** Label-and-value rows, ruled like the project page's, for facts and people. */
 export function Rows({ rows }: { rows: readonly { label: string; value: ReactNode }[] }) {
   return (
-    <dl className="flex flex-col divide-y divide-pulse-rule border-y border-pulse-rule text-[13px] leading-[1.5]">
+    <dl className={cn(TYPE.small, "flex flex-col divide-y divide-pulse-rule border-y border-pulse-rule")}>
       {rows.map((row) => (
-        <div key={row.label} className="grid grid-cols-[minmax(7.5rem,10rem)_1fr] gap-4 py-3">
-          <dt className="text-pulse-tertiary">{row.label}</dt>
+        <div key={row.label} className="grid grid-cols-[minmax(7rem,9rem)_1fr] gap-4 py-2.5">
+          <dt className="text-foreground/70">{row.label}</dt>
           <dd className="min-w-0 break-words">{row.value}</dd>
         </div>
       ))}
@@ -50,8 +50,8 @@ export function StoryText({ label, text }: { label: string; text: string | null 
   if (!text) return null;
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-[13px] text-pulse-tertiary">{label}</p>
-      <p className="text-[15px] leading-relaxed">{text}</p>
+      <p className={cn(TYPE.small, "font-medium text-foreground/70")}>{label}</p>
+      <p className={cn(TYPE.body, "text-foreground/90")}>{text}</p>
     </div>
   );
 }

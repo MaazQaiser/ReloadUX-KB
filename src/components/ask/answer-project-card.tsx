@@ -4,7 +4,8 @@ import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { TagBadges } from "@/components/tag-badges";
 import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
-import { RECORD_EYEBROW } from "./pulse-classes";
+import { cn } from "@/lib/utils";
+import { NDA_PILL, RECORD_EYEBROW, TYPE } from "./pulse-classes";
 
 // Built-in labels are enough here; a value added in Settings falls back to a readable key.
 const BUILT_IN = builtInCatalog();
@@ -37,17 +38,13 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
           </span>
         </ViewImageButton>
       )}
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
           <p className={RECORD_EYEBROW}>{meta}</p>
-          {project.nda && (
-            <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-foreground/70 uppercase">
-              NDA
-            </span>
-          )}
+          {project.nda && <span className={NDA_PILL}>NDA</span>}
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="font-heading text-xl leading-[1.15] font-bold tracking-[-0.02em] break-words">
+          <h3 className={cn(TYPE.subtitle, "break-words")}>
             {/* The stretched button makes the whole card open the panel with one tab stop. */}
             <button
               type="button"
@@ -59,12 +56,12 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
               <span className="sr-only">: show project details</span>
             </button>
           </h3>
-          {project.client_name && <p className="text-sm text-pulse-secondary">{project.client_name}</p>}
+          {project.client_name && <p className={cn(TYPE.small, "text-foreground/70")}>{project.client_name}</p>}
         </div>
-        <p className="text-sm leading-relaxed text-foreground/70">{project.why}</p>
+        <p className={cn(TYPE.small, "text-foreground/90")}>{project.why}</p>
         <TagBadges list={BUILT_IN.product_types} values={project.product_types} variant="outline" />
         {project.lead_designer && (
-          <p className="text-[13px] text-pulse-tertiary">
+          <p className={cn(TYPE.caption, "text-foreground/70")}>
             Lead <span className="text-foreground">{project.lead_designer}</span>
           </p>
         )}
