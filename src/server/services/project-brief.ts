@@ -1,5 +1,5 @@
 import "server-only";
-import { COMPLETENESS_FIELD_LABELS } from "@/lib/completeness";
+import { COMPLETENESS_FIELD_LABELS, type Completeness } from "@/lib/completeness";
 import { PROJECT_STATUS } from "@/lib/constants";
 import { formatYear } from "@/lib/format";
 import { tagLabel, type CatalogList } from "@/lib/tag-catalog";
@@ -66,6 +66,8 @@ export interface ProjectBrief {
   screens_total: number;
   /** Completeness fields the record doesn't have yet, as people read them ("case study"). */
   missing: string[];
+  /** The record's completeness score, for the same callout the project page shows. */
+  completeness: Completeness;
 }
 
 function personName(person: Person | null): string | undefined {
@@ -124,5 +126,6 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
       .map((visual) => ({ url: visual.url, caption: visual.caption, ...(visual.figma_link && { figma_link: visual.figma_link }) })),
     screens_total: gallery.length,
     missing: completeness.missing.map((field) => COMPLETENESS_FIELD_LABELS[field]),
+    completeness,
   };
 }

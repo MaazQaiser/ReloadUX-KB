@@ -55,6 +55,7 @@ const brief: ProjectBrief = {
   screens: [],
   screens_total: 0,
   missing: ["account manager", "visuals"],
+  completeness: { score: 90, filled: 24, total: 27, missing: [] },
 };
 
 describe("clip", () => {

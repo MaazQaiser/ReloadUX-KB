@@ -4,9 +4,8 @@ import { useState } from "react";
 import { History } from "lucide-react";
 import { listRecentChatsAction, type RecentChat } from "@/app/(app)/chat-actions";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetEyebrow, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { groupChats } from "@/lib/chat-groups";
-import { EYEBROW } from "./pulse-classes";
 import { RecentChatRow, type RowMode } from "./recent-chat-row";
 import { ThinkingDots } from "./thinking-dots";
 
@@ -68,10 +67,13 @@ export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: R
 
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
-      <Button type="button" variant="ghost" size="sm" onClick={() => changeOpen(true)} aria-haspopup="dialog">
-        <History aria-hidden />
-        Recent chats
-      </Button>
+      {/* The sheet's own trigger, so closing it hands focus back to this button. */}
+      <SheetTrigger asChild>
+        <Button type="button" variant="ghost" size="sm">
+          <History aria-hidden />
+          Recent chats
+        </Button>
+      </SheetTrigger>
       <SheetContent
         side="left"
         aria-describedby="recent-chats-description"
@@ -83,8 +85,9 @@ export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: R
         }}
       >
         <SheetHeader>
-          <SheetTitle className="text-2xl">Recent chats</SheetTitle>
-          <SheetDescription id="recent-chats-description">Your conversations, newest first. Only you can see them.</SheetDescription>
+          <SheetEyebrow>Your chats</SheetEyebrow>
+          <SheetTitle>Recent chats</SheetTitle>
+          <SheetDescription id="recent-chats-description">Newest first. Only you can see them.</SheetDescription>
         </SheetHeader>
         <RecentChatsBody
           load={load}
@@ -124,14 +127,15 @@ interface BodyProps {
 /** The list itself in each state: loading, couldn't load, empty, and the grouped chats. The chat states page draws it too. */
 export function RecentChatsBody({ load, currentChatId, modes, onMode, onOpen, onRenamed, onDeleted, onRetry, onOlder, autoFocus = true }: BodyProps) {
   return (
-    <div className="flex-1 overflow-y-auto px-3 py-4">
+    // The sheet's inset, so the list lines up with the header above it.
+    <div className="flex-1 overflow-y-auto px-6 py-6 sm:px-8 sm:py-8">
       {(load.state === "loading" || load.state === "idle") && (
-        <p className="flex items-center gap-2 px-3 text-sm text-foreground/70" role="status">
+        <p className="flex items-center gap-2 text-sm text-foreground/70" role="status">
           Loading your chats <ThinkingDots />
         </p>
       )}
       {load.state === "error" && (
-        <div role="alert" className="flex flex-col items-start gap-3 px-3">
+        <div role="alert" className="flex flex-col items-start gap-3">
           <p className="text-sm">{load.message}</p>
           <Button type="button" size="sm" onClick={onRetry}>
             Try again
@@ -139,14 +143,15 @@ export function RecentChatsBody({ load, currentChatId, modes, onMode, onOpen, on
         </div>
       )}
       {load.state === "ready" && load.chats.length === 0 && (
-        <p className="px-3 text-sm text-foreground/70">No saved chats yet. Your conversations will appear here.</p>
+        <p className="text-sm text-foreground/70">No saved chats yet. Your conversations will appear here.</p>
       )}
       {load.state === "ready" && load.chats.length > 0 && (
-        <nav aria-label="Saved chats" className="flex flex-col gap-5">
+        <nav aria-label="Saved chats" className="flex flex-col gap-8">
           {groupChats(load.chats, new Date(load.now)).map((group) => (
-            <section key={group.label} aria-label={group.label} className="flex flex-col gap-1">
-              <h3 className={`${EYEBROW} px-3`}>{group.label}</h3>
-              <ul className="flex flex-col gap-0.5">
+            <section key={group.label} aria-label={group.label} className="flex flex-col gap-3">
+              {/* The project page's small caps, over ruled rows like its Team list. */}
+              <h3 className="text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase">{group.label}</h3>
+              <ul className="border-t border-pulse-rule">
                 {group.chats.map((chat) => (
                   <RecentChatRow
                     key={chat.id}

@@ -11,6 +11,9 @@ import { Label } from "@/components/ui/label";
 import { chatTime } from "@/lib/chat-groups";
 import { cn } from "@/lib/utils";
 
+// Renaming and asking to delete happen in place, in the same ruled row, on the faint violet fill.
+const FAINT_BLOCK = "flex flex-col border-b border-pulse-rule bg-pulse-accent-faint px-3 py-3";
+
 export type RowMode = "idle" | "renaming" | "confirming";
 
 interface RowProps {
@@ -81,7 +84,7 @@ export function RecentChatRow({ chat, now, current, mode, onMode, onOpen, onRena
   if (mode === "renaming") {
     const id = `chat-title-${chat.id}`;
     return (
-      <li className="flex flex-col gap-1 rounded-xl bg-muted px-3 py-2">
+      <li className={cn(FAINT_BLOCK, "gap-1")}>
         <Label htmlFor={id} className="sr-only">
           Chat name
         </Label>
@@ -109,7 +112,7 @@ export function RecentChatRow({ chat, now, current, mode, onMode, onOpen, onRena
 
   if (mode === "confirming") {
     return (
-      <li className="flex flex-col gap-2 rounded-xl bg-muted px-3 py-3" role="group" aria-label={`Delete ${chat.title}?`}>
+      <li className={cn(FAINT_BLOCK, "gap-2")} role="group" aria-label={`Delete ${chat.title}?`}>
         <p className="text-sm">
           Delete this chat? <span className="text-foreground/60">It&apos;s removed from your list.</span>
         </p>
@@ -127,16 +130,22 @@ export function RecentChatRow({ chat, now, current, mode, onMode, onOpen, onRena
   }
 
   return (
-    <li className={cn("group/row flex items-center gap-1 rounded-xl transition-colors duration-300 hover:bg-muted", current && "bg-muted")}>
+    <li
+      className={cn(
+        "group/row relative flex items-center gap-1 border-b border-pulse-rule transition-colors duration-300 hover:bg-muted",
+        // The open chat is marked like the completeness callout: a violet edge on a faint violet fill.
+        current && "bg-pulse-accent-faint before:absolute before:inset-y-0 before:left-0 before:w-[3px] before:bg-(--pulse-border-accent) hover:bg-pulse-accent-faint",
+      )}
+    >
       <Link
         href={`/?chat=${chat.id}`}
         onClick={onOpen}
         aria-current={current ? "page" : undefined}
         title={chat.title}
-        className="flex min-w-0 flex-1 flex-col gap-0.5 rounded-xl px-3 py-2.5 outline-none focus-visible:ring-4 focus-visible:ring-ring/15"
+        className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-3 outline-none focus-visible:ring-4 focus-visible:ring-ring/15 focus-visible:ring-inset"
       >
         <span className="truncate text-sm">{chat.title}</span>
-        <span className="text-xs text-foreground/50">{chatTime(chat.lastTurnAt, new Date(now))}</span>
+        <span className="text-xs text-pulse-tertiary tabular-nums">{chatTime(chat.lastTurnAt, new Date(now))}</span>
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

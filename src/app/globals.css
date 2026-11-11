@@ -120,6 +120,8 @@
   --sidebar-ring: var(--pulse-ink);
   /* How strong the violet light behind every page is; dark needs more to show on near-black. */
   --page-hue: 9%;
+  /* The faint violet light from the top: behind every page, and at the head of every drawer. */
+  --page-aura-top: radial-gradient(70% 45% at 50% -8%, color-mix(in oklab, var(--pulse-accent) var(--page-hue), transparent), transparent 70%);
 }
 
 .dark {
@@ -135,7 +137,7 @@
     @apply bg-background text-foreground;
     /* A faint violet light from the top, and a softer one low on the right, fixed behind the content. */
     background-image:
-      radial-gradient(70% 45% at 50% -8%, color-mix(in oklab, var(--pulse-accent) var(--page-hue), transparent), transparent 70%),
+      var(--page-aura-top),
       radial-gradient(45% 40% at 100% 100%, color-mix(in oklab, var(--pulse-accent) calc(var(--page-hue) * 0.6), transparent), transparent 70%);
     background-attachment: fixed;
     transition:
@@ -162,6 +164,11 @@ html.theme-switching::view-transition-new(root) {
 }
 html.theme-switching::view-transition-new(root) {
   z-index: 1;
+}
+
+/* A drawer carries the page's light at its head, so it reads as part of the same place. */
+@utility page-aura {
+  background-image: var(--page-aura-top);
 }
 
 /* The ask bar's stroke: a violet edge lit at the top-left and bottom-right corners, with a soft

@@ -49,6 +49,7 @@ const admitly: ProjectBrief = {
   screens: [],
   screens_total: 3,
   missing: [],
+  completeness: { score: 90, filled: 24, total: 27, missing: [] },
 };
 
 // Tags and a one-line summary only, like Casebook in the seed.

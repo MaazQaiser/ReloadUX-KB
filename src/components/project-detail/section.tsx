@@ -17,18 +17,21 @@ const HEADING: Record<Level, string> = {
 export function DetailSection({
   title,
   level = "eyebrow",
+  as: Heading = "h2",
   children,
 }: {
   title: string;
   level?: Level;
+  /** h3 inside a drawer, whose own title is the h2. */
+  as?: "h2" | "h3";
   children: ReactNode;
 }) {
   const id = `section-${title.toLowerCase().replace(/[^a-z]+/g, "-")}`;
   return (
     <section aria-labelledby={id} className={cn("flex flex-col", level === "eyebrow" ? "gap-3" : "gap-4")}>
-      <h2 id={id} className={HEADING[level]}>
+      <Heading id={id} className={HEADING[level]}>
         {title}
-      </h2>
+      </Heading>
       {children}
     </section>
   );
