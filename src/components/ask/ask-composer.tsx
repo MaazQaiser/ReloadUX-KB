@@ -106,7 +106,8 @@ export function AskComposer({ value, onChange, onSend, onStop, busy, offline, ch
             {typist} is typing <ThinkingDots />
           </p>
         )}
-        <div className="flex items-end gap-2 rounded-3xl border bg-muted p-1.5 transition-colors duration-300 focus-within:border-foreground/25">
+        {/* No stroke of its own: the shell's glow stroke frames it and brightens while typing, so one edge is enough. */}
+        <div className="flex items-end gap-2 rounded-3xl bg-muted p-1.5">
           <Textarea
             ref={ref}
             id={inputId}
