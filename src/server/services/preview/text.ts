@@ -2,7 +2,7 @@ import { listPhrase } from "@/lib/list-phrase";
 import type { ProjectBrief } from "@/server/services/project-brief";
 import { sectionQuestion, type Section } from "./intent";
 import type { Criterion } from "./match";
-import { count, plural, spokenKey } from "./phrases";
+import { plural, spokenKey } from "./phrases";
 
 /**
  * The preview's sentences. Every fact in them comes from a record or from
@@ -11,8 +11,6 @@ import { count, plural, spokenKey } from "./phrases";
  */
 
 export { listPhrase };
-
-const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
 
 /**
  * The question's criteria in its own words, for follow-up questions the preview
@@ -98,44 +96,6 @@ export function searchText(outcome: SearchOutcome): string {
       return `Nothing on record is called “${outcome.typed}”. Did you mean ${outcome.name}?`;
     case "unclear":
       return "I couldn't tell what to look for. Try an industry, a kind of product, a person or a project name.";
-  }
-}
-
-function teamSize(brief: ProjectBrief): number {
-  const names = [brief.lead_designer, ...brief.designers, brief.account_manager, ...brief.team.flatMap((member) => member.people)];
-  return new Set(names.filter(Boolean)).size;
-}
-
-/** The lead sentence for an answer about one project, by the section that leads it. */
-export function focusText(section: Section, brief: ProjectBrief): string {
-  const { name } = brief;
-  const nda = brief.nda ? ` ${name} is under NDA: share these details only inside reloadux.` : "";
-  switch (section) {
-    case "client_safe":
-      return brief.public_summary
-        ? `Client-safe text for ${name}. It leaves out the client and anything under NDA.`
-        : `${name} has no client-safe summary recorded yet, so there's nothing safe to share outside the team.`;
-    case "build": {
-      const services = brief.services.length > 0 ? `, covering ${listPhrase(brief.services)}` : "";
-      return `For ${name} we delivered ${listPhrase(brief.product_types)}${services}. ${count(teamSize(brief), "person", "people")} worked on it.${nda}`;
-    }
-    case "team": {
-      const size = teamSize(brief);
-      const lead = brief.lead_designer ? `, with ${brief.lead_designer} leading the design` : "";
-      return size === 0 ? `No one is recorded on ${name}'s team yet.` : `${count(size, "person", "people")} worked on ${name}${lead}.${nda}`;
-    }
-    case "scope":
-      return `Here's what ${name} covered.`;
-    case "links":
-      return brief.links.length > 0 ? `${count(brief.links.length, "link")} on record for ${name}.` : `No links are recorded for ${name} yet.`;
-    case "visuals":
-      return brief.screens_total > 0 ? `${count(brief.screens_total, "screen")} on record for ${name}.` : `No screens are uploaded for ${name} yet.`;
-    case "brief": {
-      const client = brief.client_name ? ` for ${brief.client_name}` : "";
-      const when =
-        brief.status === "ongoing" ? (brief.year ? `, ongoing since ${brief.year}` : ", ongoing") : `, ${brief.status}${brief.year ? ` in ${brief.year}` : ""}`;
-      return `${name} is ${article(brief.industry)} ${brief.industry} project${client}${when}.${nda}`;
-    }
   }
 }
 

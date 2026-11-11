@@ -73,7 +73,22 @@ describe("streamPreviewAnswer: Sehar's journey", () => {
     expect(kinds(turn)).toEqual(["brief", "visuals", "scope", "deliverables", "team", "links", "not_recorded", "follow_ups"]);
     expect(block(turn, "brief")).toMatchObject({ client: "Northgate University (fictional)", meta: ["education", "delivered", "2025"] });
     expect(block(turn, "not_recorded").fields).toEqual(["visuals"]);
-    expect(turn.text).toBe("Admitly is an education project for Northgate University (fictional), delivered in 2025.");
+    expect(turn.text).toBe(
+      [
+        "**Admitly**: an education web app and dashboard for Northgate University (fictional), delivered in June 2025 after 24 weeks.",
+        "",
+        "**At a glance**",
+        "• For an international applicant and an admissions officer",
+        "• 9 people, from research to front-end code",
+        "• 4 flows on file",
+        "• Results: 62% fewer status emails and 2 more",
+        "",
+        "**Who to ask.** Sara Malik led the design, with Hamza Tariq.",
+        "",
+        // No screens are seeded here, so the closing line doesn't promise any.
+        "Everything on record is below: the scope, the work, the team and the files.",
+      ].join("\n"),
+    );
   });
 
   it("3. answers 'what was in it?' about the project the last turn showed", async () => {
@@ -90,7 +105,9 @@ describe("streamPreviewAnswer: Sehar's journey", () => {
     expect(kinds(turn)).toEqual(["deliverables", "team", "links", "follow_ups"]);
     expect(block(turn, "team").members).toContainEqual({ role: "Delivery lead", people: ["Usman Raza"] });
     expect(block(turn, "team").client_contact).toBe("Priya Nair, Director of Admissions");
-    expect(turn.text).toMatch(/^For Admitly we delivered web app and dashboard, covering research/);
+    expect(turn.text).toContain("**The problem.** Applicants emailed the admissions office for status updates");
+    expect(turn.text).toContain("• Our part ran from research to front-end code");
+    expect(turn.text).toContain("**Who to ask.** Sara Malik led the design, with Hamza Tariq. 9 people in all, listed below.");
   });
 
   it("5. says No with the closest match, what it covers and what it doesn't", async () => {

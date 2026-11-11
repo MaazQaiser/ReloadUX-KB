@@ -18,7 +18,8 @@ import type { ProjectBrief } from "@/server/services/project-brief";
 import { leadSection, readIntent, SECTION_ORDER, sectionQuestion, type Intent, type Section } from "./intent";
 import { evaluate, findNamedProjects, readCriteria, type Criterion, type LibraryEntry, type Scored } from "./match";
 import { closeProjectNames, withName } from "./near-names";
-import { closestFollowUps, focusFollowUps, focusText, listFollowUps, searchText, starterFollowUps } from "./text";
+import { projectText } from "./story";
+import { closestFollowUps, focusFollowUps, listFollowUps, searchText, starterFollowUps } from "./text";
 
 /** What the preview will say, before cards are built from the database. */
 export interface Reply {
@@ -114,7 +115,7 @@ export function focusReply(brief: ProjectBrief, asked: readonly Section[]): Repl
     cards: [],
     records: [{ slug: brief.slug, name: brief.name }],
     blocks: [...blocks, ...(notRecorded ? [notRecorded] : []), { kind: "follow_ups", questions: followUps }],
-    text: focusText(lead, brief),
+    text: projectText(lead, brief, blocks.map((block) => block.kind)),
   };
 }
 
