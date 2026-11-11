@@ -41,10 +41,12 @@ test("the new theme sweeps in one circle from the toggle, and the page is left c
   expect(sweep.started).toBe(true);
   expect(sweep.switching).toBe(true);
   expect(sweep.duration).toBe(520);
-  // Grows from nothing at the toggle's centre.
-  const at = `at ${Math.round((box?.x ?? 0) + (box?.width ?? 0) / 2)}px ${Math.round((box?.y ?? 0) + (box?.height ?? 0) / 2)}px`;
-  expect(sweep.clipPath?.[0]).toBe(`circle(0px ${at})`);
-  expect(sweep.clipPath?.[1]).toMatch(new RegExp(`^circle\\(\\d+px ${at}\\)$`));
+  // Grows from nothing at the toggle's centre, given as percentages of the screen.
+  const viewport = page.viewportSize();
+  const percent = (value: number, of: number) => `${Number(((value / of) * 100).toFixed(2))}%`;
+  const at = `at ${percent((box?.x ?? 0) + (box?.width ?? 0) / 2, viewport?.width ?? 1)} ${percent((box?.y ?? 0) + (box?.height ?? 0) / 2, viewport?.height ?? 1)}`;
+  expect(sweep.clipPath?.[0]).toBe(`circle(0% ${at})`);
+  expect(sweep.clipPath?.[1]).toMatch(new RegExp(`^circle\\([\\d.]+% ${at.replace(/\./g, "\\.")}\\)$`));
 
   await expect(html(page)).toHaveClass(/\bdark\b/);
   await expect(html(page)).not.toHaveClass(/theme-switching/);

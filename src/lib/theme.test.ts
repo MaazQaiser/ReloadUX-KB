@@ -11,8 +11,9 @@ describe("revealRadius", () => {
 });
 
 describe("revealClipPath", () => {
-  it("grows from nothing at the button to the far corner (bottom left, for a button top right)", () => {
-    expect(revealClipPath({ x: 1240.4, y: 31.6, width: 1280, height: 800 })).toEqual(["circle(0px at 1240px 32px)", "circle(1460px at 1240px 32px)"]);
+  it("grows from nothing at the button to the far corner (bottom left, for a button top right), in percentages", () => {
+    // 1240/1280 = 96.88%, 32/800 = 4%; the far corner is 1459px away, and the radius base is √(1280² + 800²)/√2 ≈ 1067px.
+    expect(revealClipPath({ x: 1240, y: 32, width: 1280, height: 800 })).toEqual(["circle(0% at 96.88% 4%)", "circle(136.7% at 96.88% 4%)"]);
   });
 });
 
