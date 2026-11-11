@@ -285,3 +285,58 @@ export const projectChunks = pgTable(
     index("project_chunks_embedding").using("hnsw", table.embedding.op("vector_cosine_ops")),
   ],
 );
+
+/**
+ * Notion workspaces an admin connected with OAuth, one row per workspace.
+ * Tokens are encrypted by server/crypto/secret-box before they reach this table,
+ * and cleared when the workspace is disconnected (the row stays, soft-deleted).
+ */
+export const notionConnections = pgTable(
+  "notion_connections",
+  {
+    id: id(),
+    workspace_id: text("workspace_id").notNull(),
+    workspace_name: text("workspace_name"),
+    workspace_icon: text("workspace_icon"),
+    bot_id: text("bot_id").notNull(),
+    access_token_encrypted: text("access_token_encrypted"),
+    refresh_token_encrypted: text("refresh_token_encrypted"),
+    connected_by: text("connected_by")
+      .notNull()
+      .references(() => users.id),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    deleted_at: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("notion_connections_workspace_unique").on(table.workspace_id)],
+);
+
+/**
+ * Staging for the Notion import (SPEC migration step 2): one row per Notion
+ * page, kept as Notion had it, plus what the extraction made of it. Re-runs
+ * match on notion_page_id and skip pages Notion hasn't changed since.
+ */
+export const notionImportItems = pgTable(
+  "notion_import_items",
+  {
+    id: id(),
+    notion_page_id: text("notion_page_id").notNull(),
+    notion_url: text("notion_url").notNull(),
+    title: text("title").notNull(),
+    // Notion properties flattened to plain values: strings, string lists or date ranges.
+    properties: jsonb("properties").$type<Record<string, unknown>>().notNull(),
+    content_markdown: text("content_markdown").notNull(),
+    content_truncated: boolean("content_truncated").notNull().default(false),
+    notion_last_edited_at: timestamp("notion_last_edited_at", { withTimezone: true }).notNull(),
+    // pending | imported | failed | skipped
+    status: text("status").notNull(),
+    // Why it failed or was skipped, in words an editor can act on.
+    reason: text("reason"),
+    // Field sources, unmatched values, conflicts and warnings from the extraction.
+    notes: jsonb("notes").$type<Record<string, unknown>>(),
+    project_id: text("project_id").references(() => projects.id),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("notion_import_items_page_unique").on(table.notion_page_id), index("notion_import_items_project").on(table.project_id)],
+);

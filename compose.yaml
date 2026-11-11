@@ -1,6 +1,6 @@
 # Local PostgreSQL with pgvector for development: `pnpm db:local`.
-# Port 5433 so it can't collide with another Postgres already on 5432.
-# Connect pgAdmin to localhost:5433, database/user/password: reloadux.
+# Port 5434 so it does not collide with other local Postgres containers on 5432/5433.
+# Connect pgAdmin to localhost:5434, database/user/password: reloadux.
 services:
   postgres:
     image: pgvector/pgvector:pg16
@@ -11,7 +11,7 @@ services:
       POSTGRES_USER: reloadux
       POSTGRES_PASSWORD: reloadux
     ports:
-      - "5433:5432"
+      - "5434:5432"
     volumes:
       - reloadux-pgdata:/var/lib/postgresql/data
 

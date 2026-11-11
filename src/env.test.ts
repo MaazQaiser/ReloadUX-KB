@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askUsesAgent, EnvError, parseAiConfig, parseAuthConfig, parseIntegrations, parseServerEnv } from "./env";
+import { askUsesAgent, EnvError, parseAiConfig, parseAuthConfig, parseIntegrations, parseNotionConfig, parseServerEnv } from "./env";
 
 const valid = {
   DATABASE_URL: "postgres://reloadux:s3cret@127.0.0.1:5433/reloadux",
@@ -142,5 +142,38 @@ describe("parseAiConfig", () => {
     expect(failure).toThrow(EnvError);
     expect(failure).toThrow(/ANTHROPIC_API_KEY/);
     expect(failure).not.toThrow(/short-secret/);
+  });
+});
+
+describe("parseNotionConfig", () => {
+  const key = Buffer.alloc(32, 7).toString("base64");
+  const notion = {
+    NOTION_OAUTH_CLIENT_ID: "client-123",
+    NOTION_OAUTH_CLIENT_SECRET: "secret-value-456",
+    NOTION_TOKEN_ENCRYPTION_KEY: key,
+    APP_URL: "http://localhost:3000/",
+  };
+
+  it("is not configured when no Notion variable is set", () => {
+    expect(parseNotionConfig({})).toBeNull();
+    expect(parseNotionConfig({ NOTION_OAUTH_CLIENT_ID: "", APP_URL: "http://localhost:3000" })).toBeNull();
+  });
+
+  it("builds the redirect URI from APP_URL and decodes the key", () => {
+    const config = parseNotionConfig(notion);
+    expect(config).toMatchObject({ clientId: "client-123", redirectUri: "http://localhost:3000/api/notion/callback" });
+    expect(config?.encryptionKey.length).toBe(32);
+  });
+
+  it("throws on a partial setup, naming what's missing without echoing secrets", () => {
+    const failure = () => parseNotionConfig({ ...notion, NOTION_OAUTH_CLIENT_SECRET: "", APP_URL: undefined });
+    expect(failure).toThrow(EnvError);
+    expect(failure).toThrow(/NOTION_OAUTH_CLIENT_SECRET: is required/);
+    expect(failure).toThrow(/APP_URL: is required/);
+  });
+
+  it("refuses an encryption key that isn't 32 bytes", () => {
+    const failure = () => parseNotionConfig({ ...notion, NOTION_TOKEN_ENCRYPTION_KEY: Buffer.alloc(16).toString("base64") });
+    expect(failure).toThrow(/NOTION_TOKEN_ENCRYPTION_KEY: must be 32 bytes/);
   });
 });

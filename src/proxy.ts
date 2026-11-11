@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/constants";
+import { NOTION_CALLBACK_PATH, SESSION_COOKIE_NAME } from "@/lib/constants";
 
 /**
  * An optimistic first gate: no session cookie, straight to sign-in. It only
@@ -10,7 +10,9 @@ export function proxy(request: NextRequest) {
 
   const login = new URL("/login", request.url);
   const { pathname, search } = request.nextUrl;
-  if (pathname !== "/") login.searchParams.set("next", `${pathname}${search}`);
+  // The Notion callback's query holds a one-time code, which must not end up in the login URL or logs.
+  if (pathname === NOTION_CALLBACK_PATH) login.searchParams.set("next", "/settings");
+  else if (pathname !== "/") login.searchParams.set("next", `${pathname}${search}`);
   return NextResponse.redirect(login);
 }
 
