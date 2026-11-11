@@ -41,7 +41,8 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
   return (
     // Pulse: a question sits 12px above its answer; pairs are 32px apart (set on the list).
     // The scroll margin clears the sticky header: two rows on phones, one from sm up.
-    <li id={turnElementId(turn.key)} className="flex scroll-mt-36 flex-col gap-3 sm:scroll-mt-24">
+    // Focusable (not tabbable), so jumping here from the conversation outline moves focus to this exchange.
+    <li id={turnElementId(turn.key)} tabIndex={-1} className="flex scroll-mt-36 flex-col gap-3 outline-none sm:scroll-mt-24">
       {/* The user's turn: a solid ink bubble whose sharp top-right corner is the speech tail. */}
       <p
         className={`max-w-[45rem] self-end rounded-2xl rounded-tr-md bg-primary px-5 py-3 text-base leading-relaxed whitespace-pre-line text-primary-foreground ${ENTER}`}

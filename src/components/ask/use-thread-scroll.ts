@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const behavior = (): ScrollBehavior => (prefersReducedMotion() ? "auto" : "smooth");
+/** Smooth, unless someone asked for less motion. */
+export const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? "auto" : "smooth");
 
 /** The DOM id of a turn, so the thread can bring a new question into view. */
 export const turnElementId = (key: string) => `turn-${key}`;
@@ -60,12 +61,12 @@ export function useThreadScroll(
     // A new question takes the anchor; its answer landing scrolls once more only if nobody has moved since.
     if (!settled) anchored.current = true;
     else if (!anchored.current) return;
-    document.getElementById(turnElementId(key))?.scrollIntoView({ block: "start", behavior: behavior() });
+    document.getElementById(turnElementId(key))?.scrollIntoView({ block: "start", behavior: scrollBehavior() });
     if (settled) anchored.current = false;
   }, [key, settled]);
 
   const jump = useCallback(() => {
-    endRef.current?.scrollIntoView({ block: "end", behavior: behavior() });
+    endRef.current?.scrollIntoView({ block: "end", behavior: scrollBehavior() });
   }, []);
 
   return { tailRef, endRef, atBottom, jump };

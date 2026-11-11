@@ -11,6 +11,7 @@ import type { SavedTurn } from "@/schemas/chat";
 import { announcement, latestSuggestions, turnFromSaved } from "./ask-events";
 import { AskComposer } from "./ask-composer";
 import { AskWelcome } from "./ask-welcome";
+import { ConversationOutline } from "./conversation-outline";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
 import { RecentChats } from "./recent-chats";
@@ -207,6 +208,8 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
         <div ref={endRef} aria-hidden className="-mt-8 h-px" />
 
         {turns.length > 0 && !atBottom && <JumpToLatest onJump={jump} raised={touring} />}
+        {/* For long chats: a line per question on the right edge, to preview and jump to any exchange. */}
+        <ConversationOutline turns={turns} />
         <AskComposer
           ref={inputRef}
           value={question}
