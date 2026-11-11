@@ -4,7 +4,7 @@ import type { BlockOf } from "@/schemas/answer-blocks";
 import type { Flow } from "@/schemas/tags";
 import { meets, wordPattern, type Criterion, type LibraryEntry } from "./match";
 import type { Reply } from "./reply";
-import { criteriaPhrase, listFollowUps } from "./text";
+import { criteriaPhrase, listFollowUps, questionPhrase } from "./text";
 
 /**
  * Screens as an answer: "show me onboarding screens from healthcare apps"
@@ -82,7 +82,7 @@ export function screensReply(
   catalog: TagCatalog,
 ): Reply {
   if (matches.length === 0) {
-    const projectsQuestion = criteria.length > 0 ? `Have we built any ${criteriaPhrase(criteria)}?` : null;
+    const projectsQuestion = criteria.length > 0 ? `Have we built any ${questionPhrase(criteria)}?` : null;
     return {
       verdict: null,
       cards: [],

@@ -2,6 +2,7 @@ import { listPhrase } from "@/lib/list-phrase";
 import type { ProjectBrief } from "@/server/services/project-brief";
 import { sectionQuestion, type Section } from "./intent";
 import type { Criterion } from "./match";
+import { count, plural, spokenKey } from "./phrases";
 
 /**
  * The preview's sentences. Every fact in them comes from a record or from
@@ -12,24 +13,54 @@ import type { Criterion } from "./match";
 export { listPhrase };
 
 const article = (word: string) => (/^[aeiou]/i.test(word) ? "an" : "a");
-const plural = (count: number, one: string, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-/** "education projects", "fintech mobile app projects with Ayesha Noor", "projects delivered in 2025". */
-export function criteriaPhrase(criteria: readonly Criterion[], count?: number): string {
+/**
+ * The question's criteria in its own words, for follow-up questions the preview
+ * reads back: "healthcare checkout projects", "fintech projects with Sara Malik".
+ */
+export function questionPhrase(criteria: readonly Criterion[], count?: number): string {
   const tags = criteria.filter((criterion) => criterion.kind === "tag").map((criterion) => criterion.label);
+  return [...tags, count === 1 ? "project" : "projects", ...peopleYearsWords(criteria)].join(" ");
+}
+
+function peopleYearsWords(criteria: readonly Criterion[]): string[] {
   const people = criteria.flatMap((criterion) => (criterion.kind === "person" && !criterion.lead ? [criterion.label] : []));
   const leads = criteria.flatMap((criterion) => (criterion.kind === "person" && criterion.lead ? [criterion.label] : []));
   const years = criteria.flatMap((criterion) => (criterion.kind === "year" ? [criterion.label] : []));
   const words = criteria.flatMap((criterion) => (criterion.kind === "word" ? [criterion.label] : []));
-  const noun = count === 1 ? "project" : "projects";
   return [
-    ...tags,
-    noun,
     ...(leads.length > 0 ? [`led by ${listPhrase(leads)}`] : []),
     ...(people.length > 0 ? [`with ${listPhrase(people)}`] : []),
     ...years,
     ...(words.length > 0 ? [`mentioning “${words.join(" ")}”`] : []),
-  ].join(" ");
+  ];
+}
+
+type TagCriterion = Extract<Criterion, { kind: "tag" }>;
+
+/** One tag criterion as words: its spoken form for a single value, its label for "HR or legal". */
+function said(criterion: TagCriterion, list: "product_types" | "services" | "ai_features" | "flows"): string {
+  const key = criterion.keys[0];
+  return criterion.keys.length === 1 && key ? spokenKey(list, key, criterion.label) : criterion.label;
+}
+
+/**
+ * The criteria as a sentence says them (docs/voice/answer-persona.md §5): "education projects",
+ * "fintech iOS apps", "healthcare projects with a chatbot", "projects led by Sara Malik, delivered in 2025".
+ */
+export function criteriaPhrase(criteria: readonly Criterion[], count?: number): string {
+  const many = count !== 1;
+  const tagsIn = (list: TagCriterion["list"]) => criteria.filter((criterion): criterion is TagCriterion => criterion.kind === "tag" && criterion.list === list);
+  const adjectives = [...tagsIn("business_model"), ...tagsIn("industry")].map((criterion) => criterion.label);
+  const product = tagsIn("product_types")[0];
+  const productNoun = product && !product.label.includes(" or ") ? said(product, "product_types") : null;
+  const noun = productNoun ? (many ? plural(productNoun) : productNoun) : [...(product ? [product.label] : []), many ? "projects" : "project"].join(" ");
+  const features = [
+    ...tagsIn("ai_features").map((criterion) => (criterion.keys.length > 1 && /^ai\b/i.test(criterion.label) ? "AI features" : said(criterion, "ai_features"))),
+    ...tagsIn("services").map((criterion) => said(criterion, "services")),
+    ...tagsIn("flows").map((criterion) => `${said(criterion, "flows")} flows`),
+  ];
+  return [...adjectives, noun, ...(features.length > 0 ? [`with ${listPhrase(features)}`] : []), ...peopleYearsWords(criteria)].join(" ");
 }
 
 /** What the question asked for, as people would say it: "a “VR game”", "fintech mobile app projects". */
@@ -86,19 +117,19 @@ export function focusText(section: Section, brief: ProjectBrief): string {
         : `${name} has no client-safe summary recorded yet, so there's nothing safe to share outside the team.`;
     case "build": {
       const services = brief.services.length > 0 ? `, covering ${listPhrase(brief.services)}` : "";
-      return `For ${name} we delivered ${listPhrase(brief.product_types)}${services}. ${plural(teamSize(brief), "person", "people")} worked on it.${nda}`;
+      return `For ${name} we delivered ${listPhrase(brief.product_types)}${services}. ${count(teamSize(brief), "person", "people")} worked on it.${nda}`;
     }
     case "team": {
       const size = teamSize(brief);
       const lead = brief.lead_designer ? `, with ${brief.lead_designer} leading the design` : "";
-      return size === 0 ? `No one is recorded on ${name}'s team yet.` : `${plural(size, "person", "people")} worked on ${name}${lead}.${nda}`;
+      return size === 0 ? `No one is recorded on ${name}'s team yet.` : `${count(size, "person", "people")} worked on ${name}${lead}.${nda}`;
     }
     case "scope":
       return `Here's what ${name} covered.`;
     case "links":
-      return brief.links.length > 0 ? `${plural(brief.links.length, "link")} on record for ${name}.` : `No links are recorded for ${name} yet.`;
+      return brief.links.length > 0 ? `${count(brief.links.length, "link")} on record for ${name}.` : `No links are recorded for ${name} yet.`;
     case "visuals":
-      return brief.screens_total > 0 ? `${plural(brief.screens_total, "screen")} on record for ${name}.` : `No screens are uploaded for ${name} yet.`;
+      return brief.screens_total > 0 ? `${count(brief.screens_total, "screen")} on record for ${name}.` : `No screens are uploaded for ${name} yet.`;
     case "brief": {
       const client = brief.client_name ? ` for ${brief.client_name}` : "";
       const when =
@@ -125,7 +156,7 @@ export function listFollowUps(names: readonly string[]): string[] {
 /** Follow-ups when nothing matched: the closest record, and the question without what's missing. */
 export function closestFollowUps(closest: string | undefined, broader: readonly Criterion[]): string[] {
   const hard = broader.filter((criterion) => criterion.kind !== "word");
-  return [...(closest ? [sectionQuestion("brief", closest)] : []), ...(hard.length > 0 ? [`Have we built any ${criteriaPhrase(hard)}?`] : [])];
+  return [...(closest ? [sectionQuestion("brief", closest)] : []), ...(hard.length > 0 ? [`Have we built any ${questionPhrase(hard)}?`] : [])];
 }
 
 /** When the question couldn't be read: suggest questions the library can answer. */

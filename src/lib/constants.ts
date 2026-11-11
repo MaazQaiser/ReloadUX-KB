@@ -82,6 +82,35 @@ export const FLOW = tagList({
   reporting: "reporting",
 });
 
+/**
+ * How a tag reads inside a sentence, where its label doesn't (docs/voice/answer-persona.md §5):
+ * "an iOS app", "projects with a chatbot", "content creation flows". Others read as their label.
+ */
+export const SPOKEN_TAGS = {
+  product_types: { mobile_app_ios: "iOS app", mobile_app_android: "Android app", branding_only: "brand identity" },
+  services: { ux_audit: "a UX audit", redesign: "a redesign" },
+  ai_features: { chatbot: "a chatbot", agentic_workflow: "agentic workflows" },
+  flows: { content_creation: "content creation" },
+} as const satisfies {
+  product_types: Partial<Record<(typeof PRODUCT_TYPE.keys)[number], string>>;
+  services: Partial<Record<(typeof SERVICE.keys)[number], string>>;
+  ai_features: Partial<Record<(typeof AI_FEATURE.keys)[number], string>>;
+  flows: Partial<Record<(typeof FLOW.keys)[number], string>>;
+};
+
+/** Services in the order a project runs through them, for "our part ran from research to front-end code". */
+export const SERVICE_ORDER = [
+  "research",
+  "ux_audit",
+  "branding",
+  "ux_ui_design",
+  "redesign",
+  "prototyping",
+  "usability_testing",
+  "dev_handoff",
+  "front_end_code",
+] as const satisfies readonly (typeof SERVICE.keys)[number][];
+
 /** Who the product sells to or serves (SPEC.md decisions log, 2026-10-27). */
 export const BUSINESS_MODEL = tagList({
   b2b: "B2B",
