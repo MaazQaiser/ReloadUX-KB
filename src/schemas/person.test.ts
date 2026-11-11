@@ -28,6 +28,10 @@ describe("personInputSchema", () => {
     expect(personInputSchema.parse({ ...input, roles: ["designer", "account_manager"] }).roles).toHaveLength(2);
   });
 
+  it("accepts the team roles, such as delivery lead and QA engineer", () => {
+    expect(personInputSchema.parse({ ...input, roles: ["delivery_lead", "qa_engineer"] }).roles).toEqual(["delivery_lead", "qa_engineer"]);
+  });
+
   it("rejects a slug that is not lowercase-hyphenated", () => {
     expect(personInputSchema.safeParse({ ...input, slug: "Sara Khan" }).success).toBe(false);
   });

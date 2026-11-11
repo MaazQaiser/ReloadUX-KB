@@ -21,6 +21,9 @@ export const longTextSchema = z.string().trim().min(1).max(20_000);
 // Only http(s): links are rendered as anchors, and javascript: or data: URLs would be an XSS risk.
 export const httpUrlSchema = z.url({ protocol: /^https?$/, hostname: z.regexes.domain });
 
+/** An image the app can show: our own file route today, an https image host once R2 lands. */
+export const imageUrlSchema = z.string().max(2000).regex(/^(\/(?!\/)|https:\/\/)/, "must be a site path or https URL");
+
 export const linkSchema = z.object({
   label: shortTextSchema,
   url: httpUrlSchema,

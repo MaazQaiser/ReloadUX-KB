@@ -4,6 +4,7 @@ import { z } from "zod";
 import { PageHeader } from "@/components/page-header";
 import { NotionSection } from "@/components/settings/notion-section";
 import {
+  DesignReviewSection,
   EvalSection,
   IntegrationsSection,
   LibraryHealthSection,
@@ -56,6 +57,7 @@ async function SettingsView({ searchParams }: { searchParams: SearchParams }) {
       <LibraryHealthSection health={health} ask={ask} />
       <TagListsSection catalog={catalog} />
       <EvalSection />
+      <DesignReviewSection />
     </div>
   );
 }

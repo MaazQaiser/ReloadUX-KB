@@ -32,7 +32,7 @@ test("an admin creates a project and lands on its page", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await expect(page.getByText("Test Client")).toBeVisible();
   await expect(page.getByRole("link", { name: /Main file/ })).toHaveAttribute("href", "https://example.com/figma/e2e");
-  await expect(page.getByRole("region", { name: "People" }).getByText("Sara Malik")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Team" }).getByText("Sara Malik")).toBeVisible();
 });
 
 test("missing required fields are reported next to each field", async ({ page }) => {

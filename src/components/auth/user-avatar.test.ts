@@ -8,5 +8,6 @@ describe("initials", () => {
     expect(initials("cher")).toBe("C");
     expect(initials("maaz.qaiser@reloadux.com")).toBe("MQ");
     expect(initials("")).toBe("?");
+    expect(initials("Bilal Ahmed (former)")).toBe("BA");
   });
 });

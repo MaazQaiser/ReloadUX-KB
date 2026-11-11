@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_PERSONAS, RESERVED_PROJECT_SLUGS } from "@/lib/constants";
+import { MAX_PERSONAS, MAX_TEAM_MEMBERS, RESERVED_PROJECT_SLUGS } from "@/lib/constants";
 import {
   actorSchema,
   idSchema,
@@ -20,10 +20,21 @@ import {
   projectStatusSchema,
   reviewStatusSchema,
   servicesSchema,
+  teamRoleSchema,
 } from "./tags";
 
 const idListSchema = z.array(idSchema).refine((ids) => new Set(ids).size === ids.length, "must not repeat people");
 const linksSchema = z.array(linkSchema).default([]);
+
+/** One person in one role; someone can hold two roles (delivery lead and product manager), but each once. */
+export const teamMemberSchema = z.object({ person: idSchema, role: teamRoleSchema });
+const teamSchema = z
+  .array(teamMemberSchema)
+  .max(MAX_TEAM_MEMBERS, `list at most ${MAX_TEAM_MEMBERS} team members`)
+  .refine(
+    (team) => new Set(team.map((member) => `${member.person}:${member.role}`)).size === team.length,
+    "must not list the same person in the same role twice",
+  );
 
 /**
  * The project data model from SPEC.md. Required: name, industry,
@@ -56,6 +67,8 @@ export const projectInputSchema = z
     designers: idListSchema.default([]),
     account_manager: idSchema.optional(),
     delivered_to: z.object({ name: shortTextSchema, role: shortTextSchema.optional() }).optional(),
+    // Everyone else on the project, by role (SPEC.md decisions log, 2026-11-06)
+    team: teamSchema.default([]),
 
     // Timeline
     start_date: z.date().optional(),
@@ -104,3 +117,4 @@ export type ProjectInput = z.input<typeof projectInputSchema>;
 /** Validated input, with defaults applied. */
 export type ProjectFields = z.infer<typeof projectInputSchema>;
 export type Project = z.infer<typeof projectSchema>;
+export type TeamMember = z.infer<typeof teamMemberSchema>;

@@ -62,8 +62,9 @@ async function ProjectsView({ searchParams }: { searchParams: Promise<RawSearchP
       </div>
 
       {page.items.length === 0 ? (
-        <div className="flex flex-col items-start gap-3 rounded-2xl border bg-muted p-8 sm:p-10">
-          <h2 className="text-xl font-medium">No projects found</h2>
+        // The record's empty state: a square, ruled callout with the serif heading.
+        <div className="flex flex-col items-start gap-3 border border-pulse-rule bg-pulse-fill p-8 sm:p-10">
+          <h2 className="font-heading text-2xl font-bold tracking-[-0.02em]">No projects found</h2>
           <p className="text-soft-foreground">
             {hasFilters ? "Nothing matches these filters. Try removing one." : "No approved projects have been added yet."}
           </p>

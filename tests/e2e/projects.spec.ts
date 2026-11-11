@@ -62,21 +62,21 @@ test.describe("project detail", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Calmly Care" })).toBeVisible();
     await expect(page.getByText("NDA", { exact: true })).toBeVisible();
 
-    const people = page.getByRole("region", { name: "People" });
-    await expect(people.getByText("Sara Malik")).toBeVisible();
-    await expect(people.getByText("Zara Iqbal")).toBeVisible();
+    const team = page.getByRole("region", { name: "Team" });
+    await expect(team.getByText("Sara Malik")).toBeVisible();
+    await expect(team.getByText("Zara Iqbal")).toBeVisible();
 
     await expect(page.getByRole("region", { name: "Timeline" }).getByText("14 Mar 2025")).toBeVisible();
     await expect(page.getByRole("link", { name: /Main file/ })).toHaveAttribute("target", "_blank");
-    await expect(page.getByRole("meter", { name: "Record completeness" })).toHaveAttribute("aria-valuenow", "85");
+    await expect(page.getByRole("meter", { name: "Record completeness" })).toHaveAttribute("aria-valuenow", "81");
   });
 
   test("marks missing fields as not recorded", async ({ page }) => {
     await page.goto("/projects/questline");
 
-    const people = page.getByRole("region", { name: "People" });
-    await expect(people.getByText("Hamza Tariq")).toBeVisible();
-    await expect(people.getByText("not recorded")).toHaveCount(3);
+    const team = page.getByRole("region", { name: "Team" });
+    await expect(team.getByText("Hamza Tariq")).toBeVisible();
+    await expect(team.getByText("not recorded")).toHaveCount(3);
   });
 
   test("shows a not-found page for an unknown project", async ({ page }) => {

@@ -24,18 +24,21 @@ test.describe("ask", () => {
     await expect(answer.getByText("Records used:")).toBeVisible();
 
     await answer.getByRole("button", { name: "No, not useful" }).click();
-    await answer.getByLabel("What was wrong? (optional)").fill("Missing the newer project.");
+    await answer.getByRole("button", { name: "Missing a project" }).click();
+    await expect(answer.getByRole("button", { name: "Missing a project" })).toHaveAttribute("aria-pressed", "true");
+    await answer.getByLabel("Anything to add? (optional)").fill("Missing the newer project.");
     await answer.getByRole("button", { name: "Send feedback" }).click();
-    await expect(answer.getByText("Thanks for the feedback.")).toBeVisible();
+    // e2e runs the preview, whose feedback doesn't reach the review queue, and the thanks says so.
+    await expect(answer.getByText("Thanks. Preview answers don't go to the review queue.")).toBeVisible();
   });
 
-  test("typed questions are sent with Enter, and unknown ones say it's a preview", async ({ page }) => {
+  test("typed questions are sent with Enter, and unknown ones say nothing matches", async ({ page }) => {
     await page.goto("/");
     await page.getByLabel("Ask about past projects").fill("Who is our accountant?");
     await page.getByLabel("Ask about past projects").press("Enter");
 
     await expect(page.getByText("You asked:").locator("..")).toContainText("Who is our accountant?");
-    await expect(page.getByText(/agent isn't connected yet/)).toBeVisible();
+    await expect(page.getByText(/Nothing we've built matches/)).toBeVisible();
     await expect(page.getByLabel("Ask about past projects")).toHaveValue("");
   });
 });

@@ -82,6 +82,35 @@ export const FLOW = tagList({
   reporting: "reporting",
 });
 
+/**
+ * How a tag reads inside a sentence, where its label doesn't (docs/voice/answer-persona.md §5):
+ * "an iOS app", "projects with a chatbot", "content creation flows". Others read as their label.
+ */
+export const SPOKEN_TAGS = {
+  product_types: { mobile_app_ios: "iOS app", mobile_app_android: "Android app", branding_only: "brand identity" },
+  services: { ux_audit: "a UX audit", redesign: "a redesign" },
+  ai_features: { chatbot: "a chatbot", agentic_workflow: "agentic workflows" },
+  flows: { content_creation: "content creation" },
+} as const satisfies {
+  product_types: Partial<Record<(typeof PRODUCT_TYPE.keys)[number], string>>;
+  services: Partial<Record<(typeof SERVICE.keys)[number], string>>;
+  ai_features: Partial<Record<(typeof AI_FEATURE.keys)[number], string>>;
+  flows: Partial<Record<(typeof FLOW.keys)[number], string>>;
+};
+
+/** Services in the order a project runs through them, for "our part ran from research to front-end code". */
+export const SERVICE_ORDER = [
+  "research",
+  "ux_audit",
+  "branding",
+  "ux_ui_design",
+  "redesign",
+  "prototyping",
+  "usability_testing",
+  "dev_handoff",
+  "front_end_code",
+] as const satisfies readonly (typeof SERVICE.keys)[number][];
+
 /** Who the product sells to or serves (SPEC.md decisions log, 2026-10-27). */
 export const BUSINESS_MODEL = tagList({
   b2b: "B2B",
@@ -93,9 +122,28 @@ export const BUSINESS_MODEL = tagList({
 /** Personas are short ("Finance lead at a mid-size firm"); a handful is plenty to describe the audience. */
 export const MAX_PERSONAS = 10;
 
+/**
+ * Roles on a project's team beyond its designers and account manager, so
+ * "who was the delivery lead?" is an exact lookup (SPEC.md decisions log, 2026-11-06).
+ * Ordered as the team is listed: delivery and product first, then design research, then engineering.
+ */
+export const TEAM_ROLE = tagList({
+  delivery_lead: "delivery lead",
+  product_manager: "product manager",
+  ux_researcher: "UX researcher",
+  front_end_developer: "front-end developer",
+  mobile_developer: "mobile developer",
+  back_end_developer: "back-end developer",
+  qa_engineer: "QA engineer",
+});
+
+/** A team rarely tops a dozen; 30 leaves room without letting a bad import run away. */
+export const MAX_TEAM_MEMBERS = 30;
+
 export const PERSON_ROLE = tagList({
   designer: "designer",
   account_manager: "account manager",
+  ...TEAM_ROLE.labels,
 });
 
 export const REVIEW_STATUS = tagList({
@@ -138,11 +186,16 @@ export const ANSWER_VERDICT = tagList({
   no: "No",
 });
 
-/** Shown on the empty Ask screen so people see the kind of question that works. */
+/**
+ * Shown on the empty Ask screen so people see the kinds of question that
+ * work: matching ("have we…?") and lists (AI-native research rule 7: 3–5 broad starters).
+ */
+// One of each kind of question SPEC names (matching, a project or person, lists and screens), plus a No.
 export const STARTER_QUESTIONS: readonly string[] = [
+  "Have we built any education platforms?",
   "Have we done a healthcare chatbot?",
-  "Which fintech mobile apps have we designed?",
-  "Show me dashboards we've built for HR or legal teams.",
+  "Show me onboarding screens from healthcare apps",
+  "Which projects did Sara Malik lead?",
   "Have we built a VR game?",
 ];
 
@@ -156,7 +209,25 @@ export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
 export const MAX_HISTORY_TURNS = 4;
 /** An earlier answer is trimmed to this before it's sent back as context. */
 export const MAX_HISTORY_ANSWER_LENGTH = 4000;
+/** Projects an earlier turn showed, sent back so "who worked on it?" knows what "it" is. */
+export const MAX_HISTORY_PROJECTS = 5;
+/** Follow-up questions offered after an answer: a few specific ones beat a menu (AI-native research §4.3). */
+export const MAX_FOLLOW_UPS = 3;
+/** Rich parts of one answer (project brief, team, links…); a cap keeps a turn readable. */
+export const MAX_ANSWER_BLOCKS = 12;
 export const MAX_FEEDBACK_NOTE_LENGTH = 1000;
+
+/**
+ * Why an answer got a thumbs down, picked as a chip before the optional note,
+ * so the review queue can group gaps by cause (AI-native research §4.11).
+ */
+export const FEEDBACK_REASON = tagList({
+  wrong_project: "Wrong project",
+  missing_project: "Missing a project",
+  out_of_date: "Out-of-date details",
+  wrong_verdict: "Wrong verdict",
+  other: "Other",
+});
 
 /**
  * Tag lists admins can add values to in Settings. Built-in values here never

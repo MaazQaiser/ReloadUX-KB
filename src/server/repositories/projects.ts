@@ -2,11 +2,12 @@ import "server-only";
 import { and, arrayContains, asc, desc, eq, getTableColumns, gte, ilike, inArray, isNotNull, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Database } from "@/server/db/client";
-import { projectDesigners, projects } from "@/server/db/schema";
+import { projects } from "@/server/db/schema";
 import { actorSchema, type Actor } from "@/schemas/common";
-import { projectInputSchema, projectSchema, type Project, type ProjectInput } from "@/schemas/project";
+import { projectInputSchema, projectSchema, type Project, type ProjectInput, type TeamMember } from "@/schemas/project";
 import type { Pagination, ProjectFilters } from "@/schemas/project-filters";
 import { reviewStatusSchema, type ReviewStatus } from "@/schemas/tags";
+import { designerIdsColumn, replacePeople, teamColumn } from "./project-people";
 import { escapeLike, fromRow, newId, omit, withNulls } from "./rows";
 
 // Only approved, live records are visible; drafts wait in the review queue (phase 4).
@@ -21,14 +22,17 @@ const OPTIONAL_FIELDS = Object.entries(projectInputSchema.shape)
 // The tsvector is for matching only; reads never need it.
 const storedColumns = omit(getTableColumns(projects), "search_document");
 
-/** Every column a Project needs, with its other designers gathered from the join table in form order. */
+/** Every column a Project needs, with its other designers and team gathered from the join tables in form order. */
 export const projectColumns = {
   ...storedColumns,
-  // Written out in full: Drizzle drops table names from columns in a single-table select, which would make this ambiguous.
-  designers: sql<string[]>`coalesce((select array_agg(pd.person_id order by pd.position) from project_designers pd where pd.project_id = "projects"."id"), '{}')`,
+  designers: designerIdsColumn,
+  team: teamColumn,
 };
 
-type ProjectRow = { [K in keyof typeof storedColumns]: (typeof projects.$inferSelect)[K] } & { designers: string[] };
+type ProjectRow = { [K in keyof typeof storedColumns]: (typeof projects.$inferSelect)[K] } & {
+  designers: string[];
+  team: TeamMember[];
+};
 
 export function toProject(row: ProjectRow): Project {
   return fromRow(projectSchema, "projects", {
@@ -48,7 +52,7 @@ export interface ProjectWriteOptions {
 /** Validates and builds the row for a write; every write path goes through here. */
 function toProjectWrite(input: ProjectInput, { actor, reviewStatus, searchText }: ProjectWriteOptions) {
   // Visuals are managed by the visuals service (upload, remove), never by saving the project form.
-  const { designers, milestones, ...project } = omit(projectInputSchema.parse(input), "visuals");
+  const { designers, team, milestones, ...project } = omit(projectInputSchema.parse(input), "visuals");
   const values = {
     ...withNulls(project, OPTIONAL_FIELDS),
     milestones: milestones.map((milestone) => ({ ...milestone, date: milestone.date.toISOString() })),
@@ -57,14 +61,7 @@ function toProjectWrite(input: ProjectInput, { actor, reviewStatus, searchText }
     updated_by: actorSchema.parse(actor),
     updated_at: new Date(),
   };
-  return { values, designers };
-}
-
-async function replaceDesigners(tx: Database, projectId: string, designers: readonly string[]): Promise<void> {
-  await tx.delete(projectDesigners).where(eq(projectDesigners.project_id, projectId));
-  if (designers.length > 0) {
-    await tx.insert(projectDesigners).values(designers.map((personId, position) => ({ project_id: projectId, person_id: personId, position })));
-  }
+  return { values, people: { designers, team } };
 }
 
 async function readProject(db: Database, condition: SQL | undefined): Promise<Project | null> {
@@ -74,7 +71,7 @@ async function readProject(db: Database, condition: SQL | undefined): Promise<Pr
 
 /** Creates or updates the project with this slug, so seeds and imports can run twice. */
 export async function upsertProjectBySlug(input: ProjectInput, options: ProjectWriteOptions): Promise<Project> {
-  const { values, designers } = toProjectWrite(input, options);
+  const { values, people } = toProjectWrite(input, options);
   return (await getDb()).transaction(async (tx) => {
     const [saved] = await tx
       .insert(projects)
@@ -83,7 +80,7 @@ export async function upsertProjectBySlug(input: ProjectInput, options: ProjectW
       .returning({ id: projects.id });
     // Safe: an upsert always returns its row.
     const id = saved!.id;
-    await replaceDesigners(tx, id, designers);
+    await replacePeople(tx, id, people);
     const project = await readProject(tx, eq(projects.id, id));
     if (!project) throw new Error(`project ${id} vanished inside its own transaction`);
     return project;
@@ -96,7 +93,7 @@ export async function upsertProjectBySlug(input: ProjectInput, options: ProjectW
  * even when two people save at once.
  */
 export async function insertProject(input: ProjectInput, options: ProjectWriteOptions): Promise<Project | null> {
-  const { values, designers } = toProjectWrite(input, options);
+  const { values, people } = toProjectWrite(input, options);
   return (await getDb()).transaction(async (tx) => {
     const [saved] = await tx
       .insert(projects)
@@ -104,7 +101,7 @@ export async function insertProject(input: ProjectInput, options: ProjectWriteOp
       .onConflictDoNothing({ target: projects.slug })
       .returning({ id: projects.id });
     if (!saved) return null;
-    await replaceDesigners(tx, saved.id, designers);
+    await replacePeople(tx, saved.id, people);
     return readProject(tx, eq(projects.id, saved.id));
   });
 }
@@ -115,7 +112,7 @@ export async function updateProjectById(
   input: ProjectInput,
   options: ProjectWriteOptions,
 ): Promise<Project | null> {
-  const { values, designers } = toProjectWrite(input, options);
+  const { values, people } = toProjectWrite(input, options);
   return (await getDb()).transaction(async (tx) => {
     const [saved] = await tx
       .update(projects)
@@ -123,7 +120,7 @@ export async function updateProjectById(
       .where(and(eq(projects.id, id), eq(projects.slug, values.slug), isNull(projects.deleted_at)))
       .returning({ id: projects.id });
     if (!saved) return null;
-    await replaceDesigners(tx, id, designers);
+    await replacePeople(tx, id, people);
     return readProject(tx, eq(projects.id, id));
   });
 }

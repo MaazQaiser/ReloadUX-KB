@@ -1,6 +1,6 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import type { AskEvent } from "@/schemas/answer";
+import type { AskErrorCode, AskEvent } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
 import { buildAnswerCards, type SubmittedAnswer } from "@/server/agent/answer";
 import { AgentError, runAgent, type AgentFailure, type AgentUsage, type HistoryTurn } from "@/server/agent/loop";
@@ -48,6 +48,8 @@ export async function* streamAgentAnswer(
   user: User,
   signal?: AbortSignal,
   observe?: (summary: TurnSummary) => void,
+  /** The saved chat this turn belongs to; the shown answer is logged with it so the chat reopens as it was. */
+  chatId?: string,
 ): AsyncGenerator<AskEvent> {
   const turnId = crypto.randomUUID();
   const startedAt = Date.now();
@@ -55,7 +57,7 @@ export async function* streamAgentAnswer(
   let answer: SubmittedAnswer | null = null;
   let toolsCalled: string[] = [];
   let usage: AgentUsage = { input: 0, output: 0, models: [] };
-  let failure: string | null = null;
+  let failure: { message: string; code: AskErrorCode } | null = null;
   let failureKind: TurnSummary["failure"];
 
   yield { type: "status", label: "Reading the question" };
@@ -67,9 +69,9 @@ export async function* streamAgentAnswer(
   } catch (error) {
     if (signal?.aborted) return;
     failureKind = error instanceof AgentError ? error.kind : "error";
-    if (error instanceof AgentError) failure = FAILURE_MESSAGES[error.kind];
-    else if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) failure = BUSY_MESSAGE;
-    else failure = GENERIC_MESSAGE;
+    if (error instanceof AgentError) failure = { message: FAILURE_MESSAGES[error.kind], code: error.kind };
+    else if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) failure = { message: BUSY_MESSAGE, code: "busy" };
+    else failure = { message: GENERIC_MESSAGE, code: "server" };
     log.error("agent turn failed", { turnId, userId: user.id, kind: error instanceof AgentError ? error.kind : undefined, error });
   }
 
@@ -86,13 +88,19 @@ export async function* streamAgentAnswer(
     input_tokens: usage.input,
     output_tokens: usage.output,
     preview: false,
+    ...(chatId &&
+      answer &&
+      !failure && {
+        chat_id: chatId,
+        answer: { verdict: answer.verdict, projects: cards.projects, records: cards.records, blocks: [], text: answer.answer },
+      }),
     created_at: new Date(startedAt),
   });
   log.info("agent turn", { turnId, prompt: PROMPT_VERSION, tools: toolsCalled, projects: cards.records.length, ms: Date.now() - startedAt, ...usage });
   observe?.({ turnId, toolsCalled, usage, latencyMs: Date.now() - startedAt, failure: failureKind });
 
   if (!answer || failure) {
-    yield { type: "error", message: failure ?? GENERIC_MESSAGE };
+    yield { type: "error", ...(failure ?? { message: GENERIC_MESSAGE, code: "server" }) };
     return;
   }
   yield { type: "answer", verdict: answer.verdict, projects: cards.projects, records: cards.records };

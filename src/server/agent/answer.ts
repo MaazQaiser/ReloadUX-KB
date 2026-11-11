@@ -1,10 +1,12 @@
 import "server-only";
 import { z } from "zod";
-import { ANSWER_VERDICT } from "@/lib/constants";
+import { ANSWER_VERDICT, PROJECT_STATUS } from "@/lib/constants";
+import { formatYear } from "@/lib/format";
 import { escapeRegExp } from "@/lib/regex";
 import type { AnswerProject, AnswerRecord } from "@/schemas/answer";
 import { slugSchema } from "@/schemas/common";
 import { AI_CONFIG } from "@/server/ai/config";
+import { findPeopleByIds } from "@/server/repositories/people";
 import { findVisibleProjectsBySlugs } from "@/server/repositories/projects";
 import { getCoverUrls } from "@/server/services/visuals";
 
@@ -60,16 +62,24 @@ export function checkAnswer(
 
 const CARD_LINKS = 3;
 
-/** Answer cards built from the database, never from the model's text, so names, tags and links are real. */
-export async function buildAnswerCards(answer: SubmittedAnswer): Promise<{ projects: AnswerProject[]; records: AnswerRecord[] }> {
+/**
+ * Answer cards built from the database, never from the model's text, so
+ * names, tags, people and links are real. Order follows the answer.
+ */
+export async function buildAnswerCards(
+  answer: Pick<SubmittedAnswer, "projects">,
+): Promise<{ projects: AnswerProject[]; records: AnswerRecord[] }> {
   const slugs = answer.projects.map((project) => project.slug);
   const [projects, covers] = await Promise.all([findVisibleProjectsBySlugs(slugs), getCoverUrls(slugs)]);
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
+  const leads = new Map((await findPeopleByIds([...new Set(projects.map((project) => project.lead_designer))])).map((person) => [person.id, person]));
 
   const cards = answer.projects.flatMap(({ slug, why }): AnswerProject[] => {
     const project = bySlug.get(slug);
     if (!project) return [];
     const cover = covers.get(slug);
+    const lead = leads.get(project.lead_designer);
+    const yearDate = project.delivery_date ?? project.start_date;
     return [
       {
         slug,
@@ -79,6 +89,11 @@ export async function buildAnswerCards(answer: SubmittedAnswer): Promise<{ proje
         why,
         links: [...project.figma_files, ...project.prototype_url, ...project.live_url].slice(0, CARD_LINKS),
         ...(cover && { cover_url: cover }),
+        ...(project.client_name && { client_name: project.client_name }),
+        status: PROJECT_STATUS.labels[project.status],
+        ...(yearDate && { year: formatYear(yearDate) }),
+        nda: project.nda,
+        ...(lead && { lead_designer: lead.active ? lead.name : `${lead.name} (former)` }),
       },
     ];
   });

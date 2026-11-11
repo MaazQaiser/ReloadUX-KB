@@ -189,3 +189,17 @@ export function EvalSection() {
     </DetailSection>
   );
 }
+
+/** Where admins review every state of the Ask chat without waiting for one to happen. */
+export function DesignReviewSection() {
+  return (
+    <DetailSection title="Design review">
+      <p className="text-sm text-soft-foreground">
+        Every state of the Ask chat on one page: waiting, each verdict, one-project answers, client-safe text and every failure.{" "}
+        <Link href="/settings/chat-states" className="text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground/40">
+          Open chat states
+        </Link>
+      </p>
+    </DetailSection>
+  );
+}

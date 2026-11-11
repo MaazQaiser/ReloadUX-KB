@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_PERSONAS } from "@/lib/constants";
+import { MAX_PERSONAS, MAX_TEAM_MEMBERS } from "@/lib/constants";
 import { projectInputSchema, projectSchema } from "./project";
 
 const SARA = "64b7f0c2a1b2c3d4e5f60718";
@@ -26,6 +26,7 @@ describe("projectInputSchema", () => {
       business_model: [],
       personas: [],
       designers: [],
+      team: [],
       milestones: [],
       figma_files: [],
       prototype_url: [],
@@ -35,6 +36,25 @@ describe("projectInputSchema", () => {
       visuals: [],
       metrics: [],
     });
+  });
+
+  it("accepts a team, letting one person hold two roles but not the same role twice", () => {
+    const lead = "64b7f0c2a1b2c3d4e5f60719";
+    const team = [
+      { person: lead, role: "delivery_lead" },
+      { person: lead, role: "product_manager" },
+    ];
+    expect(projectInputSchema.parse({ ...minimal, team }).team).toEqual(team);
+    expect(projectInputSchema.safeParse({ ...minimal, team: [team[0], team[0]] }).success).toBe(false);
+  });
+
+  it("rejects an unknown team role and a team over the limit", () => {
+    const person = "64b7f0c2a1b2c3d4e5f60719";
+    expect(projectInputSchema.safeParse({ ...minimal, team: [{ person, role: "intern" }] }).success).toBe(false);
+    const ids = Array.from({ length: MAX_TEAM_MEMBERS + 1 }, (_, index) => index.toString(16).padStart(24, "0"));
+    const team = ids.map((id) => ({ person: id, role: "qa_engineer" }));
+    expect(projectInputSchema.safeParse({ ...minimal, team }).success).toBe(false);
+    expect(projectInputSchema.safeParse({ ...minimal, team: team.slice(1) }).success).toBe(true);
   });
 
   it("trims personas and rejects repeats", () => {

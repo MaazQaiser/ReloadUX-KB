@@ -19,15 +19,22 @@
     {
       "idx": 2,
       "version": "7",
-      "when": 1793975790418,
-      "tag": "0002_notion-connections",
+      "when": 1793983849429,
+      "tag": "0002_project-team",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "7",
-      "when": 1794299294187,
-      "tag": "0003_notion-import-items",
+      "when": 1794299945983,
+      "tag": "0003_chats",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794404545033,
+      "tag": "0004_notion-import",
       "breakpoints": true
     }
   ]

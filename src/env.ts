@@ -211,6 +211,7 @@ export function getIntegrations(): Integrations {
 const aiEnvSchema = z.object({
   ANTHROPIC_API_KEY: z.string().min(20, "looks too short to be an API key").optional(),
   VOYAGE_API_KEY: z.string().min(20, "looks too short to be an API key").optional(),
+  ASK_ANSWERS: z.enum(["agent", "preview"]).optional(),
 });
 
 export interface AiConfig {
@@ -218,11 +219,21 @@ export interface AiConfig {
   anthropicApiKey?: string;
   /** Needed for embeddings and reranking; search falls back to keywords without it. */
   voyageApiKey?: string;
+  /**
+   * "preview" keeps the Ask screen on the preview answers even with a Claude key, for
+   * design demos; the eval still uses the agent. Unset means the agent whenever there's a key.
+   */
+  askAnswers?: "agent" | "preview";
 }
 
 export function parseAiConfig(source: EnvSource): AiConfig {
   const env = parseEnv(aiEnvSchema, source);
-  return { anthropicApiKey: env.ANTHROPIC_API_KEY, voyageApiKey: env.VOYAGE_API_KEY };
+  return { anthropicApiKey: env.ANTHROPIC_API_KEY, voyageApiKey: env.VOYAGE_API_KEY, ...(env.ASK_ANSWERS && { askAnswers: env.ASK_ANSWERS }) };
+}
+
+/** Whether the Ask screen answers with the Claude agent: a key is set and ASK_ANSWERS doesn't ask for the preview. */
+export function askUsesAgent(config: AiConfig = getAiConfig()): boolean {
+  return Boolean(config.anthropicApiKey) && config.askAnswers !== "preview";
 }
 
 let cachedAi: AiConfig | undefined;

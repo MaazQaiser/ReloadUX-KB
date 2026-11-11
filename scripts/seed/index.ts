@@ -7,7 +7,8 @@ const log = logger.child({ script: "seed" });
 
 async function main(): Promise<number> {
   const { values } = parseArgs({ options: { "dry-run": { type: "boolean", default: false } }, strict: true });
-  await seedDatabase({ dryRun: values["dry-run"], log });
+  // Only this command stores the designed screens; tests, evals and e2e seed without them.
+  await seedDatabase({ dryRun: values["dry-run"], log, visuals: true });
   return 0;
 }
 

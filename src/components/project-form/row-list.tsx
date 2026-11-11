@@ -24,9 +24,12 @@ export function RowList<K extends string>({
   onChange,
   errors,
   addLabel,
+  hint,
 }: {
   path: string;
   legend: string;
+  /** A line under the legend on how to fill the rows in. */
+  hint?: string;
   columns: Column<K>[];
   rows: Record<K, string>[];
   onChange: (rows: Record<K, string>[]) => void;
@@ -34,6 +37,7 @@ export function RowList<K extends string>({
   addLabel: string;
 }) {
   const idFor = useFieldId();
+  const hintId = hint ? `${idFor(path)}-hint` : undefined;
   const blank = Object.fromEntries(columns.map((column) => [column.key, ""])) as Record<K, string>;
 
   function update(index: number, key: K, value: string) {
@@ -43,6 +47,11 @@ export function RowList<K extends string>({
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1.5 text-sm font-medium">{legend}</legend>
+      {hint && (
+        <p id={hintId} className="-mt-1 mb-1 text-sm text-muted-foreground">
+          {hint}
+        </p>
+      )}
       {rows.map((row, index) => (
         <div key={index} className="flex flex-col gap-2 sm:flex-row sm:items-start">
           {columns.map((column) => {
@@ -61,7 +70,7 @@ export function RowList<K extends string>({
                   placeholder={column.placeholder ?? column.label}
                   onChange={(event) => update(index, column.key, event.target.value)}
                   aria-invalid={error ? true : undefined}
-                  aria-describedby={error ? `${id}-error` : undefined}
+                  aria-describedby={[error && `${id}-error`, hintId].filter(Boolean).join(" ") || undefined}
                 />
                 <FieldError path={cellPath} error={error} />
               </div>

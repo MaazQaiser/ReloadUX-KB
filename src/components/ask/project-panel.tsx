@@ -3,14 +3,17 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getProjectBriefAction } from "@/app/(app)/actions";
+import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { CompletenessMeter } from "@/components/project-detail/completeness-meter";
+import { DetailSection, Field, FieldList, NotRecorded } from "@/components/project-detail/section";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetEyebrow, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDate, formatWeeks } from "@/lib/format";
 import type { ProjectBrief } from "@/server/services/project-brief";
+import { ThinkingDots } from "./thinking-dots";
 
 type Load = { state: "loading" } | { state: "ready"; brief: ProjectBrief } | { state: "error"; message: string };
 
@@ -67,12 +70,14 @@ export function ProjectPanel({ slug, onClose }: { slug: string | null; onClose: 
               <SheetTitle>{load.state === "error" ? "Project unavailable" : "Loading project…"}</SheetTitle>
               <SheetDescription>{load.state === "error" ? load.message : "Fetching the record."}</SheetDescription>
             </SheetHeader>
+            {/* Pulse waits with a phrase and dots, never a shimmering skeleton. */}
             {load.state === "loading" && (
-              <div className="flex flex-col gap-4 p-6" aria-hidden>
-                <Skeleton className="aspect-[16/10] w-full" />
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-4 w-1/2" />
-              </div>
+              <SheetBody>
+                <p className="flex items-center gap-2 text-sm text-foreground/80">
+                  Opening the record…
+                  <ThinkingDots />
+                </p>
+              </SheetBody>
             )}
           </>
         )}
@@ -81,22 +86,37 @@ export function ProjectPanel({ slug, onClose }: { slug: string | null; onClose: 
   );
 }
 
+/** Tags as the project page shows them: grey pills in a ruled row. */
+function Tags({ values }: { values: readonly string[] }) {
+  if (values.length === 0) return null;
+  return (
+    <ul className="flex flex-wrap gap-1">
+      {values.map((value) => (
+        <li key={value}>
+          <Badge variant="secondary">{value}</Badge>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The record in small, in the project page's language: violet small caps over
+ * ruled rows, the completeness callout, and the serif name in the header.
+ */
 function BriefView({ brief }: { brief: ProjectBrief }) {
   const [cover, ...screens] = brief.screens;
-  const timeline = [
-    ["Started", brief.start_date && formatDate(brief.start_date)],
-    ["Delivered", brief.delivery_date && formatDate(brief.delivery_date)],
-    ["Duration", brief.duration_weeks && formatWeeks(brief.duration_weeks)],
-  ] as const;
+  // Every screen in the panel is one set in the viewer, cover first.
+  const gallery: ViewerImage[] = brief.screens.map((screen) => ({ url: screen.url, caption: screen.caption, figmaLink: screen.figma_link }));
 
   return (
     <>
-      <SheetHeader className="gap-3">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase">
+      <SheetHeader>
+        <SheetEyebrow>
           {brief.industry} · {brief.status}
-        </p>
+        </SheetEyebrow>
         <div className="flex flex-wrap items-center gap-2">
-          <SheetTitle className="text-2xl">{brief.name}</SheetTitle>
+          <SheetTitle>{brief.name}</SheetTitle>
           {brief.nda && <Badge variant="outline">NDA</Badge>}
         </div>
         <SheetDescription>
@@ -105,100 +125,117 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
         </SheetDescription>
       </SheetHeader>
 
-      <div className="flex flex-1 flex-col gap-7 overflow-y-auto p-6">
-        {cover && <Screen url={cover.url} caption={cover.caption} name={brief.name} large />}
+      <SheetBody className="gap-10">
+        <div className="flex flex-col gap-5">
+          {cover && <Screen gallery={gallery} index={0} caption={cover.caption} name={brief.name} large />}
+          <p className="text-[15px] leading-[1.65]">{brief.summary}</p>
+        </div>
 
-        <p className="text-sm leading-relaxed">{brief.summary}</p>
+        <CompletenessMeter completeness={brief.completeness} />
 
-        <Group title="What it is">
-          <Facts
-            rows={[
-              ["Type", brief.product_types],
-              ["Business model", brief.business_model],
-              ["AI", brief.ai_features],
-              ["Flows", brief.flows],
-              ["Services", brief.services],
-            ]}
-          />
-        </Group>
+        <DetailSection as="h3" title="What it is">
+          <FieldList>
+            <Field label="Type">{brief.product_types.length > 0 ? <Tags values={brief.product_types} /> : null}</Field>
+            <Field label="Business model">{brief.business_model.length > 0 ? <Tags values={brief.business_model} /> : null}</Field>
+            <Field label="AI features">{brief.ai_features.length > 0 ? <Tags values={brief.ai_features} /> : null}</Field>
+            <Field label="Flows">{brief.flows.length > 0 ? <Tags values={brief.flows} /> : null}</Field>
+            <Field label="Services">{brief.services.length > 0 ? <Tags values={brief.services} /> : null}</Field>
+          </FieldList>
+        </DetailSection>
 
-        <Group title="Personas">
+        <DetailSection as="h3" title="Personas">
           {brief.personas.length > 0 ? (
-            <ul className="flex flex-col gap-1.5 text-sm">
+            <ul className="border-t border-pulse-rule text-[13px] leading-[1.5]">
               {brief.personas.map((persona) => (
-                <li key={persona} className="rounded-xl bg-muted px-3 py-2">
+                <li key={persona} className="border-b border-pulse-rule py-3">
                   {persona}
                 </li>
               ))}
             </ul>
           ) : (
-            <NotRecorded />
+            <p className="text-[13px]">
+              <NotRecorded />
+            </p>
           )}
-        </Group>
+        </DetailSection>
 
-        <Group title="Who worked on it">
-          <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-            <Row label="Lead designer">{brief.lead_designer}</Row>
-            <Row label="Designers">{brief.designers.length > 0 ? brief.designers.join(", ") : undefined}</Row>
-            <Row label="Account manager">{brief.account_manager}</Row>
-            <Row label="Delivered to">{brief.delivered_to}</Row>
-          </dl>
-        </Group>
-
-        <Group title="Timeline">
-          <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-            {timeline.map(([label, value]) => (
-              <Row key={label} label={label}>
-                {value || undefined}
-              </Row>
+        {/* Names as the project page's Team list shows them. */}
+        <DetailSection as="h3" title="Team">
+          <FieldList>
+            <Field label="Lead designer">{brief.lead_designer}</Field>
+            <Field label="Designers">{brief.designers.length > 0 ? brief.designers.join(", ") : null}</Field>
+            <Field label="Account manager">{brief.account_manager}</Field>
+            {brief.team.map((member) => (
+              <Field key={member.role} label={member.role}>
+                {member.people.join(", ")}
+              </Field>
             ))}
-          </dl>
-        </Group>
+            <Field label="Delivered to">{brief.delivered_to}</Field>
+          </FieldList>
+        </DetailSection>
+
+        <DetailSection as="h3" title="Timeline">
+          <FieldList>
+            <Field label="Started">{brief.start_date && formatDate(brief.start_date)}</Field>
+            <Field label="Delivered">{brief.delivery_date && formatDate(brief.delivery_date)}</Field>
+            <Field label="Duration">{brief.duration_weeks && formatWeeks(brief.duration_weeks)}</Field>
+          </FieldList>
+        </DetailSection>
 
         {(brief.what_we_did || brief.outcomes) && (
-          <Group title="The work">
-            <div className="flex flex-col gap-3 text-sm leading-relaxed text-foreground/80">
+          <DetailSection as="h3" title="The work">
+            <div className="flex flex-col gap-3 text-[13px] leading-[1.6] text-pulse-secondary">
               {brief.what_we_did && <p>{brief.what_we_did}</p>}
               {brief.outcomes && <p>{brief.outcomes}</p>}
             </div>
-          </Group>
+          </DetailSection>
         )}
 
-        <Group title="Links">
+        <DetailSection as="h3" title="Links">
           {brief.links.length > 0 ? (
-            <ul className="flex flex-col gap-1.5 text-sm">
-              {brief.links.map(({ group, link }) => (
-                <li key={link.url}>
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 text-foreground/80 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground hover:decoration-foreground/40"
-                  >
-                    <span className="text-pulse-muted">{group}:</span> {link.label}
-                    <ExternalLink aria-hidden className="size-3" />
-                    <span className="sr-only">(opens in a new tab)</span>
-                  </a>
-                </li>
+            <FieldList>
+              {[...new Set(brief.links.map((item) => item.group))].map((group) => (
+                <Field key={group} label={group}>
+                  <ul className="flex flex-col gap-1">
+                    {brief.links
+                      .filter((item) => item.group === group)
+                      .map(({ link }) => (
+                        <li key={link.url}>
+                          <a
+                            href={link.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 underline decoration-border underline-offset-4 transition-colors duration-300 hover:decoration-foreground/40"
+                          >
+                            {link.label}
+                            <ExternalLink aria-hidden className="size-3 text-foreground/50" />
+                            <span className="sr-only">(opens in a new tab)</span>
+                          </a>
+                        </li>
+                      ))}
+                  </ul>
+                </Field>
               ))}
-            </ul>
+            </FieldList>
           ) : (
-            <NotRecorded />
+            <p className="text-[13px]">
+              <NotRecorded />
+            </p>
           )}
-        </Group>
+        </DetailSection>
 
         {screens.length > 0 && (
-          <Group title="More screens">
+          <DetailSection as="h3" title="More screens">
             <ul className="grid grid-cols-2 gap-3">
-              {screens.map((screen) => (
+              {screens.map((screen, index) => (
                 <li key={screen.url}>
-                  <Screen url={screen.url} caption={screen.caption} name={brief.name} />
+                  <Screen gallery={gallery} index={index + 1} caption={screen.caption} name={brief.name} />
                 </li>
               ))}
             </ul>
-          </Group>
+          </DetailSection>
         )}
-      </div>
+      </SheetBody>
 
       <SheetFooter>
         <Link href={`/projects/${brief.slug}`} className={buttonVariants({ className: "w-full font-bold sm:w-auto" })}>
@@ -210,56 +247,14 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
   );
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Screen({ gallery, index, caption, name, large = false }: { gallery: ViewerImage[]; index: number; caption?: string; name: string; large?: boolean }) {
+  const url = gallery[index]?.url ?? "";
   return (
-    <section className="flex flex-col gap-3">
-      <h3 className="text-xs tracking-wide text-pulse-muted uppercase">{title}</h3>
-      {children}
-    </section>
-  );
-}
-
-function Facts({ rows }: { rows: [string, string[]][] }) {
-  return (
-    <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2.5 text-sm">
-      {rows.map(([label, values]) => (
-        <Row key={label} label={label}>
-          {values.length > 0 ? (
-            <span className="flex flex-wrap gap-1.5">
-              {values.map((value) => (
-                <Badge key={value} variant="outline">
-                  {value}
-                </Badge>
-              ))}
-            </span>
-          ) : undefined}
-        </Row>
-      ))}
-    </dl>
-  );
-}
-
-function Row({ label, children }: { label: string; children?: ReactNode }) {
-  return (
-    <>
-      <dt className="text-foreground/60">{label}</dt>
-      <dd className="min-w-0">{children ?? <NotRecorded />}</dd>
-    </>
-  );
-}
-
-/** The spec's rule for gaps: say so plainly rather than leave a blank or guess. */
-function NotRecorded() {
-  return <span className="text-sm text-pulse-muted italic">not recorded</span>;
-}
-
-function Screen({ url, caption, name, large = false }: { url: string; caption?: string; name: string; large?: boolean }) {
-  return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className="block cursor-zoom-in rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/15">
-      <span className={`relative block overflow-hidden rounded-xl border bg-muted shadow-pulse-soft ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
+    <ViewImageButton images={gallery} index={index} label={`View ${caption ?? `screen from ${name}`}`} className="block w-full outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none">
+      {/* Square and ruled, like the sheet around it and every record image. */}
+      <span className={`relative block overflow-hidden border border-pulse-rule bg-muted ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
         <Image src={url} alt={caption ?? `Screenshot from ${name}`} fill sizes={large ? "512px" : "240px"} unoptimized className="object-cover object-top" />
       </span>
-      <span className="sr-only">Open full size (new tab)</span>
-    </a>
+    </ViewImageButton>
   );
 }

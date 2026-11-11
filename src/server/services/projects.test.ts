@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Person } from "@/schemas/person";
 import type { Project, ProjectInput } from "@/schemas/project";
+import type { Visual } from "@/schemas/visual";
 import * as peopleRepository from "@/server/repositories/people";
 import * as projectsRepository from "@/server/repositories/projects";
+import * as visualsRepository from "@/server/repositories/visuals";
 import {
   createProject,
   deleteProject,
@@ -16,6 +18,7 @@ import {
 
 vi.mock("@/server/repositories/people");
 vi.mock("@/server/repositories/projects");
+vi.mock("@/server/repositories/visuals");
 vi.mock("@/server/services/tags", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/server/services/tags")>()),
   getTagCatalog: async () => (await import("@/lib/tag-catalog")).builtInCatalog(),
@@ -50,6 +53,7 @@ const stored: Project = {
   status: "delivered",
   product_types: ["web_app"],
   designers: [ALI],
+  team: [],
   id: "64b7f0c2a1b2c3d4e5f60720",
   review_status: "approved",
   ...AUDIT,
@@ -64,6 +68,7 @@ function projectDefaults() {
     business_model: [],
     personas: [],
     designers: [],
+    team: [],
     milestones: [],
     figma_files: [],
     prototype_url: [],
@@ -139,6 +144,7 @@ describe("getProjectDetail", () => {
       lead_designer: person(SARA, "Sara"),
       designers: [person(ALI, "Ali")],
       account_manager: person(OMAR, "Omar"),
+      team: [],
     });
     expect(detail?.completeness.missing).not.toContain("designers");
     expect(detail?.completeness.missing).toContain("figma_files");
@@ -150,7 +156,30 @@ describe("getProjectDetail", () => {
 
     const detail = await getProjectDetail("elia-wellness");
 
-    expect(detail?.people).toEqual({ lead_designer: null, designers: [], account_manager: null });
+    expect(detail?.people).toEqual({ lead_designer: null, designers: [], account_manager: null, team: [] });
+  });
+
+  it("resolves the team in listed order, leaving out people who no longer exist", async () => {
+    const NOOR = "64b7f0c2a1b2c3d4e5f6071b";
+    const GONE = "64b7f0c2a1b2c3d4e5f6071c";
+    vi.mocked(projectsRepository.findProjectBySlug).mockResolvedValue({
+      ...stored,
+      team: [
+        { person: NOOR, role: "delivery_lead" },
+        { person: GONE, role: "qa_engineer" },
+        { person: ALI, role: "front_end_developer" },
+      ],
+    });
+    vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([person(SARA, "Sara"), person(ALI, "Ali"), person(NOOR, "Noor")]);
+
+    const detail = await getProjectDetail("elia-wellness");
+
+    expect(peopleRepository.findPeopleByIds).toHaveBeenCalledWith([SARA, ALI, OMAR, NOOR, GONE]);
+    expect(detail?.people.team).toEqual([
+      { role: "delivery_lead", person: person(NOOR, "Noor") },
+      { role: "front_end_developer", person: person(ALI, "Ali") },
+    ]);
+    expect(detail?.completeness.missing).not.toContain("team");
   });
 });
 
@@ -159,6 +188,20 @@ describe("listProjectsForGrid", () => {
     const second = { ...stored, id: "64b7f0c2a1b2c3d4e5f60721", slug: "other", lead_designer: ALI };
     vi.mocked(projectsRepository.listProjects).mockResolvedValue({ items: [stored, second, stored], total: 50 });
     vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([person(SARA, "Sara")]);
+    const now = new Date();
+    const cover: Visual = {
+      id: "64b7f0c2a1b2c3d4e5f60730",
+      project_id: second.id,
+      image_key: "projects/other/0b6f1c1e-5c47-4b5e-9a39-1d3c8f2a9b10.jpg",
+      source: "upload",
+      order: 0,
+      is_cover: true,
+      created_by: "system:test",
+      created_at: now,
+      updated_by: "system:test",
+      updated_at: now,
+    };
+    vi.mocked(visualsRepository.findCoverVisuals).mockResolvedValue(new Map([[second.id, cover]]));
 
     const page = await listProjectsForGrid({ industry: "healthcare" }, { page: 2, page_size: 24 });
 
@@ -166,12 +209,15 @@ describe("listProjectsForGrid", () => {
     expect(peopleRepository.findPeopleByIds).toHaveBeenCalledTimes(1);
     expect(peopleRepository.findPeopleByIds).toHaveBeenCalledWith([SARA, ALI]);
     expect(page.items.map((item) => item.leadDesigner?.name ?? null)).toEqual(["Sara", null, "Sara"]);
+    expect(visualsRepository.findCoverVisuals).toHaveBeenCalledTimes(1);
+    expect(page.items.map((item) => item.coverUrl)).toEqual([null, `/api/files/${cover.image_key}`, null]);
     expect(page).toMatchObject({ total: 50, page: 2, pageCount: 3 });
   });
 
   it("reports one page when there are no results", async () => {
     vi.mocked(projectsRepository.listProjects).mockResolvedValue({ items: [], total: 0 });
     vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([]);
+    vi.mocked(visualsRepository.findCoverVisuals).mockResolvedValue(new Map());
 
     expect(await listProjectsForGrid({}, { page: 1, page_size: 24 })).toEqual({
       items: [],
@@ -285,6 +331,7 @@ describe("listProjectsForGrid sorted least complete first", () => {
     const low = { ...stored, id: "64b7f0c2a1b2c3d4e5f60724", slug: "low", designers: [] };
     vi.mocked(projectsRepository.listAllMatchingProjects).mockResolvedValue([full, mid, low]);
     vi.mocked(peopleRepository.findPeopleByIds).mockResolvedValue([]);
+    vi.mocked(visualsRepository.findCoverVisuals).mockResolvedValue(new Map());
 
     const page = await listProjectsForGrid({ sort: "least_complete" }, { page: 1, page_size: 2 });
 
