@@ -1,40 +1,75 @@
 import Image from "next/image";
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Maximize2 } from "lucide-react";
+import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { TagBadges } from "@/components/tag-badges";
 import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
+import { RECORD_EYEBROW } from "./pulse-classes";
 
 // Built-in labels are enough here; a value added in Settings falls back to a readable key.
 const BUILT_IN = builtInCatalog();
 
-/** A matching project in an answer. The whole card opens the project panel; its links still work on their own. */
+/**
+ * A matching project in an answer: enough to judge the match without opening
+ * it (who, when, what, why). It's the same square record card as the Projects
+ * grid, so a project looks the same wherever it appears. The whole card opens
+ * the project panel; its links still work on their own.
+ */
 export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject; onOpen: (slug: string) => void }) {
+  const meta = [tagLabel(BUILT_IN.industry, project.industry), project.status, project.year].filter(Boolean).join(" · ");
   return (
-    <article className="relative flex h-full flex-col gap-3 rounded-2xl border bg-card p-3 pb-5 shadow-pulse-soft transition-all duration-300 ease-pulse focus-within:-translate-y-0.5 focus-within:shadow-pulse-soft-lg hover:-translate-y-0.5 hover:shadow-pulse-soft-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="relative flex h-full flex-col border border-pulse-rule bg-card transition-all duration-300 ease-pulse focus-within:-translate-y-0.5 focus-within:shadow-pulse-soft-lg hover:-translate-y-0.5 hover:shadow-pulse-soft-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       {project.cover_url && (
-        <div className="relative aspect-[16/10] overflow-hidden rounded-xl border bg-muted">
+        // Above the card's stretched button: the cover opens the image, the rest of the card opens the project.
+        <ViewImageButton
+          images={[{ url: project.cover_url, caption: `${project.name}: cover screen`, project: { slug: project.slug, name: project.name }, nda: project.nda }]}
+          label={`View ${project.name}'s cover screen`}
+          // Edge to edge, so there's one frame, not a card inside a card.
+          className="group/cover relative z-10 block aspect-[16/10] overflow-hidden border-b border-pulse-rule bg-muted outline-none focus-visible:ring-4 focus-visible:ring-ring/15 focus-visible:ring-inset"
+        >
           {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
           <Image src={project.cover_url} alt="" fill sizes="(min-width: 640px) 400px, 100vw" unoptimized className="object-cover object-top" />
-        </div>
-      )}
-      <div className="flex flex-col gap-3 px-2">
-        <p className="text-xs tracking-wide text-pulse-muted uppercase">{tagLabel(BUILT_IN.industry, project.industry)}</p>
-        <h3 className="text-base leading-snug font-medium">
-          {/* The stretched button makes the whole card open the panel with one tab stop. */}
-          <button
-            type="button"
-            onClick={() => onOpen(project.slug)}
-            aria-haspopup="dialog"
-            className="text-left after:absolute after:inset-0 after:rounded-2xl focus:outline-none focus-visible:after:ring-4 focus-visible:after:ring-ring/15"
+          <span
+            aria-hidden
+            className="absolute top-2 right-2 grid size-8 place-items-center rounded-full bg-background/85 text-foreground/80 opacity-0 shadow-pulse-soft backdrop-blur transition-opacity duration-300 group-hover/cover:opacity-100 group-focus-visible/cover:opacity-100 motion-reduce:transition-none"
           >
-            {project.name}
-            <span className="sr-only">: show project details</span>
-          </button>
-        </h3>
+            <Maximize2 className="size-4" />
+          </span>
+        </ViewImageButton>
+      )}
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <p className={RECORD_EYEBROW}>{meta}</p>
+          {project.nda && (
+            <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-foreground/70 uppercase">
+              NDA
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
+          <h3 className="font-heading text-xl leading-[1.15] font-bold tracking-[-0.02em] break-words">
+            {/* The stretched button makes the whole card open the panel with one tab stop. */}
+            <button
+              type="button"
+              onClick={() => onOpen(project.slug)}
+              aria-haspopup="dialog"
+              className="text-left after:absolute after:inset-0 focus:outline-none focus-visible:after:ring-4 focus-visible:after:ring-ring/15"
+            >
+              {project.name}
+              <span className="sr-only">: show project details</span>
+            </button>
+          </h3>
+          {project.client_name && <p className="text-sm text-pulse-secondary">{project.client_name}</p>}
+        </div>
         <p className="text-sm leading-relaxed text-foreground/70">{project.why}</p>
         <TagBadges list={BUILT_IN.product_types} values={project.product_types} variant="outline" />
+        {project.lead_designer && (
+          <p className="text-[13px] text-pulse-tertiary">
+            Lead <span className="text-foreground">{project.lead_designer}</span>
+          </p>
+        )}
         {project.links.length > 0 && (
-          <ul className="relative z-10 mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-sm">
+          <ul className="relative z-10 mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-pulse-rule pt-3 text-sm">
             {project.links.map((link) => (
               <li key={link.url}>
                 <a

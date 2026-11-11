@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { idSchema, slugSchema } from "./common";
-import { answerVerdictSchema } from "./answer";
+import { answerVerdictSchema, feedbackReasonSchema } from "./answer";
+import { storedAnswerSchema } from "./chat";
 
 /** One Ask turn, logged for analytics and the learning loop (SPEC.md: conversations). */
 export const conversationSchema = z.object({
@@ -18,8 +19,11 @@ export const conversationSchema = z.object({
   // A canned preview answer, not the agent: kept out of answer-quality stats.
   preview: z.boolean(),
   feedback: z
-    .object({ rating: z.enum(["up", "down"]), note: z.string().optional(), at: z.date() })
+    .object({ rating: z.enum(["up", "down"]), reason: feedbackReasonSchema.optional(), note: z.string().optional(), at: z.date() })
     .optional(),
+  // The saved chat and what the person saw; both empty for turns from before chats were kept, and for tours.
+  chat_id: idSchema.optional(),
+  answer: storedAnswerSchema.optional(),
   created_at: z.date(),
 });
 

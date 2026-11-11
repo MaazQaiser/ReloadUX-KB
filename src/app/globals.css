@@ -52,6 +52,16 @@
   --radius-2xl: 16px;
   --radius-3xl: 24px;
   --radius-4xl: 32px;
+  /* The guided tour's step progress: fills left to right over the time set inline (animation-duration). */
+  --animate-tour-fill: tour-fill linear forwards;
+  @keyframes tour-fill {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
   /* Pulse's "still working" dots: each rises 4px and settles, staggered by 150ms. */
   --animate-thinking-dot: thinking-dot 0.7s ease-in-out infinite;
   @keyframes thinking-dot {
@@ -110,6 +120,8 @@
   --sidebar-ring: var(--pulse-ink);
   /* How strong the violet light behind every page is; dark needs more to show on near-black. */
   --page-hue: 9%;
+  /* The faint violet light from the top: behind every page, and at the head of every drawer. */
+  --page-aura-top: radial-gradient(70% 45% at 50% -8%, color-mix(in oklab, var(--pulse-accent) var(--page-hue), transparent), transparent 70%);
 }
 
 .dark {
@@ -125,7 +137,7 @@
     @apply bg-background text-foreground;
     /* A faint violet light from the top, and a softer one low on the right, fixed behind the content. */
     background-image:
-      radial-gradient(70% 45% at 50% -8%, color-mix(in oklab, var(--pulse-accent) var(--page-hue), transparent), transparent 70%),
+      var(--page-aura-top),
       radial-gradient(45% 40% at 100% 100%, color-mix(in oklab, var(--pulse-accent) calc(var(--page-hue) * 0.6), transparent), transparent 70%);
     background-attachment: fixed;
     transition:
@@ -139,6 +151,24 @@
     background: var(--pulse-ink);
     color: var(--pulse-surface);
   }
+}
+
+/* The theme switch is one view transition (components/theme/theme-switch.ts): the old page stays put and
+   the new theme is revealed over it in a circle from the button, instead of the default crossfade. The
+   group's own animation is off too, so nothing else moves or blends while the circle grows. */
+html.theme-switching::view-transition-group(root),
+html.theme-switching::view-transition-old(root),
+html.theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html.theme-switching::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* A drawer carries the page's light at its head, so it reads as part of the same place. */
+@utility page-aura {
+  background-image: var(--page-aura-top);
 }
 
 /* The ask bar's stroke: a violet edge lit at the top-left and bottom-right corners, with a soft

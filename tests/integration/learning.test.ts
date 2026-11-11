@@ -53,6 +53,18 @@ describe("conversations", () => {
   });
 });
 
+describe("feedback reasons", () => {
+  it("stores the reason with the rating and reads it back", async () => {
+    await insertConversation(turn("55555555-5555-4555-8555-555555555555", NOW, false));
+    const saved = await setConversationFeedback("55555555-5555-4555-8555-555555555555", USER, {
+      rating: "down",
+      reason: "missing_project",
+      note: "Fluentry is missing",
+    });
+    expect(saved?.feedback).toMatchObject({ rating: "down", reason: "missing_project", note: "Fluentry is missing" });
+  });
+});
+
 describe("knowledge gaps and verified answers", () => {
   it("lists open gaps and resolves each once", async () => {
     await insertGap({ question: "Have we built a VR game?", reason: "thumbs_down", user_id: USER });

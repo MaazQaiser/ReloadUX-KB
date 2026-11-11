@@ -34,6 +34,34 @@ describe("getProjectBrief", () => {
     expect(brief?.links.map(({ group }) => group)).toEqual(["Figma", "Prototype", "Live"]);
   });
 
+  it("carries the team by role, the story, the year and what the record is missing", async () => {
+    const brief = await getProjectBrief("admitly");
+
+    expect(brief?.year).toBe(2025);
+    expect(brief?.team).toEqual([
+      { role: "Delivery lead", people: ["Usman Raza"] },
+      { role: "Product manager", people: ["Mehwish Khan"] },
+      { role: "UX researcher", people: ["Rabia Anwar"] },
+      { role: "Front-end developer", people: ["Faisal Javed"] },
+      { role: "Back-end developer", people: ["Kamran Aziz"] },
+      { role: "QA engineer", people: ["Nida Farooq"] },
+    ]);
+    expect(brief?.links.map(({ group }) => group)).toEqual(["Figma", "Figma", "Prototype", "Live", "Case study", "Drive"]);
+    expect(brief?.metrics).toHaveLength(3);
+    expect(brief?.testimonial).toContain("Priya Nair");
+    expect(brief?.screens_total).toBe(0);
+    expect(brief?.missing).toEqual(["visuals"]);
+  });
+
+  it("uses the start year for an ongoing project and lists its gaps", async () => {
+    const brief = await getProjectBrief("learnloop");
+
+    expect(brief?.status).toBe("ongoing");
+    expect(brief?.year).toBe(2026);
+    expect(brief?.team).toEqual([]);
+    expect(brief?.missing).toContain("case study");
+  });
+
   it("returns null for a project that isn't in the library", async () => {
     expect(await getProjectBrief("no-such-project")).toBeNull();
   });

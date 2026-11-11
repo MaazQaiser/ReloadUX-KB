@@ -68,7 +68,7 @@ describe("streamAgentAnswer", () => {
 
   it("turns a refusal into a friendly error and still logs the turn", async () => {
     const events = await collect(scripted(reply([], "refusal")), "Something odd");
-    expect(events.at(-1)).toEqual({ type: "error", message: expect.stringContaining("rephrasing") });
+    expect(events.at(-1)).toEqual({ type: "error", message: expect.stringContaining("rephrasing"), code: "refused" });
     const [logged] = await (await getDb()).select().from(conversations).where(eq(conversations.question, "Something odd"));
     expect(logged).toMatchObject({ verdict: null, project_slugs: [], preview: false });
   });

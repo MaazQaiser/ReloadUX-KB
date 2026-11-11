@@ -21,7 +21,8 @@ const DATA_DIR = resolve(".data/e2e-pglite");
 const EMULATOR_HOST = "127.0.0.1:9199";
 export const E2E_ADMIN_EMAIL = "admin@reloadux.com";
 // New accounts wait for an admin's approval; these stand in for teammates already let in.
-const E2E_VIEWER_EMAILS = ["viewer@reloadux.com", "returning@reloadux.com", "leaving@reloadux.com"];
+// sehar@ plays the guided tour end to end and ali@ keeps saved chats, each with a question budget of their own (12 a minute).
+const E2E_VIEWER_EMAILS = ["viewer@reloadux.com", "returning@reloadux.com", "leaving@reloadux.com", "sehar@reloadux.com", "ali@reloadux.com"];
 const log = logger.child({ script: "e2e-server" });
 
 function waitForPort(host: string, port: number, timeoutMs: number): Promise<void> {

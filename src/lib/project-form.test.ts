@@ -60,6 +60,27 @@ describe("toProjectInput", () => {
     expect(input.metrics).toEqual([]);
   });
 
+  it("drops blank team rows and keeps a half-filled one so validation flags it", () => {
+    const input = toProjectInput(
+      {
+        ...filled,
+        team: [
+          { role: "delivery_lead", person: SARA },
+          { role: "", person: "" },
+          { role: "qa_engineer", person: "" },
+        ],
+      },
+      "calmly-care",
+    );
+    expect(input.team).toEqual([
+      { role: "delivery_lead", person: SARA },
+      { role: "qa_engineer", person: "" },
+    ]);
+    const parsed = projectInputSchema.safeParse(input);
+    expect(parsed.success).toBe(false);
+    expect(parsed.error?.issues[0]?.path).toEqual(["team", 1, "person"]);
+  });
+
   it("only sets delivered_to when a name is given", () => {
     expect(toProjectInput({ ...filled, delivered_to_role: "CTO" }, "x").delivered_to).toBeUndefined();
     expect(toProjectInput({ ...filled, delivered_to_name: "Dana", delivered_to_role: "" }, "x").delivered_to).toEqual({
@@ -77,6 +98,7 @@ describe("toFormValues", () => {
         client_name: "Calmly Health",
         delivery_date: "2025-03-14",
         delivered_to_name: "Dana",
+        team: [{ role: "delivery_lead", person: SARA }],
         milestones: [{ name: "Sign-off", date: "2025-02-21" }],
         live_url: [{ label: "App", url: "https://example.com/app" }],
       },
@@ -97,6 +119,7 @@ describe("toFormValues", () => {
       delivery_date: "2025-03-14",
       start_date: "",
       delivered_to_name: "Dana",
+      team: [{ role: "delivery_lead", person: SARA }],
       milestones: [{ name: "Sign-off", date: "2025-02-21" }],
     });
     expect(toProjectInput(values, "calmly-care")).toEqual(input);

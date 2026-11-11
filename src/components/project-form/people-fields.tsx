@@ -6,22 +6,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { PERSON_ROLE } from "@/lib/constants";
-import type { PersonRole } from "@/schemas/tags";
+import { PERSON_ROLE, TEAM_ROLE } from "@/lib/constants";
+import type { PersonRole, TeamRole } from "@/schemas/tags";
 import type { ProjectFormValues } from "@/schemas/project-form";
 import { ChipGroup, SelectField, TextField, useFieldId } from "./fields";
+import { optionsFor } from "./people-options";
+import { TeamFields } from "./team-fields";
 
 type PeopleValues = Pick<
   ProjectFormValues,
-  "lead_designer" | "designers" | "account_manager" | "delivered_to_name" | "delivered_to_role"
+  "lead_designer" | "designers" | "account_manager" | "team" | "delivered_to_name" | "delivered_to_role"
 >;
 
-/** People who can fill a role: active ones, plus anyone already selected (who may have left since). */
-function optionsFor(people: FormPerson[], role: PersonRole, selected: readonly string[]) {
-  return people
-    .filter((person) => person.roles.includes(role) && (person.active || selected.includes(person.id)))
-    .map((person) => ({ value: person.id, label: person.active ? person.name : `${person.name} (former)` }));
-}
+const isTeamRole = (role: PersonRole): role is TeamRole => (TEAM_ROLE.keys as readonly string[]).includes(role);
 
 function AddPerson({ onAdded }: { onAdded: (person: FormPerson, existed: boolean) => void }) {
   const [name, setName] = useState("");
@@ -98,9 +95,13 @@ export function PeopleFields({
         : [...current, person].sort((a, b) => a.name.localeCompare(b.name)),
     );
     // Fill the most likely empty slot so adding someone takes one click.
+    const teamRole = person.roles.find(isTeamRole);
     if (person.roles.includes("designer") && !values.lead_designer) set("lead_designer", person.id);
     else if (person.roles.includes("designer")) set("designers", [...new Set([...values.designers, person.id])]);
     else if (person.roles.includes("account_manager") && !values.account_manager) set("account_manager", person.id);
+    else if (teamRole && !values.team.some((row) => row.person === person.id && row.role === teamRole)) {
+      set("team", [...values.team, { role: teamRole, person: person.id }]);
+    }
   }
 
   return (
@@ -137,6 +138,7 @@ export function PeopleFields({
         onChange={(next) => set("designers", next)}
         error={errors.designers}
       />
+      <TeamFields rows={values.team} onChange={(rows) => set("team", rows)} people={people} errors={errors} />
       <AddPerson onAdded={added} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField

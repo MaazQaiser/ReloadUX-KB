@@ -1,7 +1,8 @@
 import "server-only";
-import { and, count, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, eq, gte, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import { conversations } from "@/server/db/schema";
+import type { FeedbackReason } from "@/schemas/answer";
 import { conversationSchema, type Conversation, type NewConversation } from "@/schemas/conversation";
 import { fromRow, newId } from "./rows";
 
@@ -16,11 +17,21 @@ export async function insertConversation(turn: NewConversation): Promise<void> {
   await (await getDb()).insert(conversations).values({ id: newId(), ...fields });
 }
 
+/** A saved chat's turns, oldest first. Scoped to the owner too, so a chat id alone never reads anyone else's turns. */
+export async function listChatTurns(chatId: string, userId: string): Promise<Conversation[]> {
+  const rows = await (await getDb())
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.chat_id, chatId), eq(conversations.user_id, userId)))
+    .orderBy(asc(conversations.created_at));
+  return rows.map(toConversation);
+}
+
 /** Stores a rating on the asker's own turn; null if the turn isn't theirs or doesn't exist. */
 export async function setConversationFeedback(
   turnId: string,
   userId: string,
-  feedback: { rating: "up" | "down"; note?: string },
+  feedback: { rating: "up" | "down"; reason?: FeedbackReason; note?: string },
 ): Promise<Conversation | null> {
   const [saved] = await (await getDb())
     .update(conversations)

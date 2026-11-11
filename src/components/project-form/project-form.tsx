@@ -202,10 +202,12 @@ function ProjectFormFields(props: FormProps) {
         <RowList
           path="metrics"
           legend="Metrics"
+          // Number first, then what moved and which way, so a row reads like the result it shows: "27% more signups completed".
           columns={[
-            { key: "label", label: "Label", placeholder: "e.g. Signup completion" },
-            { key: "value", label: "Value", placeholder: "e.g. +27%" },
+            { key: "value", label: "Value", placeholder: "e.g. 27%" },
+            { key: "label", label: "Label", placeholder: "e.g. more signups completed" },
           ]}
+          hint="Put the direction in the label (more, fewer, faster), so the number reads on its own."
           rows={values.metrics}
           onChange={(rows) => set("metrics", rows)}
           errors={errors}
