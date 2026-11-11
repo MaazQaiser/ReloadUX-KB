@@ -250,8 +250,9 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
 function Screen({ gallery, index, caption, name, large = false }: { gallery: ViewerImage[]; index: number; caption?: string; name: string; large?: boolean }) {
   const url = gallery[index]?.url ?? "";
   return (
-    <ViewImageButton images={gallery} index={index} label={`View ${caption ?? `screen from ${name}`}`} className="block w-full rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-ring/15">
-      <span className={`relative block overflow-hidden rounded-xl border bg-muted shadow-pulse-soft ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
+    <ViewImageButton images={gallery} index={index} label={`View ${caption ?? `screen from ${name}`}`} className="block w-full outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none">
+      {/* Square and ruled, like the sheet around it and every record image. */}
+      <span className={`relative block overflow-hidden border border-pulse-rule bg-muted ${large ? "aspect-[16/10]" : "aspect-[4/3]"}`}>
         <Image src={url} alt={caption ?? `Screenshot from ${name}`} fill sizes={large ? "512px" : "240px"} unoptimized className="object-cover object-top" />
       </span>
     </ViewImageButton>

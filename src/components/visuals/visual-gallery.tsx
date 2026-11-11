@@ -23,7 +23,7 @@ export function VisualGallery({ visuals, projectName, flows }: { visuals: Visual
               images={images}
               index={index}
               label={`View ${visual.caption ?? `screen from ${projectName}`}`}
-              className="block rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/15"
+              className="block outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
             >
               <VisualImage url={visual.url} alt={visual.caption ?? `Screenshot from ${projectName}`} sizes="(min-width: 640px) 50vw, 100vw" />
             </ViewImageButton>

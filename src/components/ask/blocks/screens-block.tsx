@@ -32,7 +32,7 @@ export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens
                 images={images}
                 index={index}
                 label={`View ${alt}${screen.nda ? " (under NDA)" : ""}`}
-                className="relative block aspect-[16/10] overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
+                className="relative block aspect-[16/10] overflow-hidden border border-pulse-rule bg-muted outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
               >
                 {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
                 <Image src={screen.url} alt={alt} fill sizes="(min-width: 768px) 260px, (min-width: 640px) 50vw, 100vw" unoptimized className="object-cover object-top" />

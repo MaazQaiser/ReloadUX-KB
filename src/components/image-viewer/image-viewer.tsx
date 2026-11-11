@@ -107,7 +107,8 @@ export function ImageViewerProvider({ children, onOpenProject }: { children: Rea
                   onClick={() => setActualSize((current) => !current)}
                   aria-label={actualSize ? "Fit to screen" : "Show at actual size"}
                   className={cn(
-                    "shrink-0 overflow-hidden rounded-2xl outline-none animate-in fade-in-0 zoom-in-95 duration-200 focus-visible:ring-4 focus-visible:ring-white/30 motion-reduce:animate-none",
+                    // Pulse's lightbox content has no rounding: the screen shows as it is, square like every record image.
+                    "shrink-0 overflow-hidden outline-none animate-in fade-in-0 zoom-in-95 duration-200 focus-visible:ring-4 focus-visible:ring-white/30 motion-reduce:animate-none",
                     actualSize ? "max-w-none cursor-zoom-out" : "w-full max-w-4xl cursor-zoom-in",
                   )}
                 >

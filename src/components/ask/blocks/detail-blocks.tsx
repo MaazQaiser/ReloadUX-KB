@@ -38,7 +38,7 @@ export function TeamBlock({ block }: { block: BlockOf<"team"> }) {
   );
 }
 
-/** Screens in Pulse's preview size; the caption doubles as alt text. Says so plainly when there are none. */
+/** Screens in Pulse's preview size, square and ruled like all record media; the caption doubles as alt text. Says so plainly when there are none. */
 export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
   return (
     <BlockSection label="Screens">
@@ -53,7 +53,7 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
                   images={block.screens.map((item) => ({ url: item.url, caption: item.caption, project: { slug: block.slug, name: block.name }, figmaLink: item.figma_link }))}
                   index={index}
                   label={`View ${screen.caption ?? `${block.name} screen`}`}
-                  className="relative block aspect-[16/10] overflow-hidden rounded-2xl border bg-muted shadow-pulse-soft outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
+                  className="relative block aspect-[16/10] overflow-hidden border border-pulse-rule bg-muted outline-none transition-shadow duration-300 hover:shadow-pulse-soft-lg focus-visible:ring-4 focus-visible:ring-ring/15 motion-reduce:transition-none"
                 >
                   {/* Our auth-checked file route; Next's optimiser fetches anonymously, so it's skipped. */}
                   <Image src={screen.url} alt={screen.caption ?? `${block.name} screen`} fill sizes="224px" unoptimized className="object-cover object-top" />
