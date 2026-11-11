@@ -1,12 +1,12 @@
 # Answer voice: how the Ask screen speaks
 
-This is the single guide for the words in an answer: the text above the blocks. It defines who is speaking, how answers are shaped, and what each kind of answer says. The preview's answer builder (`src/server/services/preview/`) follows it today. The Claude agent's next prompt (system-v2) will be written from it.
+This is the single guide for the words in an answer: the text above the blocks. It defines who is speaking, how answers are shaped, and what each kind of answer says. The preview's answer builder (`src/server/services/preview/`) follows it, so demos and guided tours show it today. It is also the brief for the engineering team when they move the Claude agent to this voice (section 8).
 
 Decided with Kashif (product lead), 11 Nov 2026:
 
 - **Format:** a rich brief: a bold headline, then short labelled lines and bullets.
 - **Name:** none. It says "I" for its own search ("I couldn't find…") and "we" for reloadux's work ("we built…").
-- **Order:** the preview first; the agent prompt after the eval run is approved.
+- **Scope:** design shows the voice through the preview answers. Moving the real Claude agent to it is engineering work, because it needs a paid eval run.
 
 ---
 
@@ -343,10 +343,12 @@ The voice stays the same; the tone moves with the moment.
 | A thin record | Honest, short | **Worth knowing.** The record stops at a summary so far… |
 | An error | Calm, reassuring (the screen's own messages) | Something went wrong… it's safe to try again. |
 
-## 8. For the agent (system-v2, next)
+## 8. For the engineers: moving the agent to this voice
 
-When the Claude agent moves to this voice:
+When the Claude agent moves to this voice (prompt system-v2, then `pnpm eval`):
 
 - The prompt quotes sections 1–5 and the shapes in 6.
 - `get_project` must return `team`, so "who to ask" can name the delivery lead, PM or researcher.
 - Its `submit_answer.answer` uses the same format; the eval adds cases for invented people, dates and numbers, since the fact check today covers project names only.
+- The agent's answers have cards but no blocks, so its text carries what the blocks would: people, dates and links when asked.
+- Keep what the eval checks for: "not recorded" for a missing field, every project named in a list or count, and links pasted as plain URLs (no markdown links).
