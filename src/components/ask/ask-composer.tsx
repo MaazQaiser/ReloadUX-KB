@@ -7,10 +7,12 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { MAX_QUESTION_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
+import { DictatedText } from "./dictated-text";
 import { MicButton } from "./mic-button";
 import { CHIP, TOUR_TARGET } from "./pulse-classes";
 import { ThinkingDots } from "./thinking-dots";
 import { useDictation } from "./use-dictation";
+import { VoiceWave } from "./voice-wave";
 
 interface ComposerProps {
   value: string;
@@ -36,6 +38,8 @@ interface ComposerProps {
   voice?: boolean;
   /** Shows the listening state without a microphone: the chat states page's example. */
   listening?: boolean;
+  /** The example's words still being heard, at the end of its question. */
+  heard?: string;
 }
 
 function placeholder({ busy, offline, expanded, listening }: { busy: boolean; offline: boolean; expanded: boolean; listening: boolean }) {
@@ -49,10 +53,11 @@ function placeholder({ busy, offline, expanded, listening }: { busy: boolean; of
 /**
  * Pulse's floating glass composer, always mounted: one glass surface (no box
  * inside the box). Closed, it's a slim pill; open, the question gets the full
- * width and a tools row below holds the scope line, the mic and send
- * (AI-native research §4.2). Enter sends, Shift+Enter adds a line, Stop
- * replaces Send while an answer is on its way, and the mic dictates into the
- * box with the browser's own speech recognition (§4.18).
+ * width and a tools row below holds the mic and send (AI-native research
+ * §4.2). Enter sends, Shift+Enter adds a line, Stop replaces Send while an
+ * answer is on its way, and the mic dictates into the box with the browser's
+ * own speech recognition (§4.18): a live wave shows the mic hearing you, and
+ * your words are written in as you speak.
  */
 export function AskComposer({
   value,
@@ -70,10 +75,12 @@ export function AskComposer({
   highlight,
   voice = true,
   listening: showListening = false,
+  heard: exampleHeard = "",
 }: ComposerProps) {
   const [focused, setFocused] = useState(false);
   const dictation = useDictation();
   const listening = dictation.listening || showListening;
+  const heard = dictation.listening ? dictation.heard : exampleHeard;
   // Unique ids, so several composers (the chat states page) keep their labels apart.
   const id = useId();
   const inputId = docked ? "ask-question" : `ask-question-${id}`;
@@ -151,6 +158,7 @@ export function AskComposer({
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
         }}
+        data-listening={listening || undefined}
         className={cn(
           "glow-stroke pointer-events-auto flex w-full flex-col gap-3 rounded-[1.75rem] border bg-background/50 backdrop-blur-xl transition-[max-width,padding,box-shadow] duration-300 ease-pulse motion-reduce:transition-none",
           expanded ? "max-w-[44.1rem] p-3 sm:p-4" : "max-w-md p-1.5",
@@ -175,45 +183,37 @@ export function AskComposer({
         )}
         {/* One surface: the question sits on the glass itself, with no box of its own inside the shell. */}
         <div className={cn("flex gap-2", expanded ? "flex-col" : "items-center")}>
-          <Textarea
-            ref={ref}
-            id={inputId}
-            value={value}
-            maxLength={MAX_QUESTION_LENGTH}
-            onChange={(event) => onChange(event.target.value)}
-            onKeyDown={onKeyDown}
-            placeholder={placeholder({ busy, offline, expanded, listening })}
-            aria-describedby={hintId}
-            className={cn(
-              "resize-none rounded-none border-0 bg-transparent shadow-none hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent md:text-[15px]",
-              expanded ? "max-h-48 min-h-12 px-2 py-1 text-[15px]" : "max-h-10 min-h-10 px-3 py-2.5 text-[15px]",
-            )}
-            rows={1}
-          />
+          {/* While dictating, the words are drawn over the question in the same cell, so they can be shown being written. */}
+          <div className="grid w-full min-w-0">
+            <Textarea
+              ref={ref}
+              id={inputId}
+              value={value}
+              maxLength={MAX_QUESTION_LENGTH}
+              onChange={(event) => onChange(event.target.value)}
+              onKeyDown={onKeyDown}
+              placeholder={placeholder({ busy, offline, expanded, listening })}
+              aria-describedby={hintId}
+              className={cn(
+                "resize-none rounded-none border-0 bg-transparent shadow-none [grid-area:1/1] hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 dark:bg-transparent md:text-[15px]",
+                expanded ? FIELD_OPEN : "max-h-10 min-h-10 px-3 py-2.5 text-[15px]",
+                listening && "text-transparent caret-transparent",
+              )}
+              rows={1}
+            />
+            {listening && <DictatedText text={value} heard={heard} className={FIELD_OPEN} />}
+          </div>
           {/* The tools row. The buttons stay in this one place, open or closed: moving them as the box opens
               would lose a click that opened it (the mic pressed while the box was closed). */}
-          <div className={cn("flex items-center gap-3", expanded && "justify-between pl-2")}>
-            {expanded && (
-              <p role="status" className="flex min-w-0 items-center gap-2 text-xs text-foreground/55 animate-in fade-in-0 slide-in-from-bottom-1 duration-200 motion-reduce:animate-none">
-                {listening ? (
-                  <>
-                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-pulse-accent" />
-                    <span className="truncate">
-                      <span className="text-foreground">Listening…</span> Esc or the mic to stop
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-foreground/35" />
-                    <span className="truncate">From our project records</span>
-                  </>
-                )}
-              </p>
-            )}
+          <div className={cn("flex items-center gap-3", expanded && "justify-end pl-2")}>
+            {listening && <VoiceWave live={dictation.listening} />}
             {actions}
           </div>
         </div>
       </div>
+      <p role="status" className="sr-only">
+        {listening ? "Listening. Esc or the mic to stop." : ""}
+      </p>
       {dictation.error && (
         <p role="alert" className="pointer-events-auto max-w-[44.1rem] text-center text-xs text-foreground/75">
           {dictation.error}
@@ -221,11 +221,20 @@ export function AskComposer({
       )}
       <p id={hintId} className={cn("pointer-events-auto text-center text-xs text-pulse-muted", !expanded && "sr-only")}>
         <span className="sr-only">Answers come only from our project records. </span>
-        Enter to send · Shift+Enter for a new line{busy ? " · Esc to stop" : ""}
+        {listening ? (
+          <>
+            <span className="text-pulse-accent">Listening</span> · Esc or the mic to stop · Enter to send
+          </>
+        ) : (
+          <>Enter to send · Shift+Enter for a new line{busy ? " · Esc to stop" : ""}</>
+        )}
       </p>
     </form>
   );
 }
+
+// The open question's type and padding, shared with the dictated words drawn over it so they line up exactly.
+const FIELD_OPEN = "max-h-48 min-h-12 px-2 py-1 text-[15px]";
 
 // Pulse's round ink send: grows a little on hover and presses in, instead of the usual lift.
 const SEND_BUTTON = "shadow-none hover:translate-y-0 hover:scale-105 hover:shadow-pulse-soft active:scale-90";

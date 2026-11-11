@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dictationError, dictationLanguage, withTranscript } from "./dictation";
+import { dictationError, dictationLanguage, splitHeard, withTranscript } from "./dictation";
 
 describe("withTranscript", () => {
   it("puts what was said after what was typed, with one space", () => {
@@ -12,6 +12,18 @@ describe("withTranscript", () => {
     expect(withTranscript("", "", "have we")).toBe("have we");
     expect(withTranscript("", "have we built a", "")).toBe("have we built a");
     expect(withTranscript("Typed already", "", "  ")).toBe("Typed already");
+  });
+});
+
+describe("splitHeard", () => {
+  it("separates the words still being heard from the settled ones", () => {
+    expect(splitHeard("Show me onboarding screens", "screens")).toEqual({ settled: "Show me onboarding ", hearing: "screens" });
+    expect(splitHeard("have we", " have we ")).toEqual({ settled: "", hearing: "have we" });
+  });
+
+  it("treats everything as settled when nothing is being heard, or the text was edited since", () => {
+    expect(splitHeard("have we built", "")).toEqual({ settled: "have we built", hearing: "" });
+    expect(splitHeard("have we built a VR game", "chatbot")).toEqual({ settled: "have we built a VR game", hearing: "" });
   });
 });
 

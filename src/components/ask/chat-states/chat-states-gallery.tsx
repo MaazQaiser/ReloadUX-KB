@@ -42,8 +42,9 @@ const COMPOSER_STATES = [
   { title: "Typing", note: "One glass surface: the question on top, then the tools row with the mic and send. Enter sends, Shift+Enter adds a line.", value: "Who worked on Admitly?", busy: false, offline: false, choices: [] },
   {
     title: "Listening",
-    note: "Voice dictation: the mic's outline turns into the Pulse gradient and breathes, words land in the box as they're heard, and nothing sends until Enter. Esc or the mic stops.",
-    value: "Have we built a healthcare",
+    note: "Voice dictation: the mic fills with the Pulse gradient and ripples, a live wave follows your voice, and your words are written in as you speak, the ones still being heard in violet. Nothing sends until Enter; Esc or the mic stops.",
+    value: "Have we built a healthcare chatbot",
+    heard: "healthcare chatbot",
     busy: false,
     offline: false,
     choices: [],
@@ -134,6 +135,7 @@ export function ChatStatesGallery() {
                 offline={state.offline}
                 choices={state.choices}
                 listening={"listening" in state && state.listening}
+                heard={"heard" in state ? state.heard : undefined}
               />
             </Example>
           ))}

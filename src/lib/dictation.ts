@@ -13,6 +13,16 @@ export function withTranscript(base: string, final: string, interim: string): st
   return before ? `${before} ${spoken}` : spoken;
 }
 
+/**
+ * The box's text split into the words already settled and the ones still being
+ * heard at its end, so the box can show the second kind as they're written.
+ */
+export function splitHeard(text: string, heard: string): { settled: string; hearing: string } {
+  const hearing = heard.trim();
+  if (!hearing || !text.endsWith(hearing)) return { settled: text, hearing: "" };
+  return { settled: text.slice(0, text.length - hearing.length), hearing };
+}
+
 /** Plain-words messages for the browser's speech errors (Pulse: honest states). Null for a stop the person asked for. */
 export function dictationError(code: string): string | null {
   switch (code) {

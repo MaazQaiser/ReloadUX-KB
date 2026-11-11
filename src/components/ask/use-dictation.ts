@@ -41,6 +41,8 @@ export interface Dictation {
   /** The browser can do it; the mic only shows when it can (Pulse). Unknown on the server, so false there. */
   supported: boolean;
   listening: boolean;
+  /** The words still being heard, not yet settled; they sit at the end of the box's text. */
+  heard: string;
   /** Plain words for what went wrong, until the next try. */
   error: string | null;
   start: (base: string, onText: (text: string) => void) => void;
@@ -50,6 +52,7 @@ export interface Dictation {
 export function useDictation(): Dictation {
   const supported = useSyncExternalStore(noSubscription, () => Boolean(recognitionClass()), () => false);
   const [listening, setListening] = useState(false);
+  const [heard, setHeard] = useState("");
   const [error, setError] = useState<string | null>(null);
   const recognition = useRef<Recognition | null>(null);
 
@@ -72,14 +75,17 @@ export function useDictation(): Dictation {
         else interim += words;
       }
       onText(withTranscript(base, final, interim));
+      setHeard(interim);
     };
     recognizer.onerror = ({ error: code }) => setError(dictationError(code));
     recognizer.onend = () => {
       recognition.current = null;
       setListening(false);
+      setHeard("");
     };
     recognition.current = recognizer;
     setError(null);
+    setHeard("");
     setListening(true);
     try {
       recognizer.start();
@@ -94,5 +100,5 @@ export function useDictation(): Dictation {
   // Leaving the page mid-sentence stops listening; the microphone never stays on behind the person's back.
   useEffect(() => () => recognition.current?.abort(), []);
 
-  return { supported, listening, error, start, stop };
+  return { supported, listening, heard, error, start, stop };
 }
