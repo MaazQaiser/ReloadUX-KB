@@ -17,8 +17,10 @@ const question = z.string().trim().min(1).max(MAX_QUESTION_LENGTH);
 const sitePath = z.string().max(300).regex(/^\/(?!\/)/, "must be a site path");
 const project = { slug: slugSchema, name: label };
 const fieldGroup = z.object({ label, values: z.array(label).min(1) });
-// A group of tags that may open the work they name (What we built).
-const linkedGroup = z.object({ label, values: z.array(z.object({ label, link: tagLinkSchema.nullable() })).min(1) });
+// A tag that may open the work it names (What we built). Chats saved before 12 Nov 2026 stored a tag as its
+// plain label; those read back as tags without a link, so old chats still open.
+const linkedTag = z.union([z.object({ label, link: tagLinkSchema.nullable() }), label.transform((value) => ({ label: value, link: null }))]);
+const linkedGroup = z.object({ label, values: z.array(linkedTag).min(1) });
 
 export const answerBlockSchema = z.discriminatedUnion("kind", [
   // The answer's cards, with how many matched and a way to browse them all.
