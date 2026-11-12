@@ -10,6 +10,10 @@ import { recordAnswerFeedback, streamAnswer, toDeltas } from "./ask";
 
 vi.mock("@/server/repositories/conversations");
 vi.mock("@/server/repositories/knowledge-gaps");
+vi.mock("@/server/services/chats", () => ({
+  startOrContinueChat: vi.fn(async () => ({ chat: { id: "64b7f0c2a1b2c3d4e5f60730" }, created: false })),
+  noteChatTurn: vi.fn(),
+}));
 vi.mock("@/server/ai/claude", () => ({ getClaude: vi.fn(() => null) }));
 vi.mock("@/server/services/preview/answer", () => ({ streamPreviewAnswer: vi.fn() }));
 vi.mock("@/server/services/agent-answer", async (original) => ({
@@ -33,6 +37,30 @@ describe("toDeltas", () => {
 });
 
 describe("streamAnswer without Claude", () => {
+  it("replays a saved answer when the same question is asked again", async () => {
+    vi.mocked(conversations.findCachedAnswer).mockResolvedValue({
+      preview: true,
+      answer: {
+        verdict: "yes",
+        projects: [],
+        records: [{ slug: "shiftready", name: "Shiftready" }],
+        blocks: [],
+        text: "Yes.",
+      },
+    });
+  const seen: AskEvent[] = [];
+    for await (const event of streamAnswer("Have we built education apps?", user, {
+      chat: { id: "64b7f0c2a1b2c3d4e5f60730" },
+      statusMinMs: 0,
+    }))
+      seen.push(event);
+
+    expect(preview.streamPreviewAnswer).not.toHaveBeenCalled();
+    expect(seen.at(-1)).toEqual(expect.objectContaining({ type: "done", preview: true }));
+    expect(conversations.insertConversation).toHaveBeenCalledWith(expect.objectContaining({ tools_called: ["cache"] }));
+    vi.mocked(conversations.findCachedAnswer).mockReset();
+  });
+
   it("hands the question, history and options to the preview and passes its events through", async () => {
     const events: AskEvent[] = [{ type: "status", label: "Reading the question" }];
     vi.mocked(preview.streamPreviewAnswer).mockImplementation(async function* () {

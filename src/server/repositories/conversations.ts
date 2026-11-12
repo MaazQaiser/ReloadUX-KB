@@ -1,8 +1,10 @@
 import "server-only";
-import { and, asc, count, eq, gte, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { normalizeQuestion } from "@/lib/normalize-question";
 import { getDb } from "@/server/db/client";
 import { conversations } from "@/server/db/schema";
 import type { FeedbackReason } from "@/schemas/answer";
+import { storedAnswerSchema, type StoredAnswer } from "@/schemas/chat";
 import { conversationSchema, type Conversation, type NewConversation } from "@/schemas/conversation";
 import { fromRow, newId } from "./rows";
 
@@ -15,6 +17,31 @@ function toConversation(row: typeof conversations.$inferSelect): Conversation {
 export async function insertConversation(turn: NewConversation): Promise<void> {
   const fields = conversationSchema.omit({ id: true, feedback: true }).parse(turn);
   await (await getDb()).insert(conversations).values({ id: newId(), ...fields });
+}
+
+const normalizedQuestion = sql`regexp_replace(lower(trim(${conversations.question})), '\\s+', ' ', 'g')`;
+
+/**
+ * The last saved answer for this exact question (any chat). Thumbs-up turns
+ * are preferred so useful replies are what repeat visitors see.
+ */
+export async function findCachedAnswer(
+  userId: string,
+  question: string,
+): Promise<{ answer: StoredAnswer; preview: boolean } | null> {
+  const needle = normalizeQuestion(question);
+  const [row] = await (await getDb())
+    .select({ answer: conversations.answer, preview: conversations.preview })
+    .from(conversations)
+    .where(and(eq(conversations.user_id, userId), isNotNull(conversations.answer), sql`${normalizedQuestion} = ${needle}`))
+    .orderBy(
+      sql`case when ${conversations.feedback}->>'rating' = 'up' then 0 else 1 end`,
+      desc(conversations.created_at),
+    )
+    .limit(1);
+  if (!row?.answer) return null;
+  const parsed = storedAnswerSchema.safeParse(row.answer);
+  return parsed.success ? { answer: parsed.data, preview: row.preview } : null;
 }
 
 /** A saved chat's turns, oldest first. Scoped to the owner too, so a chat id alone never reads anyone else's turns. */

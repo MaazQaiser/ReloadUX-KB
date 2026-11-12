@@ -88,8 +88,7 @@ export async function* streamAgentAnswer(
     input_tokens: usage.input,
     output_tokens: usage.output,
     preview: false,
-    ...(chatId &&
-      answer &&
+    ...(answer &&
       !failure && {
         chat_id: chatId,
         answer: { verdict: answer.verdict, projects: cards.projects, records: cards.records, blocks: [], text: answer.answer },

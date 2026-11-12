@@ -3,7 +3,8 @@ import { FEEDBACK_REASON } from "@/lib/constants";
 import type { AnswerFeedback, AskEvent, AskHistoryTurn } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
 import { logger } from "@/server/logger";
-import { setConversationFeedback } from "@/server/repositories/conversations";
+import { findCachedAnswer, setConversationFeedback } from "@/server/repositories/conversations";
+import { streamCachedAnswer } from "@/server/services/ask-cache";
 import { insertGap } from "@/server/repositories/knowledge-gaps";
 import { askUsesAgent } from "@/env";
 import { getClaude } from "@/server/ai/claude";
@@ -46,6 +47,17 @@ export async function* streamAnswer(
     const kept = await startOrContinueChat(user, question, chat.id);
     chatId = kept.chat.id;
     if (kept.chat.id !== chat.id) yield { type: "chat", chat_id: kept.chat.id };
+  }
+
+  // Repeat questions replay the saved answer — no new search or agent/Notion import work.
+  if (!previewOnly && history.length === 0) {
+    const cached = await findCachedAnswer(user.id, question);
+    if (cached) {
+      log.info("ask cache hit", { userId: user.id });
+      yield* streamCachedAnswer(question, user, cached.answer, cached.preview, { chatId, signal });
+      if (chatId) await noteChatTurn(user, chatId);
+      return;
+    }
   }
 
   const claude = previewOnly || !askUsesAgent() ? null : getClaude();

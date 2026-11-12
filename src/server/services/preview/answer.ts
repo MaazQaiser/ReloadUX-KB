@@ -136,10 +136,8 @@ export async function* streamPreviewAnswer(
     tools_called: [],
     latency_ms: Date.now() - startedAt,
     preview: true,
-    ...(chatId && {
-      chat_id: chatId,
-      answer: { verdict: reply.verdict, ...(reply.criteria && { criteria: reply.criteria }), projects, records, blocks, text: reply.text },
-    }),
+    chat_id: chatId,
+    answer: { verdict: reply.verdict, ...(reply.criteria && { criteria: reply.criteria }), projects, records, blocks, text: reply.text },
     created_at: new Date(startedAt),
   });
 
