@@ -36,7 +36,6 @@ async function SignedInHome({ searchParams }: { searchParams: PageProps<"/">["se
       name={firstName(user.name)}
       // Without Claude the answers are canned, and the screen says so.
       preview={!askUsesAgent()}
-      canReviewStates={user.role === "admin"}
       chat={chat}
       notice={raw !== undefined && !saved ? "That chat isn't available." : undefined}
     />

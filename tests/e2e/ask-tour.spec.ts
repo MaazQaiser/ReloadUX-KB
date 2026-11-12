@@ -11,7 +11,8 @@ async function startTour(page: Page) {
   await expect(bar(page)).toContainText("Sehar has a call");
 }
 
-test.describe("Sehar's guided tour", () => {
+// Guided tours are not offered on the home Ask screen anymore (chat-states still documents them).
+test.describe.skip("Sehar's guided tour", () => {
   // Any viewer can watch it.
   test.use({ storageState: VIEWER.state });
 
@@ -64,7 +65,7 @@ test.describe("Sehar's guided tour", () => {
   });
 });
 
-test.describe("a whole guided tour", () => {
+test.describe.skip("a whole guided tour", () => {
   test.use({ storageState: SEHAR.state });
 
   test("plays every step, rehearses a dropped connection, then hands over the composer", async ({ page }) => {
@@ -98,7 +99,7 @@ test.describe("a whole guided tour", () => {
   });
 });
 
-test.describe("Ali's guided tour", () => {
+test.describe.skip("Ali's guided tour", () => {
   // Ali's own question budget, shared only with the saved-chats spec.
   test.use({ storageState: ALI.state });
 

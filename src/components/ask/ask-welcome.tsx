@@ -6,8 +6,7 @@ import type { TourScript } from "./tour/script";
 /**
  * The empty Ask screen: a quiet greeting and a few starters that show the
  * kinds of question that work (AI-native research rule 7). The composer is
- * the hero; there are no pop-up tours or promos. A guided tour is offered as
- * one more suggestion and only plays when someone picks it.
+ * the hero; there are no pop-up tours or promos.
  */
 export function AskWelcome({
   name,
