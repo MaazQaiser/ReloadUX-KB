@@ -36,7 +36,8 @@ export function Rows({ rows }: { rows: readonly { label: string; value: ReactNod
   return (
     <dl className={cn(TYPE.small, "flex flex-col divide-y divide-pulse-rule border-y border-pulse-rule")}>
       {rows.map((row) => (
-        <div key={row.label} className="grid grid-cols-[minmax(7rem,9rem)_1fr] gap-4 py-2.5">
+        // On phones the label column stays at its minimum, so tags and names get the width.
+        <div key={row.label} className="grid grid-cols-[7rem_1fr] gap-3 py-2.5 sm:grid-cols-[minmax(7rem,9rem)_1fr] sm:gap-4">
           <dt className="text-foreground/70">{row.label}</dt>
           <dd className="min-w-0 break-words">{row.value}</dd>
         </div>

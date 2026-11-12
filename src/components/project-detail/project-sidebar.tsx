@@ -1,6 +1,7 @@
 import type { Link as ProjectLink } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import type { ProjectDetail } from "@/server/services/projects";
+import { LINK_GROUPS } from "@/lib/constants";
 import { formatDate, formatWeeks } from "@/lib/format";
 import { groupTeamByRole } from "@/lib/team";
 import { CompletenessMeter } from "./completeness-meter";
@@ -10,14 +11,6 @@ function personName(person: Person | null) {
   if (!person) return null;
   return person.active ? person.name : `${person.name} (former)`;
 }
-
-const LINK_GROUPS = [
-  ["figma_files", "Figma"],
-  ["prototype_url", "Prototype"],
-  ["live_url", "Live"],
-  ["case_study_url", "Case study"],
-  ["drive_folder", "Drive"],
-] as const;
 
 function LinkList({ links }: { links: ProjectLink[] }) {
   return (

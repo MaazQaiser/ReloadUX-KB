@@ -1,8 +1,10 @@
 import { Badge } from "@/components/ui/badge";
+import { LinkedTags } from "@/components/linked-tags";
 import { TagBadges } from "@/components/tag-badges";
 import { PROJECT_STATUS } from "@/lib/constants";
 import { metricValue, splitTestimonial } from "@/lib/story";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
+import { linkedTags } from "@/lib/tag-links";
 import type { Project } from "@/schemas/project";
 import { VisualGallery } from "@/components/visuals/visual-gallery";
 import type { VisualView } from "@/server/services/visuals";
@@ -25,7 +27,8 @@ export function ProjectHeader({ project, catalog }: { project: Project; catalog:
         {project.client_name ?? "Client not recorded"}
         {project.country && ` · ${project.country}`}
       </p>
-      <TagBadges list={catalog.product_types} values={project.product_types} variant="outline" />
+      {/* Each type opens the work it names (the live product, else its prototype or design) where the record has the link. */}
+      <LinkedTags tags={linkedTags(project.product_types, catalog.product_types, project)} label="Product types" />
     </header>
   );
 }
@@ -49,7 +52,7 @@ export function ProjectMain({ project, gallery, catalog }: { project: Project; g
       <DetailSection title="Scope" level="topic">
         <FieldList>
           <Field label="Services">
-            {project.services.length > 0 ? <TagBadges list={catalog.services} values={project.services} /> : null}
+            {project.services.length > 0 ? <LinkedTags tags={linkedTags(project.services, catalog.services, project)} variant="secondary" /> : null}
           </Field>
           <Field label="AI features">
             {project.ai_features.length > 0 ? <TagBadges list={catalog.ai_features} values={project.ai_features} /> : null}

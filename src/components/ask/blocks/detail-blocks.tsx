@@ -2,6 +2,7 @@ import Image from "next/image";
 import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { PeopleList } from "@/components/people-list";
 import type { BlockOf } from "@/schemas/answer-blocks";
+import { LinkedTags } from "@/components/linked-tags";
 import { cn } from "@/lib/utils";
 import { TYPE } from "../pulse-classes";
 import { BlockSection, ChipList, Rows, StoryText } from "./parts";
@@ -16,11 +17,13 @@ export function ScopeBlock({ block }: { block: BlockOf<"scope"> }) {
   );
 }
 
-/** What we built: the products and services, then how the work went. */
+/** What we built: the products and services (each opening the work it names, where recorded), then how the work went. */
 export function DeliverablesBlock({ block }: { block: BlockOf<"deliverables"> }) {
   return (
     <BlockSection label="What we built">
-      {block.groups.length > 0 && <Rows rows={block.groups.map((group) => ({ label: group.label, value: <ChipList values={group.values} /> }))} />}
+      {block.groups.length > 0 && (
+        <Rows rows={block.groups.map((group) => ({ label: group.label, value: <LinkedTags tags={group.values} label={`${block.name}: ${group.label}`} /> }))} />
+      )}
       <StoryText label="What we did" text={block.what_we_did} />
       <StoryText label="Outcomes" text={block.outcomes} />
     </BlockSection>

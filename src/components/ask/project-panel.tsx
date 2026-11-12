@@ -6,12 +6,14 @@ import { ArrowUpRight, ExternalLink } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { getProjectBriefAction } from "@/app/(app)/actions";
 import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
+import { LinkedTags } from "@/components/linked-tags";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { CompletenessMeter } from "@/components/project-detail/completeness-meter";
 import { DetailSection, Field, FieldList, NotRecorded } from "@/components/project-detail/section";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetEyebrow, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDate, formatWeeks } from "@/lib/format";
+import { withTagLinks } from "@/lib/tag-links";
 import type { ProjectBrief } from "@/server/services/project-brief";
 import { ThinkingDots } from "./thinking-dots";
 
@@ -135,11 +137,15 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
 
         <DetailSection as="h3" title="What it is">
           <FieldList>
-            <Field label="Type">{brief.product_types.length > 0 ? <Tags values={brief.product_types} /> : null}</Field>
+            <Field label="Type">
+              {brief.product_types.length > 0 ? <LinkedTags tags={withTagLinks(brief.product_types, brief.tag_links)} variant="secondary" /> : null}
+            </Field>
             <Field label="Business model">{brief.business_model.length > 0 ? <Tags values={brief.business_model} /> : null}</Field>
             <Field label="AI features">{brief.ai_features.length > 0 ? <Tags values={brief.ai_features} /> : null}</Field>
             <Field label="Flows">{brief.flows.length > 0 ? <Tags values={brief.flows} /> : null}</Field>
-            <Field label="Services">{brief.services.length > 0 ? <Tags values={brief.services} /> : null}</Field>
+            <Field label="Services">
+              {brief.services.length > 0 ? <LinkedTags tags={withTagLinks(brief.services, brief.tag_links)} variant="secondary" /> : null}
+            </Field>
           </FieldList>
         </DetailSection>
 

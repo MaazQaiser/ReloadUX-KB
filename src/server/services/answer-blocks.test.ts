@@ -24,6 +24,10 @@ const brief: ProjectBrief = {
   year: 2025,
   product_types: ["cross-platform app"],
   services: ["branding", "UX/UI design"],
+  tag_links: {
+    "cross-platform app": { label: "Site", url: "https://example.com/live", kind: "Live" },
+    branding: { label: "Brand", url: "https://example.com/figma/brand", kind: "Figma" },
+  },
   ai_features: [],
   flows: ["onboarding", "messaging"],
   business_model: ["B2B2C"],
@@ -121,6 +125,21 @@ describe("notRecordedBlock and closestMatchBlock", () => {
   it("return null when there is nothing to report", () => {
     expect(notRecordedBlock({ ...brief, missing: [] }, { logged: false })).toBeNull();
     expect(closestMatchBlock(brief, { covers: ["gaming"], missing: [] })).toBeNull();
+  });
+});
+
+describe("deliverablesBlock", () => {
+  it("gives each tag the work it opens, and leaves the rest plain", () => {
+    expect(deliverablesBlock(brief).groups).toEqual([
+      { label: "What we made", values: [{ label: "cross-platform app", link: { label: "Site", url: "https://example.com/live", kind: "Live" } }] },
+      {
+        label: "Services",
+        values: [
+          { label: "branding", link: { label: "Brand", url: "https://example.com/figma/brand", kind: "Figma" } },
+          { label: "UX/UI design", link: null },
+        ],
+      },
+    ]);
   });
 });
 

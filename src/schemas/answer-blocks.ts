@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH } from "@/lib/constants";
-import { httpUrlSchema, imageUrlSchema, linkSchema, metricSchema, shortTextSchema, slugSchema } from "./common";
+import { httpUrlSchema, imageUrlSchema, linkSchema, metricSchema, shortTextSchema, slugSchema, tagLinkSchema } from "./common";
 
 /**
  * The rich parts of an answer, shown under its text: a project brief, the
@@ -17,6 +17,8 @@ const question = z.string().trim().min(1).max(MAX_QUESTION_LENGTH);
 const sitePath = z.string().max(300).regex(/^\/(?!\/)/, "must be a site path");
 const project = { slug: slugSchema, name: label };
 const fieldGroup = z.object({ label, values: z.array(label).min(1) });
+// A group of tags that may open the work they name (What we built).
+const linkedGroup = z.object({ label, values: z.array(z.object({ label, link: tagLinkSchema.nullable() })).min(1) });
 
 export const answerBlockSchema = z.discriminatedUnion("kind", [
   // The answer's cards, with how many matched and a way to browse them all.
@@ -46,7 +48,7 @@ export const answerBlockSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("deliverables"),
     ...project,
-    groups: z.array(fieldGroup).max(4),
+    groups: z.array(linkedGroup).max(4),
     what_we_did: text.nullable(),
     outcomes: text.nullable(),
   }),

@@ -115,8 +115,23 @@ export const ADMITLY_DETAIL: AnswerBlock[] = [
     kind: "deliverables",
     ...admitly,
     groups: [
-      { label: "What we made", values: ["web app", "dashboard"] },
-      { label: "Services", values: ["research", "UX/UI design", "prototyping", "front-end code"] },
+      // The tags open Admitly's own links: live app, Figma, Drive, prototype (lib/tag-links).
+      {
+        label: "What we made",
+        values: [
+          { label: "web app", link: { ...link("Applicant portal", "live/admitly"), kind: "Live" } },
+          { label: "dashboard", link: { ...link("Review dashboard", "figma/admitly-dashboard"), kind: "Figma" } },
+        ],
+      },
+      {
+        label: "Services",
+        values: [
+          { label: "research", link: { ...link("Project folder", "drive/admitly"), kind: "Drive" } },
+          { label: "UX/UI design", link: { ...link("Applicant portal", "figma/admitly-portal"), kind: "Figma" } },
+          { label: "prototyping", link: { ...link("Applicant prototype", "proto/admitly"), kind: "Prototype" } },
+          { label: "front-end code", link: { ...link("Applicant portal", "live/admitly"), kind: "Live" } },
+        ],
+      },
     ],
     what_we_did: "Interviewed applicants and admissions officers, designed the applicant portal and the review dashboard, and built the front-end with the client's developers.",
     outcomes: "Status emails fell sharply, and officers now review a file in about half the time.",

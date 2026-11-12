@@ -14,6 +14,7 @@ const admitly: ProjectBrief = {
   year: 2025,
   product_types: ["web app", "dashboard"],
   services: ["research", "UX/UI design", "prototyping", "usability testing", "front-end code", "dev handoff"],
+  tag_links: {},
   ai_features: [],
   flows: ["signup", "onboarding", "dashboard", "messaging"],
   business_model: ["B2B2C"],

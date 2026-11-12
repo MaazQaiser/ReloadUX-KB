@@ -29,6 +29,9 @@ export const linkSchema = z.object({
   url: httpUrlSchema,
 });
 
+/** A tag's link: one of the project's own links, with the group it came from ("Figma", "Live"…). */
+export const tagLinkSchema = linkSchema.extend({ kind: shortTextSchema });
+
 export const milestoneSchema = z.object({
   name: shortTextSchema,
   date: z.date(),
@@ -47,5 +50,6 @@ export function uniqueList<T extends z.ZodType<string>>(item: T) {
 
 export type Actor = z.infer<typeof actorSchema>;
 export type Link = z.infer<typeof linkSchema>;
+export type TagLink = z.infer<typeof tagLinkSchema>;
 export type Milestone = z.infer<typeof milestoneSchema>;
 export type Metric = z.infer<typeof metricSchema>;

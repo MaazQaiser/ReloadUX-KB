@@ -1,10 +1,11 @@
 import "server-only";
 import { COMPLETENESS_FIELD_LABELS, type Completeness } from "@/lib/completeness";
-import { PROJECT_STATUS } from "@/lib/constants";
+import { LINK_GROUPS, PROJECT_STATUS } from "@/lib/constants";
 import { formatYear } from "@/lib/format";
 import { tagLabel, type CatalogList } from "@/lib/tag-catalog";
+import { linkedTags } from "@/lib/tag-links";
 import { groupTeamByRole } from "@/lib/team";
-import type { Link, Metric, Milestone } from "@/schemas/common";
+import type { Link, Metric, Milestone, TagLink } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import { getProjectDetail } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
@@ -12,14 +13,6 @@ import { getProjectGallery } from "@/server/services/visuals";
 
 /** How many screenshots a brief carries; the full gallery is on the project page. */
 const BRIEF_SCREENS = 4;
-
-const LINK_GROUPS = [
-  ["figma_files", "Figma"],
-  ["prototype_url", "Prototype"],
-  ["live_url", "Live"],
-  ["case_study_url", "Case study"],
-  ["drive_folder", "Drive"],
-] as const;
 
 /**
  * Everything the Ask screen shows about one project (its side panel and
@@ -39,6 +32,8 @@ export interface ProjectBrief {
   year?: number;
   product_types: string[];
   services: string[];
+  /** The link each product type or service opens, by its label (the record's own links; see lib/tag-links). */
+  tag_links: Record<string, TagLink>;
   ai_features: string[];
   flows: string[];
   business_model: string[];
@@ -96,6 +91,11 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     year: yearDate && formatYear(yearDate),
     product_types: labels(catalog.product_types, project.product_types),
     services: labels(catalog.services, project.services),
+    tag_links: Object.fromEntries(
+      [...linkedTags(project.product_types, catalog.product_types, project), ...linkedTags(project.services, catalog.services, project)].flatMap(
+        ({ label, link }) => (link ? [[label, link]] : []),
+      ),
+    ),
     // "none" records that we checked; as a fact about the work it reads as an empty list.
     ai_features: labels(catalog.ai_features, project.ai_features.filter((feature) => feature !== "none")),
     flows: labels(catalog.flows, project.flows),

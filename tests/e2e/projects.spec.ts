@@ -67,7 +67,7 @@ test.describe("project detail", () => {
     await expect(team.getByText("Zara Iqbal")).toBeVisible();
 
     await expect(page.getByRole("region", { name: "Timeline" }).getByText("14 Mar 2025")).toBeVisible();
-    await expect(page.getByRole("link", { name: /Main file/ })).toHaveAttribute("target", "_blank");
+    await expect(page.getByRole("link", { name: "Main file (opens in a new tab)" })).toHaveAttribute("target", "_blank");
     await expect(page.getByRole("meter", { name: "Record completeness" })).toHaveAttribute("aria-valuenow", "81");
   });
 
