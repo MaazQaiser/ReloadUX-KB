@@ -2,11 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ExternalLink } from "lucide-react";
 import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
 import { LinkedTags } from "@/components/linked-tags";
 import { DetailSection, Field, FieldList, NotRecorded } from "@/components/project-detail/section";
 import { Badge } from "@/components/ui/badge";
 import { PROJECT_STATUS } from "@/lib/constants";
 import { formatDate, formatWeeks } from "@/lib/format";
+import { asLinkKind } from "@/lib/link-kind";
 import { panelSectionId } from "@/lib/panel-sections";
 import { metricValue, splitTestimonial } from "@/lib/story";
 import { withTagLinks } from "@/lib/tag-links";
@@ -262,16 +264,18 @@ export function LinksSection({ brief }: SectionProps) {
                   .filter((item) => item.group === group)
                   .map(({ link }) => (
                     <li key={link.url}>
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 underline decoration-border underline-offset-4 transition-colors duration-300 hover:decoration-foreground/40"
-                      >
-                        {link.label}
-                        <ExternalLink aria-hidden className="size-3 text-foreground/50" />
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </a>
+                      <LinkPreviewCard url={link.url} title={link.label} kind={asLinkKind(group)} preview={link.preview} project={brief.name}>
+                        <a
+                          href={link.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 underline decoration-border underline-offset-4 transition-colors duration-300 hover:decoration-foreground/40"
+                        >
+                          {link.label}
+                          <ExternalLink aria-hidden className="size-3 text-foreground/50" />
+                          <span className="sr-only">(opens in a new tab)</span>
+                        </a>
+                      </LinkPreviewCard>
                     </li>
                   ))}
               </ul>

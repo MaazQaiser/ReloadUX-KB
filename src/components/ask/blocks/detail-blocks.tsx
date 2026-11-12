@@ -3,6 +3,8 @@ import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { PeopleList } from "@/components/people-list";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { LinkedTags } from "@/components/linked-tags";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { framePreview } from "@/lib/link-preview";
 import { cn } from "@/lib/utils";
 import { TYPE } from "../pulse-classes";
 import { BlockSection, ChipList, Rows, StoryText } from "./parts";
@@ -67,14 +69,16 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
                   <figcaption className={cn(TYPE.small, "flex flex-col gap-1 text-foreground/90")}>
                     {screen.caption}
                     {screen.figma_link && (
-                      <a
-                        href={screen.figma_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-foreground/70 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
-                      >
-                        Figma frame<span className="sr-only"> (opens in a new tab)</span>
-                      </a>
+                      <LinkPreviewCard url={screen.figma_link} title={screen.caption ?? "Figma frame"} kind="Figma" preview={framePreview(screen.figma_link, screen)} project={block.name}>
+                        <a
+                          href={screen.figma_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-fit text-xs text-foreground/70 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
+                        >
+                          Figma frame<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      </LinkPreviewCard>
                     )}
                   </figcaption>
                 )}

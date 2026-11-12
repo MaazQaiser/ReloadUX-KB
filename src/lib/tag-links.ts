@@ -19,8 +19,8 @@ export interface LinkedTag {
 
 const GROUP_NAMES = new Map<LinkField, string>(LINK_GROUPS);
 
-// Words that can name the work ("dashboard", "design"); short ones like "app" or "UX" match too much.
-const words = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 4);
+/** Words that can name the work ("dashboard", "design"); short ones like "app" or "UX" match too much. */
+export const nameWords = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter((word) => word.length >= 4);
 
 // The record already only takes http(s), but a link that reaches an anchor is checked again.
 const isWebLink = (url: string) => /^https?:\/\//i.test(url);
@@ -36,8 +36,8 @@ export function tagLink(key: string, label: string, record: LinkRecord): TagLink
   const candidates = kinds.flatMap((field) =>
     record[field].filter((link) => isWebLink(link.url)).map((link) => ({ ...link, kind: GROUP_NAMES.get(field) ?? field })),
   );
-  const wanted = words(label);
-  return candidates.find((link) => words(link.label).some((word) => wanted.includes(word))) ?? candidates[0] ?? null;
+  const wanted = nameWords(label);
+  return candidates.find((link) => nameWords(link.label).some((word) => wanted.includes(word))) ?? candidates[0] ?? null;
 }
 
 /** Tags already turned into labels (a project brief), each with the link the brief found for it. */

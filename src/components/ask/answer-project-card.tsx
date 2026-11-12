@@ -6,6 +6,9 @@ import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
 import { cn } from "@/lib/utils";
 import { RECORD_LABEL } from "@/components/record-type";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { guessLinkKind } from "@/lib/link-kind";
+import { linkHost } from "@/lib/link-preview";
 import { NDA_PILL, TYPE } from "./pulse-classes";
 
 // Built-in labels are enough here; a value added in Settings falls back to a readable key.
@@ -70,6 +73,19 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
           <ul className="relative z-10 mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-pulse-rule pt-3 text-sm">
             {project.links.map((link) => (
               <li key={link.url}>
+                {/* The card's cover stands in for the place: a card carries no other screens. */}
+                <LinkPreviewCard
+                  url={link.url}
+                  title={link.label}
+                  kind={guessLinkKind(link.url)}
+                  project={project.name}
+                  preview={{
+                    host: linkHost(link.url),
+                    ...(project.cover_url && { image: project.cover_url }),
+                    screens: project.cover_url ? [{ url: project.cover_url, name: project.name }] : [],
+                    note: project.why,
+                  }}
+                >
                 <a
                   href={link.url}
                   target="_blank"
@@ -80,6 +96,7 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
                   <ExternalLink aria-hidden className="size-3" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
+                </LinkPreviewCard>
               </li>
             ))}
           </ul>

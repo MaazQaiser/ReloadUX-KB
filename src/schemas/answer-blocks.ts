@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH } from "@/lib/constants";
-import { httpUrlSchema, imageUrlSchema, linkSchema, metricSchema, shortTextSchema, slugSchema, tagLinkSchema } from "./common";
+import { httpUrlSchema, imageUrlSchema, metricSchema, previewedLinkSchema, shortTextSchema, slugSchema, tagLinkSchema } from "./common";
 
 /**
  * The rich parts of an answer, shown under its text: a project brief, the
@@ -60,7 +60,7 @@ export const answerBlockSchema = z.discriminatedUnion("kind", [
     members: z.array(z.object({ role: label, people: z.array(label).min(1) })).max(20),
     client_contact: label.nullable(),
   }),
-  z.object({ kind: z.literal("links"), ...project, groups: z.array(z.object({ group: label, links: z.array(linkSchema).min(1) })).max(6) }),
+  z.object({ kind: z.literal("links"), ...project, groups: z.array(z.object({ group: label, links: z.array(previewedLinkSchema).min(1) })).max(6) }),
   z.object({
     kind: z.literal("visuals"),
     ...project,

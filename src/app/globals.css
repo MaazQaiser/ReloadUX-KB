@@ -230,6 +230,24 @@ html.theme-switching::view-transition-new(root) {
   }
 }
 
+/* A link preview's screen drifts slowly, so the place it opens feels alive; still under reduced motion. */
+@utility link-preview-drift {
+  transform-origin: top center;
+  animation: link-preview-drift 9s ease-in-out infinite alternate;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes link-preview-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06) translateY(-2%);
+  }
+}
+
 /* The ask bar's stroke: a violet edge lit at the top-left and bottom-right corners, with a soft
    violet light around it. Brighter while someone is typing or speaking. */
 @utility glow-stroke {

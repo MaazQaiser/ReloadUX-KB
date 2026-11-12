@@ -29,8 +29,23 @@ export const linkSchema = z.object({
   url: httpUrlSchema,
 });
 
+/**
+ * What a link's hover card shows: its host, a thumbnail and up to three screens (from the project's own
+ * screens today; from the page's own title, description and image once previews are fetched), and a line
+ * about it. Optional everywhere, so answers saved before previews still open.
+ */
+export const linkPreviewSchema = z.object({
+  host: shortTextSchema,
+  image: imageUrlSchema.optional(),
+  screens: z.array(z.object({ url: imageUrlSchema, name: shortTextSchema.optional() })).max(3),
+  note: z.string().max(300).optional(),
+});
+
+/** A link with its hover card. */
+export const previewedLinkSchema = linkSchema.extend({ preview: linkPreviewSchema.optional() });
+
 /** A tag's link: one of the project's own links, with the group it came from ("Figma", "Live"…). */
-export const tagLinkSchema = linkSchema.extend({ kind: shortTextSchema });
+export const tagLinkSchema = previewedLinkSchema.extend({ kind: shortTextSchema });
 
 export const milestoneSchema = z.object({
   name: shortTextSchema,
@@ -51,5 +66,7 @@ export function uniqueList<T extends z.ZodType<string>>(item: T) {
 export type Actor = z.infer<typeof actorSchema>;
 export type Link = z.infer<typeof linkSchema>;
 export type TagLink = z.infer<typeof tagLinkSchema>;
+export type LinkPreview = z.infer<typeof linkPreviewSchema>;
+export type PreviewedLink = z.infer<typeof previewedLinkSchema>;
 export type Milestone = z.infer<typeof milestoneSchema>;
 export type Metric = z.infer<typeof metricSchema>;

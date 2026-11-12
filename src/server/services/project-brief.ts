@@ -3,9 +3,10 @@ import { COMPLETENESS_FIELD_LABELS, type Completeness } from "@/lib/completeness
 import { LINK_GROUPS, PROJECT_STATUS } from "@/lib/constants";
 import { formatYear } from "@/lib/format";
 import { tagLabel, type CatalogList } from "@/lib/tag-catalog";
+import { linkPreview } from "@/lib/link-preview";
 import { linkedTags } from "@/lib/tag-links";
 import { groupTeamByRole } from "@/lib/team";
-import type { Link, Metric, Milestone, TagLink } from "@/schemas/common";
+import type { Link, Metric, Milestone, PreviewedLink, TagLink } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import { getProjectDetail } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
@@ -55,7 +56,8 @@ export interface ProjectBrief {
   delivery_date?: Date;
   duration_weeks?: number;
   milestones: Milestone[];
-  links: { group: string; link: Link }[];
+  /** The project's links by group, each with its hover card. */
+  links: { group: string; link: PreviewedLink }[];
   screens: { url: string; caption?: string; figma_link?: string }[];
   /** All of the project's screenshots, not just the ones in `screens`. */
   screens_total: number;
@@ -79,6 +81,8 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
   const [catalog, gallery] = await Promise.all([getTagCatalog(), getProjectGallery(project.id)]);
   const screens = [...gallery.filter((visual) => visual.is_cover), ...gallery.filter((visual) => !visual.is_cover)];
   const yearDate = project.delivery_date ?? project.start_date;
+  // Every link's hover card, from the project's own screens and summary.
+  const previewed = <T extends Link>(link: T) => ({ ...link, preview: linkPreview(link, { screens, summary: project.summary }) });
 
   return {
     slug: project.slug,
@@ -93,7 +97,7 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     services: labels(catalog.services, project.services),
     tag_links: Object.fromEntries(
       [...linkedTags(project.product_types, catalog.product_types, project), ...linkedTags(project.services, catalog.services, project)].flatMap(
-        ({ label, link }) => (link ? [[label, link]] : []),
+        ({ label, link }) => (link ? [[label, previewed(link)]] : []),
       ),
     ),
     // "none" records that we checked; as a fact about the work it reads as an empty list.
@@ -120,7 +124,7 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     delivery_date: project.delivery_date,
     duration_weeks: project.duration_weeks,
     milestones: project.milestones,
-    links: LINK_GROUPS.flatMap(([field, group]) => project[field].map((link) => ({ group, link }))),
+    links: LINK_GROUPS.flatMap(([field, group]) => project[field].map((link) => ({ group, link: previewed(link) }))),
     screens: screens
       .slice(0, BRIEF_SCREENS)
       .map((visual) => ({ url: visual.url, caption: visual.caption, ...(visual.figma_link && { figma_link: visual.figma_link }) })),

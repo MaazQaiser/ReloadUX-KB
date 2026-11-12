@@ -2,14 +2,17 @@
 
 import { Check, Copy, ExternalLink } from "lucide-react";
 import type { BlockOf } from "@/schemas/answer-blocks";
-import type { Link } from "@/schemas/common";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { asLinkKind } from "@/lib/link-kind";
+import type { PreviewedLink } from "@/schemas/common";
 import { useCopy } from "../use-copy";
 import { BlockSection } from "./parts";
 
-function LinkPill({ link, group }: { link: Link; group: string }) {
+function LinkPill({ link, group, project }: { link: PreviewedLink; group: string; project: string }) {
   const { state, copy } = useCopy();
   return (
     <li className="flex items-center rounded-full border text-sm transition-colors duration-300 hover:bg-muted">
+      <LinkPreviewCard url={link.url} title={link.label} kind={asLinkKind(group)} preview={link.preview} project={project}>
       <a
         href={link.url}
         target="_blank"
@@ -20,6 +23,7 @@ function LinkPill({ link, group }: { link: Link; group: string }) {
         <ExternalLink aria-hidden className="size-3 text-foreground/50" />
         <span className="sr-only">({group}, opens in a new tab)</span>
       </a>
+      </LinkPreviewCard>
       <button
         type="button"
         onClick={() => void copy(link.url)}
@@ -45,7 +49,7 @@ export function LinksBlock({ block }: { block: BlockOf<"links"> }) {
             <p className="w-24 shrink-0 pt-1.5 text-sm text-foreground/70">{group}</p>
             <ul className="flex flex-wrap gap-2" aria-label={`${group} links`}>
               {links.map((link) => (
-                <LinkPill key={link.url} link={link} group={group} />
+                <LinkPill key={link.url} link={link} group={group} project={block.name} />
               ))}
             </ul>
           </div>

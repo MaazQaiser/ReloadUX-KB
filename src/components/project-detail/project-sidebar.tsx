@@ -1,7 +1,11 @@
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
 import type { Link as ProjectLink } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import type { ProjectDetail } from "@/server/services/projects";
+import type { VisualView } from "@/server/services/visuals";
 import { LINK_GROUPS } from "@/lib/constants";
+import { asLinkKind } from "@/lib/link-kind";
+import { coverFirst, linkPreview } from "@/lib/link-preview";
 import { formatDate, formatWeeks } from "@/lib/format";
 import { groupTeamByRole } from "@/lib/team";
 import { CompletenessMeter } from "./completeness-meter";
@@ -12,28 +16,38 @@ function personName(person: Person | null) {
   return person.active ? person.name : `${person.name} (former)`;
 }
 
-function LinkList({ links }: { links: ProjectLink[] }) {
+/** A group's links, each with its hover card built from the project's own screens. */
+function LinkList({ links, group, project, screens }: { links: ProjectLink[]; group: string; project: ProjectDetail["project"]; screens: VisualView[] }) {
   return (
     <ul className="flex flex-col gap-1">
       {links.map((link) => (
         <li key={link.url}>
-          <a
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline decoration-border underline-offset-4 transition-colors duration-300 hover:decoration-foreground/40"
+          <LinkPreviewCard
+            url={link.url}
+            title={link.label}
+            kind={asLinkKind(group)}
+            preview={linkPreview(link, { screens, summary: project.summary })}
+            project={project.name}
           >
-            {link.label}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline decoration-border underline-offset-4 transition-colors duration-300 hover:decoration-foreground/40"
+            >
+              {link.label}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          </LinkPreviewCard>
         </li>
       ))}
     </ul>
   );
 }
 
-export function ProjectSidebar({ detail: { project, people, completeness } }: { detail: ProjectDetail }) {
+export function ProjectSidebar({ detail: { project, people, completeness }, gallery }: { detail: ProjectDetail; gallery: VisualView[] }) {
   const linkGroups = LINK_GROUPS.filter(([field]) => project[field].length > 0);
+  const screens = coverFirst(gallery);
 
   return (
     // Sections 48px apart, as in the drawer and chat answers.
@@ -85,7 +99,7 @@ export function ProjectSidebar({ detail: { project, people, completeness } }: { 
           <FieldList>
             {linkGroups.map(([field, label]) => (
               <Field key={field} label={label}>
-                <LinkList links={project[field]} />
+                <LinkList links={project[field]} group={label} project={project} screens={screens} />
               </Field>
             ))}
           </FieldList>

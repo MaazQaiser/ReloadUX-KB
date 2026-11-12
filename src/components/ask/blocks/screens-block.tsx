@@ -3,6 +3,8 @@ import Link from "next/link";
 import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { cn } from "@/lib/utils";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { framePreview } from "@/lib/link-preview";
 import { NDA_PILL, SUGGESTION, TYPE } from "../pulse-classes";
 import { BlockSection } from "./parts";
 
@@ -60,14 +62,16 @@ export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens
                 {screen.figma_link && (
                   <>
                     <span aria-hidden>·</span>
-                    <a
-                      href={screen.figma_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
-                    >
-                      Figma frame<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
+                    <LinkPreviewCard url={screen.figma_link} title={screen.caption ?? "Figma frame"} kind="Figma" preview={framePreview(screen.figma_link, screen)} project={screen.name}>
+                      <a
+                        href={screen.figma_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
+                      >
+                        Figma frame<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </LinkPreviewCard>
                   </>
                 )}
               </p>
