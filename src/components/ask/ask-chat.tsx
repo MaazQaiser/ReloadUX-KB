@@ -2,19 +2,18 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
 import { ImageViewerProvider } from "@/components/image-viewer/image-viewer";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { AnswerTurn } from "./answer-turn";
 import type { SavedTurn } from "@/schemas/chat";
 import { announcement, latestSuggestions, turnFromSaved } from "./ask-events";
 import { AskComposer } from "./ask-composer";
 import { AskWelcome } from "./ask-welcome";
+import { ChatActions } from "./chat-actions";
 import { ConversationOutline } from "./conversation-outline";
 import { JumpToLatest } from "./jump-to-latest";
 import { ProjectPanel } from "./project-panel";
-import { RecentChats } from "./recent-chats";
+import { RecentChats, type RecentChatsHandle } from "./recent-chats";
 import { TOURS, type TourScript } from "./tour/script";
 import { TourBar } from "./tour/tour-bar";
 import { TourFinish } from "./tour/tour-finish";
@@ -52,6 +51,7 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
   const [question, setQuestion] = useState("");
   const [openProject, setOpenProject] = useState<string | null>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const recentChats = useRef<RecentChatsHandle>(null);
   const router = useRouter();
   const online = useOnline();
   const guided = useTour({ turns, ask, retry, reset, setQuestion });
@@ -150,20 +150,15 @@ export function AskChat({ starters, name, preview, canReviewStates, chat, notice
     <ImageViewerProvider onOpenProject={openPanel}>
       {/* Pulse's single 840px column. */}
       <div className="mx-auto flex w-full max-w-[52.5rem] flex-1 flex-col gap-8">
-        {/* Past chats are one click away from anywhere on the screen, before the first question too. */}
-        <div className="flex items-center justify-between gap-4">
-          <RecentChats
-            currentChatId={chatId}
-            onCurrentDeleted={newChat}
-            onOpenChange={(open) => (open ? guided.holdFor("panel") : guided.releaseFor("panel"))}
-          />
-          {turns.length > 0 && (
-            <Button type="button" variant="ghost" size="sm" onClick={newChat}>
-              <Plus aria-hidden />
-              New chat
-            </Button>
-          )}
-        </div>
+        {/* Past chats and a new one stay within reach however long the chat gets: a rail on large screens,
+            the header on phones, and ⌘/Ctrl+K and ⌘/Ctrl+Shift+O everywhere. */}
+        <ChatActions onHistory={() => recentChats.current?.open()} onNewChat={newChat} canStartNew={turns.length > 0} />
+        <RecentChats
+          ref={recentChats}
+          currentChatId={chatId}
+          onCurrentDeleted={newChat}
+          onOpenChange={(open) => (open ? guided.holdFor("panel") : guided.releaseFor("panel"))}
+        />
         {turns.length === 0 ? (
           <AskWelcome
             name={name}
