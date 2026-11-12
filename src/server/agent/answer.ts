@@ -94,6 +94,8 @@ export async function buildAnswerCards(
         ...(yearDate && { year: formatYear(yearDate) }),
         nda: project.nda,
         ...(lead && { lead_designer: lead.active ? lead.name : `${lead.name} (former)` }),
+        // Same card shape for mock and Notion; UI stays one Ask layout.
+        source: project.source,
       },
     ];
   });

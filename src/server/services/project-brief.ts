@@ -6,6 +6,7 @@ import { tagLabel, type CatalogList } from "@/lib/tag-catalog";
 import { groupTeamByRole } from "@/lib/team";
 import type { Link, Metric, Milestone } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
+import type { ProjectSource } from "@/schemas/tags";
 import { getProjectDetail } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
 import { getProjectGallery } from "@/server/services/visuals";
@@ -33,6 +34,8 @@ export interface ProjectBrief {
   client_name?: string;
   country?: string;
   nda: boolean;
+  /** mock = seed/demo; notion = imported from Notion. Shown as a pill on the Ask card and panel. */
+  source: ProjectSource;
   industry: string;
   status: string;
   /** Delivery year, or start year while it's ongoing. */
@@ -91,6 +94,7 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     client_name: project.client_name,
     country: project.country,
     nda: project.nda,
+    source: project.source,
     industry: tagLabel(catalog.industry, project.industry),
     status: PROJECT_STATUS.labels[project.status],
     year: yearDate && formatYear(yearDate),

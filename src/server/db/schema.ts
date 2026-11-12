@@ -94,16 +94,22 @@ export const projects = pgTable(
       sql`setweight(to_tsvector('english', coalesce(name, '')), 'A') || setweight(to_tsvector('english', coalesce(client_name, '')), 'B') || setweight(to_tsvector('english', coalesce(search_text, '')), 'D')`,
     ),
     review_status: text("review_status").notNull(),
+    // mock = seeded/demo; notion = imported from a connected Notion workspace (Ask source pill).
+    source: text("source").notNull().default("mock"),
+    // Notion page id when source is notion; unique so re-imports match the same row.
+    notion_page_id: text("notion_page_id"),
     ...timestamps,
     deleted_at: timestamp("deleted_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("projects_slug_unique").on(table.slug),
+    uniqueIndex("projects_notion_page_unique").on(table.notion_page_id),
     index("projects_search_document").using("gin", table.search_document),
     index("projects_product_types").using("gin", table.product_types),
     index("projects_ai_features").using("gin", table.ai_features),
     index("projects_flows").using("gin", table.flows),
     index("projects_business_model").using("gin", table.business_model),
+    index("projects_source").on(table.source),
   ],
 );
 

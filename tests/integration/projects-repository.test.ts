@@ -79,6 +79,7 @@ describe("upsertProjectBySlug", () => {
       designers: [],
       nda: false,
       review_status: "approved",
+      source: "mock",
       updated_by: "system:seed",
       search_text: "seed text",
     });

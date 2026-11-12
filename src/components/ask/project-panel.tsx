@@ -13,6 +13,7 @@ import { DetailSection, Field, FieldList, NotRecorded } from "@/components/proje
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetEyebrow, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatDate, formatWeeks } from "@/lib/format";
 import type { ProjectBrief } from "@/server/services/project-brief";
+import { ProjectSourcePill } from "./project-source-pill";
 import { ThinkingDots } from "./thinking-dots";
 
 type Load = { state: "loading" } | { state: "ready"; brief: ProjectBrief } | { state: "error"; message: string };
@@ -117,6 +118,7 @@ function BriefView({ brief }: { brief: ProjectBrief }) {
         </SheetEyebrow>
         <div className="flex flex-wrap items-center gap-2">
           <SheetTitle>{brief.name}</SheetTitle>
+          <ProjectSourcePill source={brief.source} />
           {brief.nda && <Badge variant="outline">NDA</Badge>}
         </div>
         <SheetDescription>

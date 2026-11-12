@@ -84,7 +84,7 @@ export async function seedDatabase({ dryRun, log, visuals = false }: SeedOptions
       if (!id) throw new SeedError(`unknown person "${slug}"`, { project: project.slug });
       return id;
     });
-    const result = await saveProject(input, { actor: ACTOR, reviewStatus: "approved" });
+    const result = await saveProject(input, { actor: ACTOR, reviewStatus: "approved", source: "mock" });
     if (!result.ok) throw new SeedError(`project "${project.slug}" was not saved`, result.error);
   }
 

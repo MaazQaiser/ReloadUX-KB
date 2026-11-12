@@ -5,6 +5,7 @@ import { PROJECT_STATUS } from "@/lib/constants";
 import { formatYear } from "@/lib/format";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
 import type { ProjectGridItem } from "@/server/services/projects";
+import { ProjectSourcePill } from "@/components/ask/project-source-pill";
 import { CompletenessBar } from "./completeness-bar";
 
 // The record's violet small caps, as on the project page and the cards.
@@ -51,6 +52,7 @@ export function ProjectList({ items, catalog }: { items: ProjectGridItem[]; cata
                         >
                           {project.name}
                         </Link>
+                        <ProjectSourcePill source={project.source} />
                         {project.review_status === "draft" && <Badge variant="secondary">Draft</Badge>}
                         {project.nda && <Badge variant="outline">NDA</Badge>}
                       </div>

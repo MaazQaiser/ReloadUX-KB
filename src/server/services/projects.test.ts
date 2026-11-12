@@ -77,6 +77,7 @@ function projectDefaults() {
     drive_folder: [],
     visuals: [],
     metrics: [],
+    source: "mock" as const,
   };
 }
 
@@ -119,7 +120,7 @@ describe("saveProject", () => {
     expect(result).toEqual({ ok: true, value: stored });
     expect(projectsRepository.upsertProjectBySlug).toHaveBeenCalledWith(
       expect.objectContaining({ slug: "elia-wellness", nda: false }),
-      { ...OPTIONS, searchText: expect.stringContaining("Sara") },
+      { ...OPTIONS, source: "mock", notionPageId: null, searchText: expect.stringContaining("Sara") },
     );
   });
 });
@@ -265,6 +266,8 @@ describe("createProject", () => {
     expect(projectsRepository.insertProject).toHaveBeenCalledWith(expect.objectContaining({ slug: "elia-wellness" }), {
       actor: "64b7f0c2a1b2c3d4e5f60799",
       reviewStatus: "approved",
+      source: "mock",
+      notionPageId: null,
       searchText: expect.stringContaining("Elia Wellness"),
     });
   });
@@ -294,6 +297,7 @@ describe("updateProject", () => {
   });
 
   it("keeps the stored slug whatever the input says", async () => {
+    vi.mocked(projectsRepository.findProjectBySlug).mockResolvedValue(stored);
     vi.mocked(projectsRepository.updateProjectById).mockResolvedValue(stored);
     // Extra keys from a tampered request must not change the slug either.
     const tampered = { ...input, slug: "renamed", name: "Renamed" };
@@ -303,11 +307,33 @@ describe("updateProject", () => {
     expect(projectsRepository.updateProjectById).toHaveBeenCalledWith(
       stored.id,
       expect.objectContaining({ slug: "elia-wellness", name: "Renamed" }),
-      expect.objectContaining({ reviewStatus: "approved" }),
+      expect.objectContaining({ reviewStatus: "approved", source: "mock", notionPageId: null }),
+    );
+  });
+
+  it("keeps Notion provenance when an imported project is edited", async () => {
+    const notionProject = {
+      ...stored,
+      source: "notion" as const,
+      notion_page_id: "11111111-1111-1111-1111-111111111111",
+    };
+    vi.mocked(projectsRepository.findProjectBySlug).mockResolvedValue(notionProject);
+    vi.mocked(projectsRepository.updateProjectById).mockResolvedValue(notionProject);
+
+    await updateProject(stored.id, input, { actor: "system:test", slug: "elia-wellness" });
+
+    expect(projectsRepository.updateProjectById).toHaveBeenCalledWith(
+      stored.id,
+      expect.objectContaining({ slug: "elia-wellness" }),
+      expect.objectContaining({
+        source: "notion",
+        notionPageId: "11111111-1111-1111-1111-111111111111",
+      }),
     );
   });
 
   it("reports a project that no longer exists", async () => {
+    vi.mocked(projectsRepository.findProjectBySlug).mockResolvedValue(stored);
     vi.mocked(projectsRepository.updateProjectById).mockResolvedValue(null);
     expect(await updateProject(stored.id, input, { actor: "system:test", slug: "elia-wellness" })).toEqual({
       ok: false,

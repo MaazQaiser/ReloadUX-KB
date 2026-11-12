@@ -11,7 +11,7 @@ import {
 } from "@/lib/constants";
 import { answerBlockSchema } from "./answer-blocks";
 import { idSchema, imageUrlSchema, linkSchema, shortTextSchema, slugSchema } from "./common";
-import { industrySchema, productTypeSchema } from "./tags";
+import { industrySchema, productTypeSchema, projectSourceSchema } from "./tags";
 
 export const answerVerdictSchema = z.enum(ANSWER_VERDICT.keys);
 
@@ -52,6 +52,12 @@ export const answerProjectSchema = z.object({
   year: z.number().int().min(1990).max(2100).optional(),
   nda: z.boolean().optional(),
   lead_designer: shortTextSchema.optional(),
+  /**
+   * Where the record came from. Defaults to mock so older saved chats and
+   * fixtures still parse; Notion-approved projects set notion. Same Ask UI
+   * for both — only the source field differs.
+   */
+  source: projectSourceSchema.default("mock"),
 });
 
 /** A record the answer drew on, listed so people can click through and verify (answer rule 5). */

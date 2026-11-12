@@ -154,6 +154,7 @@ describe("projectSchema", () => {
     ...minimal,
     id: "64b7f0c2a1b2c3d4e5f60720",
     review_status: "approved",
+    source: "mock" as const,
     updated_by: "system:seed",
     updated_at: new Date("2026-10-09T12:00:00Z"),
   };

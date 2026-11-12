@@ -95,7 +95,7 @@ describe("waiting and done", () => {
   });
 
   it("sums up what was found, and announces the verdict for screen readers", () => {
-    const projects = [{ slug: "admitly", name: "Admitly", industry: "education", product_types: [], why: "education", links: [] }];
+    const projects = [{ slug: "admitly", name: "Admitly", industry: "education", product_types: [], why: "education", links: [], source: "mock" as const }];
     const found = turn(1, { verdict: "yes", projects });
     expect(doneLine(found)).toBe("Found 1 project");
     expect(announcement(found)).toBe("Answer ready: Yes, 1 project.");

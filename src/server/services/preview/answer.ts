@@ -6,12 +6,12 @@ import { buildAnswerCards } from "@/server/agent/answer";
 import { logger } from "@/server/logger";
 import { insertConversation } from "@/server/repositories/conversations";
 import { findPeopleByIds } from "@/server/repositories/people";
-import { listAllVisibleProjects } from "@/server/repositories/projects";
+import { listAllVisibleProjects, listNotionDraftProjects } from "@/server/repositories/projects";
 import { getProjectBrief } from "@/server/services/project-brief";
 import { getTagCatalog } from "@/server/services/tags";
 import { searchLibrary } from "@/server/services/visuals";
-import type { LibraryEntry } from "./match";
-import { choicesReply, focusReply, routeQuestion, searchReply, type Reply } from "./reply";
+import { findNamedProjects, type LibraryEntry } from "./match";
+import { choicesReply, focusReply, routeQuestion, searchReply, unavailableNotionReply, type Reply } from "./reply";
 import { matchScreens, screensReply } from "./screens";
 
 const log = logger.child({ module: "preview" });
@@ -88,7 +88,7 @@ export async function* streamPreviewAnswer(
   log.info("ask turn started", { turnId, userId: user.id, preview: true });
 
   yield { type: "status", label: "Reading the question" };
-  const [library, catalog] = await Promise.all([loadLibrary(), getTagCatalog()]);
+  const [library, catalog, notionDrafts] = await Promise.all([loadLibrary(), getTagCatalog(), listNotionDraftProjects()]);
   const route = routeQuestion(question, history, library, catalog);
 
   let reply: Reply;
@@ -104,9 +104,18 @@ export async function* streamPreviewAnswer(
     yield { type: "status", label: "Searching the visual library" };
     reply = screensReply(matchScreens(await searchLibrary({}), library, route.criteria), route, library, catalog);
   } else {
-    await next();
-    yield { type: "status", label: `Searching ${library.length} projects` };
-    reply = searchReply(route, library, catalog);
+    // Named in the question, present as a Notion draft, but not yet approved into Ask.
+    const unavailable = findNamedProjects(
+      question,
+      notionDrafts.map((project) => ({ project, people: [] })),
+    );
+    if (unavailable[0] && findNamedProjects(question, library).length === 0) {
+      reply = unavailableNotionReply(unavailable[0].project.name);
+    } else {
+      await next();
+      yield { type: "status", label: `Searching ${library.length} projects` };
+      reply = searchReply(route, library, catalog);
+    }
   }
 
   const projects = await cardsFor(reply, turnId);

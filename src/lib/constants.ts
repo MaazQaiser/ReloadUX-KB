@@ -151,6 +151,12 @@ export const REVIEW_STATUS = tagList({
   approved: "approved",
 });
 
+/** Where a project record came from; Ask shows this as a Mock / Notion pill. */
+export const PROJECT_SOURCE = tagList({
+  mock: "Mock",
+  notion: "Notion",
+});
+
 /**
  * Ordered from least to most access; see hasRole(). Anyone with a verified
  * Google account can sign in, but starts as "pending" with no access until an

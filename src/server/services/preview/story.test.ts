@@ -9,6 +9,7 @@ const admitly: ProjectBrief = {
   client_name: "Northgate University (fictional)",
   country: "United Kingdom",
   nda: false,
+  source: "mock",
   industry: "education",
   status: "delivered",
   year: 2025,

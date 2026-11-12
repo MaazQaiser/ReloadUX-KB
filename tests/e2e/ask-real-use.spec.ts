@@ -36,7 +36,7 @@ test.describe("copying an answer", () => {
               {
                 type: "answer",
                 verdict: "yes",
-                projects: [{ slug: "fluentry", name: "Fluentry", industry: "education", product_types: ["cross_platform_app"], why: "A speaking-practice app.", links: [], nda: true }],
+                projects: [{ slug: "fluentry", name: "Fluentry", industry: "education", product_types: ["cross_platform_app"], why: "A speaking-practice app.", links: [], nda: true, source: "mock" }],
                 records: [{ slug: "fluentry", name: "Fluentry" }],
               },
               { type: "text", delta: "Yes. 1 education project on record." },

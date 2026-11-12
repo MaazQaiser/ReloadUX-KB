@@ -19,6 +19,7 @@ const brief: ProjectBrief = {
   client_name: "Fluentry GmbH (fictional)",
   country: "Germany",
   nda: true,
+  source: "mock",
   industry: "education",
   status: "delivered",
   year: 2025,

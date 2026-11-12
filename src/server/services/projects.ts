@@ -9,7 +9,7 @@ import type { Actor } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import { projectInputSchema, type Project, type ProjectFields, type ProjectInput } from "@/schemas/project";
 import type { Pagination, ProjectFilters } from "@/schemas/project-filters";
-import type { ReviewStatus, TeamRole } from "@/schemas/tags";
+import type { ProjectSource, ReviewStatus, TeamRole } from "@/schemas/tags";
 import { findPeopleByIds, listPeople } from "@/server/repositories/people";
 import { findCoverVisuals } from "@/server/repositories/visuals";
 import { getImageStore } from "@/server/storage";
@@ -85,11 +85,27 @@ async function prepareProject(input: ProjectInput): Promise<Result<PreparedProje
 /** Create-or-update by slug, for seeds and imports that must be safe to re-run. */
 export async function saveProject(
   input: ProjectInput,
-  options: { actor: Actor; reviewStatus: ReviewStatus },
+  options: {
+    actor: Actor;
+    reviewStatus: ReviewStatus;
+    /** Defaults to mock (seed / form). Notion import passes notion. */
+    source?: ProjectSource;
+    notionPageId?: string | null;
+  },
 ): Promise<Result<Project, SaveProjectError>> {
   const prepared = await prepareProject(input);
   if (!prepared.ok) return prepared;
-  return ok(await afterSave(await upsertProjectBySlug(prepared.value.fields, { ...options, searchText: prepared.value.searchText })));
+  const { source = "mock", notionPageId = null, ...rest } = options;
+  return ok(
+    await afterSave(
+      await upsertProjectBySlug(prepared.value.fields, {
+        ...rest,
+        source,
+        notionPageId,
+        searchText: prepared.value.searchText,
+      }),
+    ),
+  );
 }
 
 export type CreateProjectError = SaveProjectError | { kind: "slug_taken"; slug: string };
@@ -100,7 +116,7 @@ export async function createProject(input: ProjectInput, actor: Actor): Promise<
   if (!prepared.ok) return prepared;
 
   const { fields, searchText } = prepared.value;
-  const created = await insertProject(fields, { actor, reviewStatus: "approved", searchText });
+  const created = await insertProject(fields, { actor, reviewStatus: "approved", searchText, source: "mock", notionPageId: null });
   return created ? ok(await afterSave(created)) : err({ kind: "slug_taken", slug: fields.slug });
 }
 
@@ -116,7 +132,15 @@ export async function updateProject(
   if (!prepared.ok) return prepared;
 
   const { fields, searchText } = prepared.value;
-  const updated = await updateProjectById(id, fields, { actor, reviewStatus: "approved", searchText });
+  // Keep provenance: editing a Notion-imported project must not turn it into mock.
+  const existing = await findProjectBySlug(slug, { includeDrafts: true });
+  const updated = await updateProjectById(id, fields, {
+    actor,
+    reviewStatus: "approved",
+    searchText,
+    source: existing?.source ?? "mock",
+    notionPageId: existing?.notion_page_id ?? null,
+  });
   return updated ? ok(await afterSave(updated)) : err({ kind: "not_found" });
 }
 

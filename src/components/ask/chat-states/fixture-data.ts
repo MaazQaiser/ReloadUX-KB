@@ -22,6 +22,7 @@ export const PROJECTS = {
     year: 2026,
     nda: false,
     lead_designer: "Omar Siddiqui",
+    source: "mock",
   },
   fluentry: {
     slug: "fluentry",
@@ -35,6 +36,7 @@ export const PROJECTS = {
     year: 2025,
     nda: true,
     lead_designer: "Hamza Tariq",
+    source: "mock",
   },
   admitly: {
     slug: "admitly",
@@ -48,6 +50,7 @@ export const PROJECTS = {
     year: 2025,
     nda: false,
     lead_designer: "Sara Malik",
+    source: "mock",
   },
   learnloop: {
     slug: "learnloop",
@@ -61,6 +64,7 @@ export const PROJECTS = {
     year: 2026,
     nda: false,
     lead_designer: "Ayesha Noor",
+    source: "mock",
   },
   questline: {
     slug: "questline",
@@ -73,6 +77,8 @@ export const PROJECTS = {
     year: 2024,
     nda: false,
     lead_designer: "Hamza Tariq",
+    // Design review: one Notion-sourced card so both pills show on the chat-states page.
+    source: "notion",
   },
 } satisfies Record<string, AnswerProject>;
 

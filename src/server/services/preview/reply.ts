@@ -165,6 +165,17 @@ function topIndustries(library: readonly LibraryEntry[], catalog: TagCatalog): s
   return [...counts].sort((a, b) => b[1] - a[1]).map(([key]) => tagLabel(catalog.industry, key));
 }
 
+/** When a question names a Notion-imported draft that isn't approved yet. */
+export function unavailableNotionReply(name: string): Reply {
+  return {
+    verdict: null,
+    cards: [],
+    records: [],
+    blocks: [],
+    text: `**This article is not available.** “${name}” is in Notion but hasn't been approved into the library yet.`,
+  };
+}
+
 /** Yes / Partly / No over the whole library, with the closest match when nothing fits. */
 export function searchReply(route: Extract<Route, { kind: "search" }>, library: readonly LibraryEntry[], catalog: TagCatalog): Reply {
   const { criteria, terms, intent } = route;

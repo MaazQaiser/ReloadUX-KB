@@ -11,6 +11,7 @@ const admitly: AnswerProject = {
   links: [{ label: "Applicant portal", url: "https://example.com/figma/admitly" }],
   client_name: "Northgate University",
   year: 2025,
+  source: "mock",
 };
 
 describe("answerAsText", () => {

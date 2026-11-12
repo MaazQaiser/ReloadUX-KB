@@ -29,6 +29,7 @@ export function libraryEntry(
     lead_designer: "64b7f0c2a1b2c3d4e5f60718",
     id: "64b7f0c2a1b2c3d4e5f60720",
     review_status: "approved",
+    source: "mock",
     updated_by: "system:seed",
     updated_at: new Date(),
     ...fields,

@@ -6,6 +6,7 @@ import { PROJECT_STATUS } from "@/lib/constants";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
 import { formatYear } from "@/lib/format";
 import type { ProjectGridItem } from "@/server/services/projects";
+import { ProjectSourcePill } from "@/components/ask/project-source-pill";
 import { CompletenessBar } from "./completeness-bar";
 
 /**
@@ -34,7 +35,8 @@ export function ProjectCard({ item: { project, leadDesigner, completeness, cover
           <p className="text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase">
             {tagLabel(catalog.industry, project.industry)} · {when}
           </p>
-          <div className="flex shrink-0 gap-1">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+            <ProjectSourcePill source={project.source} />
             {project.review_status === "draft" && <Badge variant="secondary">Draft</Badge>}
             {project.nda && <Badge variant="outline">NDA</Badge>}
           </div>

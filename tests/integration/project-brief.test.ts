@@ -17,6 +17,7 @@ describe("getProjectBrief", () => {
       name: "Calmly Care",
       client_name: "Calmly Health (fictional)",
       nda: true,
+      source: "mock",
       industry: "healthcare",
       status: "delivered",
       product_types: ["web app", "cross-platform app"],

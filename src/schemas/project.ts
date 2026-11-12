@@ -18,6 +18,7 @@ import {
   industrySchema,
   productTypesSchema,
   projectStatusSchema,
+  projectSourceSchema,
   reviewStatusSchema,
   servicesSchema,
   teamRoleSchema,
@@ -108,6 +109,9 @@ export const projectSchema = projectInputSchema.safeExtend({
   // Generated on save for keyword search. Optional only for records saved before it existed.
   search_text: z.string().optional(),
   review_status: reviewStatusSchema,
+  source: projectSourceSchema,
+  // Set when the row came from Notion; absent for mock/seeded projects.
+  notion_page_id: z.string().min(1).max(100).optional(),
   updated_by: actorSchema,
   updated_at: z.date(),
   deleted_at: z.date().optional(),

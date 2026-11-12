@@ -47,7 +47,7 @@ describe("chats repository", () => {
     const chat = await insertChat({ userId: SEHAR, title: "Education", at: at(0) });
     const answer: StoredAnswer = {
       verdict: "yes",
-      projects: [{ slug: "admitly", name: "Admitly", industry: "education", product_types: ["web_app"], why: "An admissions platform.", links: [] }],
+      projects: [{ slug: "admitly", name: "Admitly", industry: "education", product_types: ["web_app"], why: "An admissions platform.", links: [], source: "mock" }],
       records: [{ slug: "admitly", name: "Admitly" }],
       blocks: [{ kind: "follow_ups", questions: ["Who worked on Admitly?"] }],
       text: "Yes. 1 education project on record.",

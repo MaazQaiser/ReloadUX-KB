@@ -143,7 +143,7 @@ async function importRow(row: Row, notion: NotionClient, claude: Anthropic, cata
 
   const saved = await saveProject(
     { ...built.draft, lead_designer: leads.value.lead, designers: leads.value.designers },
-    { actor: ACTOR, reviewStatus: "draft" },
+    { actor: ACTOR, reviewStatus: "draft", source: "notion", notionPageId: page.id },
   );
   if (!saved.ok) {
     const detail = saved.error.kind === "invalid" ? saved.error.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ") : "unknown people";
