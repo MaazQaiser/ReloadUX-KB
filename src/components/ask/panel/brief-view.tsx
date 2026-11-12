@@ -46,7 +46,7 @@ export function BriefView({ brief }: { brief: ProjectBrief }) {
       <SheetHeader className="pb-5">
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="flex min-w-0 flex-col gap-2">
-            <SheetEyebrow>
+            <SheetEyebrow className="capitalize">
               {brief.industry} · {brief.status}
             </SheetEyebrow>
             <div className="flex flex-wrap items-center gap-2">

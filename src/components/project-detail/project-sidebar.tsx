@@ -36,10 +36,11 @@ export function ProjectSidebar({ detail: { project, people, completeness } }: { 
   const linkGroups = LINK_GROUPS.filter(([field]) => project[field].length > 0);
 
   return (
-    <aside className="flex min-w-0 flex-col gap-10">
+    // Sections 48px apart, as in the drawer and chat answers.
+    <aside className="flex min-w-0 flex-col gap-12">
       <CompletenessMeter completeness={completeness} />
 
-      <DetailSection title="Team">
+      <DetailSection title="Team" level="heading">
         <FieldList>
           <Field label="Lead designer">{personName(people.lead_designer)}</Field>
           <Field label="Designers">
@@ -58,7 +59,7 @@ export function ProjectSidebar({ detail: { project, people, completeness } }: { 
         </FieldList>
       </DetailSection>
 
-      <DetailSection title="Timeline">
+      <DetailSection title="Timeline" level="heading">
         <FieldList>
           <Field label="Started">{project.start_date && formatDate(project.start_date)}</Field>
           <Field label="Delivered">{project.delivery_date && formatDate(project.delivery_date)}</Field>
@@ -75,7 +76,7 @@ export function ProjectSidebar({ detail: { project, people, completeness } }: { 
         )}
       </DetailSection>
 
-      <DetailSection title="Links">
+      <DetailSection title="Links" level="heading">
         {linkGroups.length === 0 ? (
           <p className="text-sm">
             <NotRecorded />

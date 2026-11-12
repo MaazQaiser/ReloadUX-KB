@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
-import { EYEBROW, RECORD_EYEBROW, TYPE } from "../pulse-classes";
+import { RECORD_HEADING, RECORD_LABEL } from "@/components/record-type";
+import { EYEBROW, TYPE } from "../pulse-classes";
 
 /**
  * The chat's type scale in one place, drawn with the same classes the chat
@@ -19,7 +20,8 @@ const ROLES = [
   },
   { role: "Small", spec: "Sans 14/22", use: "Client, fact rows, stat labels, card text, chips", sample: "Northgate University · 24 weeks", className: cn(TYPE.small, "text-foreground/70") },
   { role: "Caption", spec: "Sans 12/16", use: "Meta under screens, badges, hints", sample: "Admitly · Onboarding · Figma frame", className: cn(TYPE.caption, "text-foreground/70") },
-  { role: "Eyebrow", spec: "Sans bold 11/16, small caps", use: "Section labels", sample: "Education · Delivered · 2025", className: RECORD_EYEBROW },
+  { role: "Section heading", spec: "Serif italic 16/26, violet", use: "Names a section: Results, Screens, What we built", sample: "What we built", className: RECORD_HEADING },
+  { role: "Label", spec: "Sans bold 12/16, violet", use: "The line above a name, callout labels", sample: "Education · Delivered · 2025", className: RECORD_LABEL },
 ] as const;
 
 export function TypeScale() {
@@ -30,7 +32,7 @@ export function TypeScale() {
           Type scale
         </h2>
         <p className="text-sm text-foreground/60">
-          Six sizes, two weights. Every answer reads in one order: the project&apos;s name, the answer, its facts and results, then captions. Same sizes on phones.
+          Six sizes, two weights. Every answer reads in one order: the project&apos;s name, the answer, its facts and results, then captions. Sections sit 48px apart, each opened by a violet serif heading. Same sizes on phones.
         </p>
       </div>
       <ul className="flex flex-col divide-y divide-pulse-rule border-y border-pulse-rule">

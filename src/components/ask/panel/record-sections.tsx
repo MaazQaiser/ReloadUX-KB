@@ -12,11 +12,12 @@ import { metricValue, splitTestimonial } from "@/lib/story";
 import { withTagLinks } from "@/lib/tag-links";
 import { cn } from "@/lib/utils";
 import type { ProjectBrief } from "@/server/services/project-brief";
-import { RECORD_CALLOUT, RECORD_EYEBROW } from "../pulse-classes";
+import { RECORD_LABEL } from "@/components/record-type";
+import { RECORD_CALLOUT } from "../pulse-classes";
 
 /**
- * The drawer's sections, in the project record's language: violet small caps
- * over ruled rows. Container queries (`@container` on the drawer body) set
+ * The drawer's sections, in the project record's language: a violet serif
+ * italic heading over ruled rows, sections 48px apart. Container queries (`@container` on the drawer body) set
  * the layout from the drawer's own width, so a wide drawer shows more at once:
  * the cover beside the key facts, the story in three columns, the team in two.
  */
@@ -87,7 +88,7 @@ export function OverviewSection({ brief, gallery }: SectionProps) {
 export function ResultsSection({ brief }: SectionProps) {
   const testimonial = brief.testimonial ? splitTestimonial(brief.testimonial) : null;
   return (
-    <DetailSection as="h3" title="Results" id={panelSectionId(brief.slug, "results")}>
+    <DetailSection as="h3" level="heading" title="Results" id={panelSectionId(brief.slug, "results")}>
       <div className="flex flex-col gap-6">
         {brief.metrics.length > 0 && (
           <ul className="flex flex-wrap gap-px border-y border-pulse-rule bg-pulse-rule">
@@ -122,7 +123,7 @@ const STORY = [
 export function StorySection({ brief }: SectionProps) {
   const parts = STORY.flatMap(([field, label]) => (brief[field] ? [{ label, text: brief[field] }] : []));
   return (
-    <DetailSection as="h3" title="Story" id={panelSectionId(brief.slug, "story")}>
+    <DetailSection as="h3" level="heading" title="Story" id={panelSectionId(brief.slug, "story")}>
       <div className="flex flex-col gap-6">
         {parts.length > 0 && (
           <div className="grid gap-6 @[48rem]:grid-cols-3 @[48rem]:gap-8">
@@ -136,7 +137,7 @@ export function StorySection({ brief }: SectionProps) {
         )}
         {brief.public_summary && (
           <div className={cn(RECORD_CALLOUT, "flex flex-col gap-2 px-5 py-4")}>
-            <p className={cn(RECORD_EYEBROW, "tracking-[0.12em]")}>Client-safe summary</p>
+            <p className={RECORD_LABEL}>Client-safe summary</p>
             <p className="text-[13px] text-foreground/70">Use this text in proposals, especially for NDA projects.</p>
             <p className="max-w-[70ch] text-sm leading-[1.6]">{brief.public_summary}</p>
           </div>
@@ -149,7 +150,7 @@ export function StorySection({ brief }: SectionProps) {
 /** What the work covered. The product type leads the overview, so it isn't repeated here. */
 export function ScopeSection({ brief }: SectionProps) {
   return (
-    <DetailSection as="h3" title="Scope" id={panelSectionId(brief.slug, "scope")}>
+    <DetailSection as="h3" level="heading" title="Scope" id={panelSectionId(brief.slug, "scope")}>
       <FieldList className={ROWS}>
         <Field label="Services">{brief.services.length > 0 ? <LinkedTags tags={withTagLinks(brief.services, brief.tag_links)} variant="secondary" /> : null}</Field>
         <Field label="Flows">{brief.flows.length > 0 ? <Tags values={brief.flows} /> : null}</Field>
@@ -180,7 +181,7 @@ export function TeamSection({ brief }: SectionProps) {
   ];
   const half = Math.ceil(rows.length / 2);
   return (
-    <DetailSection as="h3" title="Team" id={panelSectionId(brief.slug, "team")}>
+    <DetailSection as="h3" level="heading" title="Team" id={panelSectionId(brief.slug, "team")}>
       <div className="grid @[40rem]:grid-cols-2 @[40rem]:gap-x-8">
         {[rows.slice(0, half), rows.slice(half)].map((column, index) => (
           // On one column the second list continues the first, so only the first keeps its top rule.
@@ -201,7 +202,7 @@ export function TeamSection({ brief }: SectionProps) {
 
 export function TimelineSection({ brief }: SectionProps) {
   return (
-    <DetailSection as="h3" title="Timeline" id={panelSectionId(brief.slug, "timeline")}>
+    <DetailSection as="h3" level="heading" title="Timeline" id={panelSectionId(brief.slug, "timeline")}>
       <FieldList className={ROWS}>
         <Field label="Started">{brief.start_date && formatDate(brief.start_date)}</Field>
         <Field label="Delivered">{brief.delivery_date && formatDate(brief.delivery_date)}</Field>
@@ -227,7 +228,7 @@ export function TimelineSection({ brief }: SectionProps) {
 export function ScreensSection({ brief, gallery }: SectionProps) {
   const more = brief.screens_total - brief.screens.length;
   return (
-    <DetailSection as="h3" title="Screens" id={panelSectionId(brief.slug, "screens")}>
+    <DetailSection as="h3" level="heading" title="Screens" id={panelSectionId(brief.slug, "screens")}>
       <ul className="grid grid-cols-2 gap-3 @[40rem]:grid-cols-3">
         {brief.screens.slice(1).map((screen, index) => (
           <li key={screen.url}>
@@ -251,7 +252,7 @@ export function ScreensSection({ brief, gallery }: SectionProps) {
 export function LinksSection({ brief }: SectionProps) {
   const groups = [...new Set(brief.links.map((item) => item.group))];
   return (
-    <DetailSection as="h3" title="Links" id={panelSectionId(brief.slug, "links")}>
+    <DetailSection as="h3" level="heading" title="Links" id={panelSectionId(brief.slug, "links")}>
       {groups.length > 0 ? (
         <FieldList className={ROWS}>
           {groups.map((group) => (

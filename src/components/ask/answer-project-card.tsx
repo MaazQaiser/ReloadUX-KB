@@ -5,7 +5,8 @@ import { TagBadges } from "@/components/tag-badges";
 import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
 import { cn } from "@/lib/utils";
-import { NDA_PILL, RECORD_EYEBROW, TYPE } from "./pulse-classes";
+import { RECORD_LABEL } from "@/components/record-type";
+import { NDA_PILL, TYPE } from "./pulse-classes";
 
 // Built-in labels are enough here; a value added in Settings falls back to a readable key.
 const BUILT_IN = builtInCatalog();
@@ -40,7 +41,7 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
       )}
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className={RECORD_EYEBROW}>{meta}</p>
+          <p className={cn(RECORD_LABEL, "capitalize")}>{meta}</p>
           {project.nda && <span className={NDA_PILL}>NDA</span>}
         </div>
         <div className="flex flex-col gap-1">

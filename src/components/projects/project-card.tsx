@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { RECORD_LABEL } from "@/components/record-type";
 import { Badge } from "@/components/ui/badge";
 import { TagBadges } from "@/components/tag-badges";
 import { PROJECT_STATUS } from "@/lib/constants";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
 import { formatYear } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type { ProjectGridItem } from "@/server/services/projects";
 import { CompletenessBar } from "./completeness-bar";
 
@@ -31,7 +33,7 @@ export function ProjectCard({ item: { project, leadDesigner, completeness, cover
       )}
       <div className="flex flex-1 flex-col gap-5 p-6">
         <div className="flex items-start justify-between gap-3">
-          <p className="text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase">
+          <p className={cn(RECORD_LABEL, "capitalize")}>
             {tagLabel(catalog.industry, project.industry)} · {when}
           </p>
           <div className="flex shrink-0 gap-1">

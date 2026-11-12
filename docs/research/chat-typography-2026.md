@@ -142,7 +142,8 @@ The look stays the same: violet small caps, serif titles, ruled rows, square rec
 | Body | Sans 16/26 (1.625) | Answer text, summaries, stories, callouts, quotes (serif italic), the user's question, the ask box |
 | Small | Sans 14/22 | Client, fact rows, stat labels, card text, chips, follow-ups, status lines |
 | Caption | Sans 12/16 | Meta under screens, badges, hints |
-| Eyebrow | Sans bold 11/16, uppercase, violet, 0.16em | Section labels; the NDA pill uses the same 11px floor |
+| Section heading | Serif italic 16/26, regular, violet, sentence case | Names a section: Results, Screens, What we built, Team. The client quote's type in violet |
+| Label | Sans bold 12/16, violet, sentence case | The line above a name ("Education · Delivered · 2025"), callout labels |
 
 **Weights:** 400 for reading text; 700 for bold, titles and eyebrows; 500 for names in the chat's controls.
 
@@ -153,7 +154,16 @@ The look stays the same: violet small caps, serif titles, ruled rows, square rec
 - ink at 60% for hints.
 - All of them pass 4.5:1.
 
+**Headings and labels (12 Nov 2026):**
+- Until 12 Nov, section headings and the line above a name were both violet small caps, so sections didn't stand out.
+- Now a heading is the quote's serif italic in violet and a label is small sans.
+- Sentence case for both: it reads faster than capitals.
+- The same two styles are used in the drawer and on the project page (`src/components/record-type.ts`).
+
 **Spacing:**
+- 48px between sections everywhere a project is shown: chat answers, the drawer, the project page.
+  - Chat doubled from 24.
+  - A heading sits 16px above its content, and the parts inside a section 24px apart (Gestalt proximity).
 - 16px from a question to its answer.
 - 24px between the parts of an answer and inside the project brief.
 - 16px between paragraph sections of the answer text.

@@ -14,7 +14,7 @@ import { DetailSection, Field, FieldList, NotRecorded, ReportEyebrow } from "./s
 export function ProjectHeader({ project, catalog }: { project: Project; catalog: TagCatalog }) {
   return (
     <header className="flex flex-col gap-4">
-      <ReportEyebrow>
+      <ReportEyebrow className="capitalize">
         {tagLabel(catalog.industry, project.industry)} · {PROJECT_STATUS.labels[project.status]}
       </ReportEyebrow>
       <div className="flex flex-wrap items-center gap-3">

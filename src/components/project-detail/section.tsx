@@ -1,14 +1,18 @@
 import type { ReactNode } from "react";
+import { RECORD_HEADING, RECORD_LABEL } from "@/components/record-type";
 import { cn } from "@/lib/utils";
 
 /**
  * Pulse report headings: "section" is the violet serif that opens the record,
- * "topic" the ink serif for the parts after it, "eyebrow" the small violet caps
- * used in the side column.
+ * "topic" the ink serif for the parts after it, "heading" the violet serif
+ * italic that names a record section in the drawer and the side column (and
+ * in chat answers), and "eyebrow" the small violet caps the settings and
+ * review pages still use.
  */
-type Level = "section" | "topic" | "eyebrow";
+type Level = "section" | "topic" | "heading" | "eyebrow";
 
 const HEADING: Record<Level, string> = {
+  heading: RECORD_HEADING,
   section: "font-heading text-[28px] leading-[1.1] font-bold tracking-[-0.02em] text-pulse-accent sm:text-[34px]",
   topic: "font-heading text-[28px] leading-[1.08] font-bold tracking-[-0.02em] sm:text-[34px]",
   eyebrow: "text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase",
@@ -42,9 +46,9 @@ export function DetailSection({
   );
 }
 
-/** Pulse's report eyebrow, for labels that aren't section headings. */
+/** The record's label, for lines that aren't section headings: the one above a project's name, callout labels. */
 export function ReportEyebrow({ children, className }: { children: ReactNode; className?: string }) {
-  return <p className={cn("text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase", className)}>{children}</p>;
+  return <p className={cn(RECORD_LABEL, className)}>{children}</p>;
 }
 
 /** The spec's rule for gaps: say so plainly rather than leave a blank or guess. */

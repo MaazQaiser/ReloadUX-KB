@@ -6,7 +6,7 @@ export function CompletenessMeter({ completeness }: { completeness: Completeness
   const { score, filled, total, missing } = completeness;
   return (
     <section aria-label="Completeness" className="flex flex-col gap-3 border-l-[3px] border-(--pulse-border-accent) bg-pulse-accent-faint px-6 py-5">
-      <ReportEyebrow className="tracking-[0.12em]">Completeness</ReportEyebrow>
+      <ReportEyebrow>Completeness</ReportEyebrow>
       <div className="flex items-baseline justify-between gap-4">
         <span className="font-heading text-[40px] leading-none font-bold tracking-[-0.02em] text-pulse-accent tabular-nums">
           {score}%

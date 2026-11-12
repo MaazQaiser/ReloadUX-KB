@@ -27,7 +27,20 @@ test("a project answer reads in one order: name, text, facts and results, captio
   expect(await fontSize(brief.getByRole("list", { name: "Results" }).locator("li > span").first())).toBe("20px");
   expect(await fontSize(brief.locator("dt").first())).toBe("14px");
   expect(await fontSize(brief.locator("dd").first())).toBe("14px");
-  expect(await fontSize(brief.getByRole("heading", { name: "Results" }))).toBe("11px");
+  // Section headings are the quote's type in violet, in sentence case; the line above the name is a small label.
+  const results = brief.getByRole("heading", { name: "Results" });
+  expect(await fontSize(results)).toBe("16px");
+  expect(await results.evaluate((heading) => [getComputedStyle(heading).fontStyle, getComputedStyle(heading).textTransform])).toEqual(["italic", "none"]);
+  const label = brief.getByText(/^education · delivered/i);
+  expect(await fontSize(label)).toBe("12px");
+  expect(await label.evaluate((line) => getComputedStyle(line).textTransform)).toBe("capitalize");
+
+  // Sections sit 48px apart: the brief, then the next block.
+  const gap = await brief.evaluate((section) => {
+    const next = section.nextElementSibling;
+    return next ? Math.round(next.getBoundingClientRect().top - section.getBoundingClientRect().bottom) : Number.NaN;
+  });
+  expect(gap).toBe(48);
 
   const answer = page.getByRole("region", { name: "Answer" });
   await expect(answer.getByText("Records used:")).toBeVisible();

@@ -1,7 +1,8 @@
 import { metricValue, splitTestimonial } from "@/lib/story";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import { cn } from "@/lib/utils";
-import { NDA_PILL, RECORD_CALLOUT, RECORD_EYEBROW, TYPE } from "../pulse-classes";
+import { RECORD_HEADING, RECORD_LABEL } from "@/components/record-type";
+import { NDA_PILL, RECORD_CALLOUT, TYPE } from "../pulse-classes";
 import { Rows } from "./parts";
 
 /**
@@ -19,7 +20,7 @@ export function BriefBlock({ block }: { block: BlockOf<"brief"> }) {
       {/* The record's header in small: violet small caps, the serif name, the client below. */}
       <div className="flex flex-col">
         <div className="mb-2 flex flex-wrap items-center gap-2">
-          <p className={RECORD_EYEBROW}>{block.meta.join(" · ")}</p>
+          <p className={cn(RECORD_LABEL, "capitalize")}>{block.meta.join(" · ")}</p>
           {block.nda && !block.client_safe && <span className={NDA_PILL}>NDA</span>}
         </div>
         <h3 className={cn(TYPE.title, "break-words")}>{block.name}</h3>
@@ -29,7 +30,7 @@ export function BriefBlock({ block }: { block: BlockOf<"brief"> }) {
       {block.client_safe ? (
         // The project page's client-safe callout, the one piece meant to be lifted out and reused.
         <div className={cn(RECORD_CALLOUT, "flex flex-col gap-2 px-5 py-4")}>
-          <p className={cn(RECORD_EYEBROW, "tracking-[0.12em]")}>Client-safe summary</p>
+          <p className={RECORD_LABEL}>Client-safe summary</p>
           <p className={cn(TYPE.small, "text-foreground/70")}>Use this text in proposals, especially for NDA projects.</p>
           <p className={cn(TYPE.body, "text-foreground")}>{block.summary}</p>
         </div>
@@ -40,8 +41,9 @@ export function BriefBlock({ block }: { block: BlockOf<"brief"> }) {
       {block.facts.length > 0 && <Rows rows={block.facts.map((fact) => ({ label: fact.label, value: fact.value }))} />}
 
       {block.metrics.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <h4 id={resultsId} className={RECORD_EYEBROW}>
+        // A section of its own inside the brief: 48px above it (24 here plus the brief's gap), 16 to its stats.
+        <div className="mt-6 flex flex-col gap-4">
+          <h4 id={resultsId} className={RECORD_HEADING}>
             Results
           </h4>
           {/* The project page's stat row: serif numerals between rules, the first in violet. The 1px gap over a
