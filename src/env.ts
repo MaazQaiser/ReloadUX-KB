@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { ASK_RATE_LIMIT } from "@/lib/constants";
 
 export const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 export type LogLevel = z.infer<typeof logLevelSchema>;
@@ -197,4 +198,25 @@ let cachedAi: AiConfig | undefined;
 export function getAiConfig(): AiConfig {
   cachedAi ??= parseAiConfig(process.env);
   return cachedAi;
+}
+
+const askLimitEnvSchema = z.object({
+  // Unset in production, so the default holds. The e2e server raises it: its parallel specs share a few test users.
+  ASK_RATE_LIMIT_PER_MINUTE: z
+    .string()
+    .regex(/^[1-9]\d{0,3}$/, "must be a whole number from 1 to 9999")
+    .transform(Number)
+    .optional(),
+});
+
+/** Questions one person can ask per minute on the Ask screen. */
+export function parseAskRateLimit(source: EnvSource): number {
+  return parseEnv(askLimitEnvSchema, source).ASK_RATE_LIMIT_PER_MINUTE ?? ASK_RATE_LIMIT.perMinute;
+}
+
+let cachedAskLimit: number | undefined;
+
+export function getAskRateLimit(): number {
+  cachedAskLimit ??= parseAskRateLimit(process.env);
+  return cachedAskLimit;
 }
