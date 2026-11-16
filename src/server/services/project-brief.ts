@@ -1,10 +1,12 @@
 import "server-only";
 import { COMPLETENESS_FIELD_LABELS, type Completeness } from "@/lib/completeness";
-import { PROJECT_STATUS } from "@/lib/constants";
+import { LINK_GROUPS, PROJECT_STATUS } from "@/lib/constants";
 import { formatYear } from "@/lib/format";
 import { tagLabel, type CatalogList } from "@/lib/tag-catalog";
+import { linkPreview } from "@/lib/link-preview";
+import { linkedTags } from "@/lib/tag-links";
 import { groupTeamByRole } from "@/lib/team";
-import type { Link, Metric, Milestone } from "@/schemas/common";
+import type { Link, Metric, Milestone, PreviewedLink, TagLink } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import type { ProjectSource } from "@/schemas/tags";
 import { getProjectDetail } from "@/server/services/projects";
@@ -13,14 +15,6 @@ import { getProjectGallery } from "@/server/services/visuals";
 
 /** How many screenshots a brief carries; the full gallery is on the project page. */
 const BRIEF_SCREENS = 4;
-
-const LINK_GROUPS = [
-  ["figma_files", "Figma"],
-  ["prototype_url", "Prototype"],
-  ["live_url", "Live"],
-  ["case_study_url", "Case study"],
-  ["drive_folder", "Drive"],
-] as const;
 
 /**
  * Everything the Ask screen shows about one project (its side panel and
@@ -42,6 +36,8 @@ export interface ProjectBrief {
   year?: number;
   product_types: string[];
   services: string[];
+  /** The link each product type or service opens, by its label (the record's own links; see lib/tag-links). */
+  tag_links: Record<string, TagLink>;
   ai_features: string[];
   flows: string[];
   business_model: string[];
@@ -63,7 +59,8 @@ export interface ProjectBrief {
   delivery_date?: Date;
   duration_weeks?: number;
   milestones: Milestone[];
-  links: { group: string; link: Link }[];
+  /** The project's links by group, each with its hover card. */
+  links: { group: string; link: PreviewedLink }[];
   screens: { url: string; caption?: string; figma_link?: string }[];
   /** All of the project's screenshots, not just the ones in `screens`. */
   screens_total: number;
@@ -87,6 +84,8 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
   const [catalog, gallery] = await Promise.all([getTagCatalog(), getProjectGallery(project.id)]);
   const screens = [...gallery.filter((visual) => visual.is_cover), ...gallery.filter((visual) => !visual.is_cover)];
   const yearDate = project.delivery_date ?? project.start_date;
+  // Every link's hover card, from the project's own screens and summary.
+  const previewed = <T extends Link>(link: T) => ({ ...link, preview: linkPreview(link, { screens, summary: project.summary }) });
 
   return {
     slug: project.slug,
@@ -100,6 +99,11 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     year: yearDate && formatYear(yearDate),
     product_types: labels(catalog.product_types, project.product_types),
     services: labels(catalog.services, project.services),
+    tag_links: Object.fromEntries(
+      [...linkedTags(project.product_types, catalog.product_types, project), ...linkedTags(project.services, catalog.services, project)].flatMap(
+        ({ label, link }) => (link ? [[label, previewed(link)]] : []),
+      ),
+    ),
     // "none" records that we checked; as a fact about the work it reads as an empty list.
     ai_features: labels(catalog.ai_features, project.ai_features.filter((feature) => feature !== "none")),
     flows: labels(catalog.flows, project.flows),
@@ -124,7 +128,7 @@ export async function getProjectBrief(slug: string): Promise<ProjectBrief | null
     delivery_date: project.delivery_date,
     duration_weeks: project.duration_weeks,
     milestones: project.milestones,
-    links: LINK_GROUPS.flatMap(([field, group]) => project[field].map((link) => ({ group, link }))),
+    links: LINK_GROUPS.flatMap(([field, group]) => project[field].map((link) => ({ group, link: previewed(link) }))),
     screens: screens
       .slice(0, BRIEF_SCREENS)
       .map((visual) => ({ url: visual.url, caption: visual.caption, ...(visual.figma_link && { figma_link: visual.figma_link }) })),

@@ -25,7 +25,9 @@ export function AppHeader() {
       </a>
       {/* Phones: wordmark and account on top, links on their own row below so none get cut off. */}
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-8 px-4 sm:px-6 md:h-16 md:flex-nowrap">
-        <div className="flex h-16 items-center md:h-auto">
+        <div className="flex h-16 items-center gap-1 md:h-auto">
+          {/* The Ask screen's history button on phones and tablets (chat-actions.tsx); empty elsewhere. */}
+          <div id="header-chat-start" className="contents lg:hidden" />
           <Wordmark />
         </div>
         <nav
@@ -37,6 +39,8 @@ export function AppHeader() {
           </Suspense>
         </nav>
         <div className="ml-auto flex shrink-0 items-center gap-3">
+          {/* The Ask screen's New chat button on phones and tablets; empty elsewhere. */}
+          <div id="header-chat-end" className="contents lg:hidden" />
           {/* Reads the session, so it streams in after the shell. */}
           <Suspense fallback={null}>
             <UserMenu />

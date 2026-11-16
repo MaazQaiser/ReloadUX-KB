@@ -2,6 +2,11 @@ import Image from "next/image";
 import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { PeopleList } from "@/components/people-list";
 import type { BlockOf } from "@/schemas/answer-blocks";
+import { LinkedTags } from "@/components/linked-tags";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { framePreview } from "@/lib/link-preview";
+import { cn } from "@/lib/utils";
+import { TYPE } from "../pulse-classes";
 import { BlockSection, ChipList, Rows, StoryText } from "./parts";
 
 /** What was in it: flows, features, who it was for, then the problem it solved. */
@@ -14,11 +19,13 @@ export function ScopeBlock({ block }: { block: BlockOf<"scope"> }) {
   );
 }
 
-/** What we built: the products and services, then how the work went. */
+/** What we built: the products and services (each opening the work it names, where recorded), then how the work went. */
 export function DeliverablesBlock({ block }: { block: BlockOf<"deliverables"> }) {
   return (
     <BlockSection label="What we built">
-      {block.groups.length > 0 && <Rows rows={block.groups.map((group) => ({ label: group.label, value: <ChipList values={group.values} /> }))} />}
+      {block.groups.length > 0 && (
+        <Rows rows={block.groups.map((group) => ({ label: group.label, value: <LinkedTags tags={group.values} label={`${block.name}: ${group.label}`} /> }))} />
+      )}
       <StoryText label="What we did" text={block.what_we_did} />
       <StoryText label="Outcomes" text={block.outcomes} />
     </BlockSection>
@@ -33,7 +40,7 @@ export function TeamBlock({ block }: { block: BlockOf<"team"> }) {
   ];
   return (
     <BlockSection label="Who worked on it">
-      {rows.length > 0 ? <Rows rows={rows} /> : <p className="text-sm text-foreground/60">No one is recorded on the team yet.</p>}
+      {rows.length > 0 ? <Rows rows={rows} /> : <p className={cn(TYPE.small, "text-foreground/70")}>No one is recorded on the team yet.</p>}
     </BlockSection>
   );
 }
@@ -43,7 +50,7 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
   return (
     <BlockSection label="Screens">
       {block.screens.length === 0 ? (
-        <p className="text-sm text-foreground/60">No screens uploaded yet. Editors can add them from the project&apos;s edit page.</p>
+        <p className={cn(TYPE.small, "text-foreground/70")}>No screens uploaded yet. Editors can add them from the project&apos;s edit page.</p>
       ) : (
         <ul className="flex snap-x gap-3 overflow-x-auto pb-1">
           {block.screens.map((screen, index) => (
@@ -59,17 +66,19 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
                   <Image src={screen.url} alt={screen.caption ?? `${block.name} screen`} fill sizes="224px" unoptimized className="object-cover object-top" />
                 </ViewImageButton>
                 {(screen.caption || screen.figma_link) && (
-                  <figcaption className="flex flex-col gap-1 text-sm text-foreground/80">
+                  <figcaption className={cn(TYPE.small, "flex flex-col gap-1 text-foreground/90")}>
                     {screen.caption}
                     {screen.figma_link && (
-                      <a
-                        href={screen.figma_link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs text-foreground/60 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
-                      >
-                        Figma frame<span className="sr-only"> (opens in a new tab)</span>
-                      </a>
+                      <LinkPreviewCard url={screen.figma_link} title={screen.caption ?? "Figma frame"} kind="Figma" preview={framePreview(screen.figma_link, screen)} project={block.name}>
+                        <a
+                          href={screen.figma_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="w-fit text-xs text-foreground/70 underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
+                        >
+                          Figma frame<span className="sr-only"> (opens in a new tab)</span>
+                        </a>
+                      </LinkPreviewCard>
                     )}
                   </figcaption>
                 )}
@@ -79,7 +88,7 @@ export function VisualsBlock({ block }: { block: BlockOf<"visuals"> }) {
         </ul>
       )}
       {block.total > block.screens.length && (
-        <p className="text-sm text-foreground/60">
+        <p className={cn(TYPE.small, "text-foreground/70")}>
           {block.screens.length} of {block.total} shown; the rest are on the project page.
         </p>
       )}

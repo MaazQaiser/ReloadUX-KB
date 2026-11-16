@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { ALI, VIEWER } from "./helpers";
 
-// Ali keeps saved chats; his three questions have a per-minute limit of their own.
+// Ali keeps saved chats, so Recent chats shows only the ones these tests make.
 test.use({ storageState: ALI.state });
 test.describe.configure({ mode: "serial" });
 

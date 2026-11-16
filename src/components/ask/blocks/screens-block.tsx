@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ViewImageButton, type ViewerImage } from "@/components/image-viewer/image-viewer";
 import type { BlockOf } from "@/schemas/answer-blocks";
-import { SUGGESTION } from "../pulse-classes";
+import { cn } from "@/lib/utils";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { framePreview } from "@/lib/link-preview";
+import { NDA_PILL, SUGGESTION, TYPE } from "../pulse-classes";
 import { BlockSection } from "./parts";
 
 /**
@@ -39,15 +42,15 @@ export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens
                 {screen.nda && (
                   <span
                     aria-hidden
-                    className="absolute top-2 right-2 rounded-full border bg-background/90 px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-foreground/80 uppercase backdrop-blur"
+                    className={cn(NDA_PILL, "absolute top-2 right-2 bg-background/90 text-foreground/80 backdrop-blur")}
                   >
                     NDA
                   </span>
                 )}
               </ViewImageButton>
-              {screen.caption && <p className="text-sm leading-snug text-foreground/80">{screen.caption}</p>}
-              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-foreground/60">
-                <button type="button" aria-haspopup="dialog" onClick={() => onOpenProject(screen.slug)} className={`${SUGGESTION} text-xs`}>
+              {screen.caption && <p className={cn(TYPE.small, "text-foreground/90")}>{screen.caption}</p>}
+              <p className={cn(TYPE.caption, "flex flex-wrap items-center gap-x-2 gap-y-1 text-foreground/70")}>
+                <button type="button" aria-haspopup="dialog" onClick={() => onOpenProject(screen.slug)} className={cn(SUGGESTION, TYPE.caption)}>
                   {screen.name}
                 </button>
                 {screen.flow && (
@@ -59,14 +62,16 @@ export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens
                 {screen.figma_link && (
                   <>
                     <span aria-hidden>·</span>
-                    <a
-                      href={screen.figma_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
-                    >
-                      Figma frame<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
+                    <LinkPreviewCard url={screen.figma_link} title={screen.caption ?? "Figma frame"} kind="Figma" preview={framePreview(screen.figma_link, screen)} project={screen.name}>
+                      <a
+                        href={screen.figma_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-border underline-offset-4 transition-colors duration-300 hover:text-foreground"
+                      >
+                        Figma frame<span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </LinkPreviewCard>
                   </>
                 )}
               </p>
@@ -75,10 +80,10 @@ export function ScreensBlock({ block, onOpenProject }: { block: BlockOf<"screens
         })}
       </ul>
       {(more > 0 || block.see_all) && (
-        <p className="text-sm text-foreground/60">
+        <p className={cn(TYPE.small, "text-foreground/70")}>
           {more > 0 && `${block.items.length} of ${block.total} shown. `}
           {block.see_all && (
-            <Link href={block.see_all.href} className={`${SUGGESTION} text-sm`}>
+            <Link href={block.see_all.href} className={SUGGESTION}>
               {block.see_all.label}
             </Link>
           )}

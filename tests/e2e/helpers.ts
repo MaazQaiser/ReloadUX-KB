@@ -2,9 +2,9 @@ import { expect, type Page } from "@playwright/test";
 
 export const ADMIN = { email: "admin@reloadux.com", state: "playwright/.auth/admin.json" };
 export const VIEWER = { email: "viewer@reloadux.com", state: "playwright/.auth/viewer.json" };
-/** A viewer for the whole guided tour: its 10 questions get their own per-minute limit. */
+/** A viewer of their own for the whole guided tour. */
 export const SEHAR = { email: "sehar@reloadux.com", state: "playwright/.auth/sehar.json" };
-/** A viewer for saved chats, with a question budget of their own. */
+/** A viewer for saved chats, so Recent chats holds only the chats those specs make. */
 export const ALI = { email: "ali@reloadux.com", state: "playwright/.auth/ali.json" };
 
 const SIGN_IN_ATTEMPTS = 3;

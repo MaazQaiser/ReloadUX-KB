@@ -54,7 +54,7 @@ export function AnswerActions({ turn, onRetry, onAsk, busy = false }: { turn: Tu
           <ul className="flex flex-wrap gap-x-4 gap-y-1">
             {nda.slice(0, MAX_SAFE_OFFERS).map((name) => (
               <li key={name}>
-                <button type="button" className={`${SUGGESTION} text-sm`} onClick={() => onAsk(`Give me client-safe text for ${name}`)} disabled={busy}>
+                <button type="button" className={SUGGESTION} onClick={() => onAsk(`Give me client-safe text for ${name}`)} disabled={busy}>
                   Get client-safe text for {name}
                 </button>
               </li>

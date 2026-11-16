@@ -145,7 +145,7 @@ export function RecentChatRow({ chat, now, current, mode, onMode, onOpen, onRena
         className="flex min-w-0 flex-1 flex-col gap-1 px-3 py-3 outline-none focus-visible:ring-4 focus-visible:ring-ring/15 focus-visible:ring-inset"
       >
         <span className="truncate text-sm">{chat.title}</span>
-        <span className="text-xs text-pulse-tertiary tabular-nums">{chatTime(chat.lastTurnAt, new Date(now))}</span>
+        <span className="text-xs text-foreground/60 tabular-nums">{chatTime(chat.lastTurnAt, new Date(now))}</span>
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

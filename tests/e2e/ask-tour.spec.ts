@@ -100,7 +100,7 @@ test.describe.skip("a whole guided tour", () => {
 });
 
 test.describe.skip("Ali's guided tour", () => {
-  // Ali's own question budget, shared only with the saved-chats spec.
+  // Tour runs aren't saved as chats, so Ali's Recent chats stay the saved-chats spec's own.
   test.use({ storageState: ALI.state });
 
   test("plays a designer's journey, typed in as Ali", async ({ page }) => {

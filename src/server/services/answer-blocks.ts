@@ -1,5 +1,6 @@
 import "server-only";
 import { formatDate, formatWeeks } from "@/lib/format";
+import { withTagLinks } from "@/lib/tag-links";
 import type { BlockOf } from "@/schemas/answer-blocks";
 import type { ProjectBrief } from "@/server/services/project-brief";
 
@@ -22,7 +23,7 @@ export function clip(text: string, max = MAX_BLOCK_TEXT): string {
 
 const clipOrNull = (text: string | undefined) => (text ? clip(text) : null);
 const ref = (brief: ProjectBrief) => ({ slug: brief.slug, name: brief.name });
-const nonEmpty = (groups: { label: string; values: string[] }[]) => groups.filter((group) => group.values.length > 0);
+const nonEmpty = <T>(groups: { label: string; values: T[] }[]) => groups.filter((group) => group.values.length > 0);
 
 export function briefMeta(brief: Pick<ProjectBrief, "industry" | "status" | "year">): string[] {
   return [brief.industry, brief.status, ...(brief.year ? [String(brief.year)] : [])];
@@ -78,8 +79,9 @@ export function deliverablesBlock(brief: ProjectBrief): BlockOf<"deliverables"> 
     kind: "deliverables",
     ...ref(brief),
     groups: nonEmpty([
-      { label: "What we made", values: brief.product_types },
-      { label: "Services", values: brief.services },
+      // Each tag with the work it opens, when the record has a link for it.
+      { label: "What we made", values: withTagLinks(brief.product_types, brief.tag_links) },
+      { label: "Services", values: withTagLinks(brief.services, brief.tag_links) },
     ]),
     what_we_did: clipOrNull(brief.what_we_did),
     outcomes: clipOrNull(brief.outcomes),
