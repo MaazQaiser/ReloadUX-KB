@@ -173,6 +173,14 @@ export const USER_ROLE = tagList({
 export const SESSION_COOKIE_NAME = "__session";
 
 /** Where Notion sends an admin back after they approve access; registered on the Notion connection. */
+/**
+ * Notion "Platform/ Technology" values that name a product type outright, keyed lower-case.
+ * "Mob App" never says iOS or Android, so it counts as cross-platform (import decision, 2026-11-16).
+ */
+export const NOTION_PLATFORM_PRODUCT_TYPES = {
+  "mob app": "cross_platform_app",
+} as const satisfies Record<string, (typeof PRODUCT_TYPE.keys)[number]>;
+
 export const NOTION_CALLBACK_PATH = "/api/notion/callback";
 /** Holds the OAuth `state` between leaving for Notion and coming back, so a forged callback is refused. */
 export const NOTION_OAUTH_STATE_COOKIE = "notion_oauth_state";

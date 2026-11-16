@@ -1,5 +1,5 @@
 import "server-only";
-import { RESERVED_PROJECT_SLUGS, TAG_LIST_NAMES, type TagListName } from "@/lib/constants";
+import { NOTION_PLATFORM_PRODUCT_TYPES, RESERVED_PROJECT_SLUGS, TAG_LIST_NAMES, type TagListName } from "@/lib/constants";
 import { toSlug } from "@/lib/slug";
 import type { TagCatalog } from "@/lib/tag-catalog";
 import { httpUrlSchema, type Link } from "@/schemas/common";
@@ -13,6 +13,7 @@ export const NOTION_COLUMNS = {
   name: "Project Name",
   type: "Type",
   industry: "Industry",
+  platform: "Platform/ Technology",
   lead: "Lead",
   start: "Start Date",
   end: "End Date",
@@ -48,6 +49,24 @@ function cleanText(value: string | null | undefined, max: number): string | unde
   return trimmed ? trimmed.slice(0, max) : undefined;
 }
 
+const MOBILE_TYPES = new Set<string>(["mobile_app_ios", "mobile_app_android", "cross_platform_app"]);
+
+/**
+ * Notion's Platform column names some product types outright (SPEC.md, 2026-11-16), so the code
+ * maps them rather than leaving it to Claude, unless Claude already found a mobile type.
+ */
+function addPlatformProductTypes(properties: PlainProperties, productTypes: string[], notes: ImportNotes): void {
+  for (const value of listOf(properties, NOTION_COLUMNS.platform)) {
+    const key = value.trim().toLowerCase();
+    if (!Object.hasOwn(NOTION_PLATFORM_PRODUCT_TYPES, key)) continue;
+    const type = NOTION_PLATFORM_PRODUCT_TYPES[key as keyof typeof NOTION_PLATFORM_PRODUCT_TYPES];
+    notes.unmatched = notes.unmatched.filter((entry) => entry.value.trim().toLowerCase() !== key);
+    if (productTypes.some((existing) => MOBILE_TYPES.has(existing))) continue;
+    productTypes.push(type);
+    notes.warnings.push(`Notion's Platform says "${value.trim()}" without iOS or Android, so it was set to cross-platform app.`);
+  }
+}
+
 /**
  * Turns Claude's reading of a page into draft fields. Claude proposes; this
  * decides: only known tag keys stay, only links that literally appear in
@@ -77,6 +96,7 @@ export function buildDraft(
   const listed = Object.fromEntries(
     TAG_LIST_NAMES.filter((list) => list !== "industry").map((list) => [list, tags(list, extraction[list as Exclude<TagListName, "industry">])]),
   ) as Record<Exclude<TagListName, "industry">, string[]>;
+  addPlatformProductTypes(properties, listed.product_types, notes);
   if (!industry) notes.warnings.push(`Industry "${extraction.industry}" isn't a known value, so it was set to other.`);
   if ((industry ?? "other") === "other") {
     // Said by the code, not left to the model: the editor needs Notion's own industries to pick or add one.

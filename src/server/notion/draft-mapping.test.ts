@@ -103,6 +103,22 @@ describe("buildDraft", () => {
     expect(notes.conflicts).toHaveLength(1);
   });
 
+  it("reads Notion's \"Mob App\" platform as a cross-platform app and says so", () => {
+    const mobile = { ...row, "Platform/ Technology": ["Audit", " mob app "] };
+    const unmatched = [{ field: "Product type", value: "Mob App" }];
+    const { draft, notes } = draftOf(buildDraft(mobile, extraction({ product_types: [], unmatched }), catalog, "", NOW));
+    expect(draft.product_types).toEqual(["cross_platform_app"]);
+    expect(notes.unmatched).not.toContainEqual(unmatched[0]);
+    expect(notes.warnings.some((warning) => warning.includes("cross-platform"))).toBe(true);
+  });
+
+  it("leaves a mobile type Claude already found alone", () => {
+    const mobile = { ...row, "Platform/ Technology": ["Mob App"] };
+    const { draft, notes } = draftOf(buildDraft(mobile, extraction({ product_types: ["mobile_app_ios"] }), catalog, "", NOW));
+    expect(draft.product_types).toEqual(["mobile_app_ios"]);
+    expect(notes.warnings.some((warning) => warning.includes("cross-platform"))).toBe(false);
+  });
+
   it("can't make a draft without a name, a product type or a summary", () => {
     expect(buildDraft({}, extraction(), catalog, "", NOW)).toMatchObject({ ok: false, error: "no_name" });
     expect(buildDraft(row, extraction({ product_types: ["spaceship"] }), catalog, "", NOW)).toMatchObject({ ok: false, error: "no_product_type" });
