@@ -1,11 +1,12 @@
 import { Fragment } from "react";
 import { parseRichText, type RichLine } from "@/lib/rich-text";
 import { cn } from "@/lib/utils";
+import { TYPE } from "./pulse-classes";
 
 function Line({ line }: { line: RichLine }) {
   return line.map((span, index) =>
     span.bold ? (
-      <strong key={index} className="font-semibold text-foreground">
+      <strong key={index} className="font-bold text-foreground">
         {span.text}
       </strong>
     ) : (
@@ -15,13 +16,14 @@ function Line({ line }: { line: RichLine }) {
 }
 
 /**
- * An answer's text as a rich brief (docs/voice/answer-persona.md §2): sections
- * 12px apart, a heading line tight above its bullets, bold for the labels and
- * names. Only text nodes are rendered, never HTML.
+ * An answer's text as a rich brief (docs/voice/answer-persona.md §2): the
+ * chat's body size (16/1.625), sections 16px apart like paragraphs, a heading
+ * line tight above its bullets, bold for the labels and names. Only text nodes
+ * are rendered, never HTML.
  */
 export function RichText({ text, className }: { text: string; className?: string }) {
   return (
-    <div className={cn("flex flex-col gap-3 text-base leading-relaxed break-words text-foreground/90", className)}>
+    <div className={cn(TYPE.body, "flex flex-col gap-4 break-words text-foreground/90", className)}>
       {parseRichText(text).map((section, sectionIndex) => (
         <div key={sectionIndex} className="flex flex-col gap-1.5">
           {section.map((part, partIndex) =>

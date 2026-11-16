@@ -59,6 +59,44 @@ export const SERVICE = tagList({
   front_end_code: "front-end code",
 });
 
+/** A project's link fields, in the order the record shows them, with the name each group goes by. */
+export const LINK_GROUPS = [
+  ["figma_files", "Figma"],
+  ["prototype_url", "Prototype"],
+  ["live_url", "Live"],
+  ["case_study_url", "Case study"],
+  ["drive_folder", "Drive"],
+] as const;
+
+export type LinkField = (typeof LINK_GROUPS)[number][0];
+
+// Where you can see the thing itself, then its prototype, then its design.
+const SEE_IT = ["live_url", "prototype_url", "figma_files"] as const;
+
+/**
+ * Which of a project's links a product type or service tag opens, in order of preference: the work the
+ * tag names. A tag with none of these links, or one added in Settings, stays a plain tag.
+ */
+export const TAG_LINK_KINDS: Readonly<Record<string, readonly LinkField[]>> = {
+  website: SEE_IT,
+  web_app: SEE_IT,
+  mobile_app_ios: SEE_IT,
+  mobile_app_android: SEE_IT,
+  cross_platform_app: SEE_IT,
+  dashboard: SEE_IT,
+  design_system: ["figma_files"],
+  branding_only: ["figma_files", "case_study_url"],
+  research: ["drive_folder", "case_study_url"],
+  ux_audit: ["drive_folder", "case_study_url"],
+  ux_ui_design: ["figma_files"],
+  redesign: ["figma_files"],
+  branding: ["figma_files"],
+  prototyping: ["prototype_url"],
+  usability_testing: ["drive_folder", "case_study_url"],
+  dev_handoff: ["figma_files"],
+  front_end_code: ["live_url"],
+} satisfies Partial<Record<(typeof PRODUCT_TYPE.keys)[number] | (typeof SERVICE.keys)[number], readonly LinkField[]>>;
+
 export const AI_FEATURE = tagList({
   chatbot: "chatbot",
   conversational_ai: "conversational AI",

@@ -1,10 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { History } from "lucide-react";
+import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { listRecentChatsAction, type RecentChat } from "@/app/(app)/chat-actions";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetDescription, SheetEyebrow, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetEyebrow, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { groupChats } from "@/lib/chat-groups";
 import { RecentChatRow, type RowMode } from "./recent-chat-row";
 import { RECORD_EYEBROW } from "./pulse-classes";
@@ -18,7 +17,13 @@ export type RecentChatsLoad =
 
 const LOAD_ERROR = "Your chats couldn't load. Nothing was lost.";
 
+/** Opens the panel from anywhere: the rail, the header, or ⌘/Ctrl+K. */
+export interface RecentChatsHandle {
+  open: () => void;
+}
+
 interface RecentChatsProps {
+  ref?: Ref<RecentChatsHandle>;
   /** The chat on screen, marked in the list. */
   currentChatId?: string;
   /** The open chat was deleted: the screen starts a new one. */
@@ -30,10 +35,13 @@ interface RecentChatsProps {
 /**
  * The person's saved chats, newest first, in a panel from the left (Pulse's
  * one column stays as it is). Loaded fresh each time it opens, so a chat
- * started a moment ago is already there.
+ * started a moment ago is already there. It has no button of its own: the
+ * chat rail, the header and ⌘/Ctrl+K open it (chat-actions.tsx), and closing
+ * it hands focus back to whatever opened it.
  */
-export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: RecentChatsProps) {
+export function RecentChats({ ref, currentChatId, onCurrentDeleted, onOpenChange }: RecentChatsProps) {
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLElement | null>(null);
   const [load, setLoad] = useState<RecentChatsLoad>({ state: "idle" });
   const [modes, setModes] = useState<Record<string, RowMode>>({});
 
@@ -60,6 +68,13 @@ export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: R
     }
   }
 
+  useImperativeHandle(ref, () => ({
+    open: () => {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      changeOpen(true);
+    },
+  }));
+
   function update(change: (chats: RecentChat[]) => RecentChat[]) {
     setLoad((current) => (current.state === "ready" ? { ...current, chats: change(current.chats) } : current));
   }
@@ -68,16 +83,15 @@ export function RecentChats({ currentChatId, onCurrentDeleted, onOpenChange }: R
 
   return (
     <Sheet open={open} onOpenChange={changeOpen}>
-      {/* The sheet's own trigger, so closing it hands focus back to this button. */}
-      <SheetTrigger asChild>
-        <Button type="button" variant="ghost" size="sm">
-          <History aria-hidden />
-          Recent chats
-        </Button>
-      </SheetTrigger>
       <SheetContent
         side="left"
         aria-describedby="recent-chats-description"
+        // Back to the button (or the box) that opened it, wherever that was.
+        onCloseAutoFocus={(event) => {
+          if (!opener.current?.isConnected) return;
+          event.preventDefault();
+          opener.current.focus();
+        }}
         // Esc while renaming or asking to delete cancels that, leaving the panel open; the next Esc closes it.
         onEscapeKeyDown={(event) => {
           if (!editing) return;

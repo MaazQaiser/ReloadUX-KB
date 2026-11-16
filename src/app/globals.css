@@ -171,8 +171,85 @@ html.theme-switching::view-transition-new(root) {
   background-image: var(--page-aura-top);
 }
 
+/* The mic while listening: filled with the Pulse gradient, sending out a soft violet ripple, so it's
+   plainly on. Under reduced motion the ripple holds still as a faint ring, so the state is never lost. */
+@utility mic-listening {
+  background-image: linear-gradient(135deg, var(--pulse-violet-500), var(--pulse-violet-900));
+  animation: mic-ripple 1.6s var(--pulse-ease-out-expo) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--pulse-violet-500) 22%, transparent);
+  }
+}
+
+@keyframes mic-ripple {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--pulse-violet-500) 45%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 10px color-mix(in oklab, var(--pulse-violet-500) 0%, transparent);
+  }
+}
+
+/* The voice wave's idle drift, where the mic's loudness can't be read: a slow wave through the bars. */
+@utility voice-idle {
+  animation: voice-idle 1.4s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes voice-idle {
+  0%,
+  100% {
+    transform: scaleY(0.12);
+  }
+  50% {
+    transform: scaleY(0.5);
+  }
+}
+
+/* Where the next dictated word lands: a violet caret that blinks like a cursor (steady under reduced motion). */
+@utility dictation-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  margin-left: 2px;
+  vertical-align: -0.2em;
+  border-radius: 1px;
+  background: var(--pulse-accent);
+  animation: caret-blink 1s step-end infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A link preview's screen drifts slowly, so the place it opens feels alive; still under reduced motion. */
+@utility link-preview-drift {
+  transform-origin: top center;
+  animation: link-preview-drift 9s ease-in-out infinite alternate;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes link-preview-drift {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.06) translateY(-2%);
+  }
+}
+
 /* The ask bar's stroke: a violet edge lit at the top-left and bottom-right corners, with a soft
-   violet light around it. Brighter while someone is typing. */
+   violet light around it. Brighter while someone is typing or speaking. */
 @utility glow-stroke {
   position: relative;
   isolation: isolate;
@@ -198,13 +275,15 @@ html.theme-switching::view-transition-new(root) {
     mask-composite: exclude;
     transition: opacity 300ms var(--pulse-ease-out-expo);
   }
-  &:focus-within {
+  &:focus-within,
+  &[data-listening] {
     box-shadow:
       -12px -8px 40px -14px color-mix(in oklab, var(--pulse-accent) 85%, transparent),
       12px 10px 40px -14px color-mix(in oklab, var(--pulse-violet-200) 75%, transparent),
       var(--pulse-shadow-soft-lg);
   }
-  &:focus-within::before {
+  &:focus-within::before,
+  &[data-listening]::before {
     opacity: 1;
   }
   @media (prefers-reduced-motion: reduce) {

@@ -21,7 +21,7 @@ const DATA_DIR = resolve(".data/e2e-pglite");
 const EMULATOR_HOST = "127.0.0.1:9199";
 export const E2E_ADMIN_EMAIL = "admin@reloadux.com";
 // New accounts wait for an admin's approval; these stand in for teammates already let in.
-// sehar@ plays the guided tour end to end and ali@ keeps saved chats, each with a question budget of their own (12 a minute).
+// sehar@ plays the guided tour end to end and ali@ keeps saved chats.
 const E2E_VIEWER_EMAILS = ["viewer@reloadux.com", "returning@reloadux.com", "leaving@reloadux.com", "sehar@reloadux.com", "ali@reloadux.com"];
 const log = logger.child({ script: "e2e-server" });
 
@@ -88,6 +88,9 @@ async function main() {
     // Preview answers, not the paid agent, whatever keys .env.local holds.
     ANTHROPIC_API_KEY: "",
     VOYAGE_API_KEY: "",
+    // Parallel specs share a few test users, so the real 12 a minute would refuse questions at random.
+    // src/app/api/ask/route.test.ts proves the real limit instead.
+    ASK_RATE_LIMIT_PER_MINUTE: "600",
   };
   const next = spawn("pnpm", ["exec", "next", "dev", "--port", PORT], { stdio: "inherit", env });
   children.push(next);

@@ -4,6 +4,7 @@ import * as React from "react"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import { cn } from "cn"
+import { RECORD_LABEL } from "@/components/record-type"
 
 function Sheet(props: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -74,9 +75,9 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sheet-footer" className={cn("mt-auto flex items-center gap-3 border-t border-pulse-rule py-5", INSET, className)} {...props} />
 }
 
-/** The violet small caps above a title, as on the project page ("EDUCATION · DELIVERED"). */
+/** The record's violet label above a title, as on the project page ("Education · Delivered"). */
 function SheetEyebrow({ className, ...props }: React.ComponentProps<"p">) {
-  return <p data-slot="sheet-eyebrow" className={cn("text-[11px] font-bold tracking-[0.16em] text-pulse-accent uppercase", className)} {...props} />
+  return <p data-slot="sheet-eyebrow" className={cn(RECORD_LABEL, className)} {...props} />
 }
 
 /** The project page's serif heading, at a drawer's size. */

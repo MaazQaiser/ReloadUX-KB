@@ -46,7 +46,7 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
     // Pulse's report frame: the record reads as a square, ruled document, not a chat card.
     <article className="border border-pulse-rule bg-background px-6 py-8 animate-in fade-in-0 slide-in-from-bottom-5 duration-400 ease-pulse sm:px-12 sm:py-12 motion-reduce:animate-none">
       <div className="mb-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <ProjectHeader project={detail.project} catalog={catalog} />
+        <ProjectHeader project={detail.project} catalog={catalog} gallery={gallery} />
         {hasRole(user.role, "editor") && (
           <Link href={`/projects/${detail.project.slug}/edit`} className={buttonVariants({ className: "font-bold" })}>
             <Pencil aria-hidden />
@@ -57,7 +57,7 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
       <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-0">
         <ProjectMain project={detail.project} gallery={gallery} catalog={catalog} />
         <div className="lg:border-l lg:border-pulse-rule lg:pl-10 lg:ml-10">
-          <ProjectSidebar detail={detail} />
+          <ProjectSidebar detail={detail} gallery={gallery} />
         </div>
       </div>
     </article>

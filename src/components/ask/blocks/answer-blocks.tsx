@@ -23,7 +23,9 @@ export function AnswerBlocks({
 }) {
   const bySlug = new Map(projects.map((project) => [project.slug, project]));
   return (
-    <div className="flex flex-col gap-6">
+    // Sections 48px apart, and 48px from the answer's text above and its actions below (24px of the
+    // answer's own gap plus this margin), so each part of the record starts clearly on its own.
+    <div className="my-6 flex flex-col gap-12">
       {blocks.map((block, index) => {
         const key = `${block.kind}-${index}`;
         switch (block.kind) {

@@ -1,5 +1,8 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { StoredAnswer } from "@/schemas/chat";
+import { getDb } from "@/server/db/client";
+import { conversations } from "@/server/db/schema";
 import { findChatForUser, insertChat, listChatsForUser, renameChat, softDeleteChat, touchChat } from "@/server/repositories/chats";
 import { insertConversation, listChatTurns } from "@/server/repositories/conversations";
 import { resetDatabase } from "./database";
@@ -60,5 +63,47 @@ describe("chats repository", () => {
     expect(turns.map((saved) => saved.question)).toEqual(["First", "Second"]);
     expect(turns[0]?.answer).toEqual(answer);
     expect(await listChatTurns(chat.id, ALI)).toEqual([]);
+  });
+
+  it("still opens chats saved before tags carried links", async () => {
+    const chat = await insertChat({ userId: SEHAR, title: "Admitly", at: at(0) });
+    const turnId = "0b6f1c1e-5c47-4b5e-9a39-1d3c8f2a9b12";
+    await insertConversation({
+      user_id: SEHAR,
+      verdict: null,
+      project_slugs: ["admitly"],
+      tools_called: [],
+      latency_ms: 10,
+      preview: true,
+      chat_id: chat.id,
+      turn_id: turnId,
+      question: "What did we build for Admitly?",
+      answer: { verdict: null, projects: [], records: [], blocks: [], text: "Admitly." },
+      created_at: at(1),
+    });
+    // The "What we built" block as it was saved until 12 Nov 2026: plain tag labels.
+    const before = {
+      verdict: null,
+      projects: [],
+      records: [],
+      blocks: [
+        {
+          kind: "deliverables",
+          slug: "admitly",
+          name: "Admitly",
+          groups: [{ label: "What we made", values: ["web app", "dashboard"] }],
+          what_we_did: null,
+          outcomes: null,
+        },
+      ],
+      text: "Admitly.",
+    };
+    await (await getDb()).update(conversations).set({ answer: before }).where(eq(conversations.turn_id, turnId));
+
+    const [turn] = await listChatTurns(chat.id, SEHAR);
+    expect(turn?.answer?.blocks[0]).toMatchObject({
+      kind: "deliverables",
+      groups: [{ label: "What we made", values: [{ label: "web app", link: null }, { label: "dashboard", link: null }] }],
+    });
   });
 });

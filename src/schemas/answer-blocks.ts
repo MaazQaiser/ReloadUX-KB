@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { MAX_FOLLOW_UPS, MAX_QUESTION_LENGTH } from "@/lib/constants";
-import { httpUrlSchema, imageUrlSchema, linkSchema, metricSchema, shortTextSchema, slugSchema } from "./common";
+import { httpUrlSchema, imageUrlSchema, metricSchema, previewedLinkSchema, shortTextSchema, slugSchema, tagLinkSchema } from "./common";
 
 /**
  * The rich parts of an answer, shown under its text: a project brief, the
@@ -17,6 +17,10 @@ const question = z.string().trim().min(1).max(MAX_QUESTION_LENGTH);
 const sitePath = z.string().max(300).regex(/^\/(?!\/)/, "must be a site path");
 const project = { slug: slugSchema, name: label };
 const fieldGroup = z.object({ label, values: z.array(label).min(1) });
+// A tag that may open the work it names (What we built). Chats saved before 12 Nov 2026 stored a tag as its
+// plain label; those read back as tags without a link, so old chats still open.
+const linkedTag = z.union([z.object({ label, link: tagLinkSchema.nullable() }), label.transform((value) => ({ label: value, link: null }))]);
+const linkedGroup = z.object({ label, values: z.array(linkedTag).min(1) });
 
 export const answerBlockSchema = z.discriminatedUnion("kind", [
   // The answer's cards, with how many matched and a way to browse them all.
@@ -46,7 +50,7 @@ export const answerBlockSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("deliverables"),
     ...project,
-    groups: z.array(fieldGroup).max(4),
+    groups: z.array(linkedGroup).max(4),
     what_we_did: text.nullable(),
     outcomes: text.nullable(),
   }),
@@ -56,7 +60,7 @@ export const answerBlockSchema = z.discriminatedUnion("kind", [
     members: z.array(z.object({ role: label, people: z.array(label).min(1) })).max(20),
     client_contact: label.nullable(),
   }),
-  z.object({ kind: z.literal("links"), ...project, groups: z.array(z.object({ group: label, links: z.array(linkSchema).min(1) })).max(6) }),
+  z.object({ kind: z.literal("links"), ...project, groups: z.array(z.object({ group: label, links: z.array(previewedLinkSchema).min(1) })).max(6) }),
   z.object({
     kind: z.literal("visuals"),
     ...project,

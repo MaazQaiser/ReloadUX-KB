@@ -4,8 +4,13 @@ import { ViewImageButton } from "@/components/image-viewer/image-viewer";
 import { TagBadges } from "@/components/tag-badges";
 import type { AnswerProject } from "@/schemas/answer";
 import { builtInCatalog, tagLabel } from "@/lib/tag-catalog";
+import { cn } from "@/lib/utils";
+import { RECORD_LABEL } from "@/components/record-type";
+import { LinkPreviewCard } from "@/components/link-preview/link-preview";
+import { guessLinkKind } from "@/lib/link-kind";
+import { linkHost } from "@/lib/link-preview";
 import { ProjectSourcePill } from "./project-source-pill";
-import { RECORD_EYEBROW } from "./pulse-classes";
+import { NDA_PILL, TYPE } from "./pulse-classes";
 
 // Built-in labels are enough here; a value added in Settings falls back to a readable key.
 const BUILT_IN = builtInCatalog();
@@ -38,20 +43,16 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
           </span>
         </ViewImageButton>
       )}
-      <div className="flex flex-1 flex-col gap-3 p-5">
+      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="flex items-center justify-between gap-2">
-          <p className={RECORD_EYEBROW}>{meta}</p>
+          <p className={cn(RECORD_LABEL, "capitalize")}>{meta}</p>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
             <ProjectSourcePill source={project.source} />
-            {project.nda && (
-              <span className="rounded-full border px-2 py-0.5 text-[10px] font-medium tracking-[0.08em] text-foreground/70 uppercase">
-                NDA
-              </span>
-            )}
+            {project.nda && <span className={NDA_PILL}>NDA</span>}
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <h3 className="font-heading text-xl leading-[1.15] font-bold tracking-[-0.02em] break-words">
+          <h3 className={cn(TYPE.subtitle, "break-words")}>
             {/* The stretched button makes the whole card open the panel with one tab stop. */}
             <button
               type="button"
@@ -63,12 +64,12 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
               <span className="sr-only">: show project details</span>
             </button>
           </h3>
-          {project.client_name && <p className="text-sm text-pulse-secondary">{project.client_name}</p>}
+          {project.client_name && <p className={cn(TYPE.small, "text-foreground/70")}>{project.client_name}</p>}
         </div>
-        <p className="text-sm leading-relaxed text-foreground/70">{project.why}</p>
+        <p className={cn(TYPE.small, "text-foreground/90")}>{project.why}</p>
         <TagBadges list={BUILT_IN.product_types} values={project.product_types} variant="outline" />
         {project.lead_designer && (
-          <p className="text-[13px] text-pulse-tertiary">
+          <p className={cn(TYPE.caption, "text-foreground/70")}>
             Lead <span className="text-foreground">{project.lead_designer}</span>
           </p>
         )}
@@ -76,6 +77,19 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
           <ul className="relative z-10 mt-auto flex flex-wrap gap-x-4 gap-y-1 border-t border-pulse-rule pt-3 text-sm">
             {project.links.map((link) => (
               <li key={link.url}>
+                {/* The card's cover stands in for the place: a card carries no other screens. */}
+                <LinkPreviewCard
+                  url={link.url}
+                  title={link.label}
+                  kind={guessLinkKind(link.url)}
+                  project={project.name}
+                  preview={{
+                    host: linkHost(link.url),
+                    ...(project.cover_url && { image: project.cover_url }),
+                    screens: project.cover_url ? [{ url: project.cover_url, name: project.name }] : [],
+                    note: project.why,
+                  }}
+                >
                 <a
                   href={link.url}
                   target="_blank"
@@ -86,6 +100,7 @@ export function AnswerProjectCard({ project, onOpen }: { project: AnswerProject;
                   <ExternalLink aria-hidden className="size-3" />
                   <span className="sr-only">(opens in a new tab)</span>
                 </a>
+                </LinkPreviewCard>
               </li>
             ))}
           </ul>

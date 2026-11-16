@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { askUsesAgent, EnvError, parseAiConfig, parseAuthConfig, parseIntegrations, parseNotionConfig, parseServerEnv } from "./env";
+import { ASK_RATE_LIMIT } from "@/lib/constants";
+import { askUsesAgent, EnvError, parseAiConfig, parseAskRateLimit, parseAuthConfig, parseIntegrations, parseNotionConfig, parseServerEnv } from "./env";
 
 const valid = {
   DATABASE_URL: "postgres://reloadux:s3cret@127.0.0.1:5433/reloadux",
@@ -175,5 +176,19 @@ describe("parseNotionConfig", () => {
   it("refuses an encryption key that isn't 32 bytes", () => {
     const failure = () => parseNotionConfig({ ...notion, NOTION_TOKEN_ENCRYPTION_KEY: Buffer.alloc(16).toString("base64") });
     expect(failure).toThrow(/NOTION_TOKEN_ENCRYPTION_KEY: must be 32 bytes/);
+  });
+});
+
+describe("parseAskRateLimit", () => {
+  it("keeps the default unless a test server raises it", () => {
+    expect(parseAskRateLimit({})).toBe(ASK_RATE_LIMIT.perMinute);
+    expect(parseAskRateLimit({ ASK_RATE_LIMIT_PER_MINUTE: "" })).toBe(ASK_RATE_LIMIT.perMinute);
+    expect(parseAskRateLimit({ ASK_RATE_LIMIT_PER_MINUTE: "600" })).toBe(600);
+  });
+
+  it("refuses anything but a whole number from 1 to 9999", () => {
+    for (const value of ["0", "-5", "1.5", "lots", "10000"]) {
+      expect(() => parseAskRateLimit({ ASK_RATE_LIMIT_PER_MINUTE: value })).toThrow(/ASK_RATE_LIMIT_PER_MINUTE: must be a whole number/);
+    }
   });
 });
