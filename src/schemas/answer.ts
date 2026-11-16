@@ -73,7 +73,7 @@ export const answerCriterionSchema = z.object({ label: shortTextSchema, met: z.b
  * Why a turn failed, so the client can say what happened and offer the right
  * way back. The client adds its own (network, offline) for failures it sees.
  */
-export const ASK_ERROR_CODES = ["server", "busy", "refused", "truncated", "timeout", "no_answer", "rate_limited"] as const;
+export const ASK_ERROR_CODES = ["server", "busy", "refused", "truncated", "timeout", "no_answer", "rate_limited", "unavailable"] as const;
 export const askErrorCodeSchema = z.enum(ASK_ERROR_CODES);
 
 /**

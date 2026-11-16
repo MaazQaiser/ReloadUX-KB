@@ -19,6 +19,7 @@ const FAILURE_MESSAGES: Record<AgentFailure, string> = {
   timeout: "That took too long to answer. Try a narrower question.",
 };
 const BUSY_MESSAGE = "The assistant is busy right now. Try again in a minute.";
+const UNAVAILABLE_MESSAGE = "The assistant is unavailable right now. Let an admin know, then try again later.";
 const GENERIC_MESSAGE = "Something went wrong while answering. Try again in a moment.";
 
 /** What happened in a turn, for callers that measure it (the eval runner). */
@@ -29,6 +30,16 @@ export interface TurnSummary {
   latencyMs: number;
   /** Set when the turn ended without an answer: an agent outcome, or "error" for API and infrastructure failures. */
   failure?: AgentFailure | "error";
+}
+
+/**
+ * Claude can't be used until an admin acts: the account is out of credit, or the
+ * key is wrong or lacks access. Asking again won't help, so it isn't "something went wrong".
+ */
+function unavailableReason(error: unknown): "anthropic_billing" | "anthropic_auth" | null {
+  if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) return "anthropic_auth";
+  if (error instanceof Anthropic.BadRequestError && /credit balance/i.test(error.message)) return "anthropic_billing";
+  return null;
 }
 
 /** Splits text into word-sized deltas, keeping the spaces, so joined deltas equal the text. */
@@ -69,10 +80,12 @@ export async function* streamAgentAnswer(
   } catch (error) {
     if (signal?.aborted) return;
     failureKind = error instanceof AgentError ? error.kind : "error";
-    if (error instanceof AgentError) failure = { message: FAILURE_MESSAGES[error.kind], code: error.kind };
+    const unavailable = unavailableReason(error);
+    if (unavailable) failure = { message: UNAVAILABLE_MESSAGE, code: "unavailable" };
+    else if (error instanceof AgentError) failure = { message: FAILURE_MESSAGES[error.kind], code: error.kind };
     else if (error instanceof Anthropic.RateLimitError || error instanceof Anthropic.InternalServerError) failure = { message: BUSY_MESSAGE, code: "busy" };
     else failure = { message: GENERIC_MESSAGE, code: "server" };
-    log.error("agent turn failed", { turnId, userId: user.id, kind: error instanceof AgentError ? error.kind : undefined, error });
+    log.error("agent turn failed", { turnId, userId: user.id, kind: error instanceof AgentError ? error.kind : undefined, reason: unavailable ?? undefined, error });
   }
 
   const cards = answer ? await buildAnswerCards(answer) : { projects: [], records: [] };
