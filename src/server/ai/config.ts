@@ -7,8 +7,8 @@ import { MAX_HISTORY_TURNS } from "@/lib/constants";
  */
 export const AI_CONFIG = {
   agent: {
-    model: "claude-opus-5-5",
-    // Opus 5.5 defaults to medium; set it explicitly so a default change can't move answers.
+    model: "claude-haiku-5-5",
+    // Haiku 5.5 defaults to medium; set it explicitly so a default change can't move answers.
     effort: "medium",
     maxTokens: 16_000,
     /** Tool calls allowed in one turn before the agent must answer with what it has. */
@@ -23,8 +23,7 @@ export const AI_CONFIG = {
     timeoutMs: 60_000,
     /** Earlier turns sent with a follow-up question, newest last. */
     historyTurns: MAX_HISTORY_TURNS,
-    /** Re-runs a safety decline on Anthropic's recommended model instead of failing the answer. */
-    fallbackBeta: "server-side-fallback-2026-07-01",
+    // No refusal fallback: Haiku 5.5 has none server-side, so a decline ends the turn as "refused".
     maxRetries: 3,
   },
   voyage: {
@@ -51,6 +50,8 @@ export const AI_CONFIG = {
     model: "claude-opus-5-5",
     // Mapping Notion's loose labels onto our tag lists needs judgement; medium is Opus 5.5's default, set explicitly.
     effort: "medium",
+    /** Re-runs a safety decline on Anthropic's recommended model instead of failing the extraction. */
+    fallbackBeta: "server-side-fallback-2026-07-01",
     maxTokens: 16_000,
     /** One page's extraction, thinking included. */
     timeoutMs: 180_000,

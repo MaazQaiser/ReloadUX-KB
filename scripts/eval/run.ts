@@ -17,8 +17,9 @@ import { evalSetSchema, grade, type CaseOutput, type EvalCase, type Grade } from
  */
 
 const log = logger.child({ script: "eval" });
-// Upper-bound pricing for claude-opus-5-5 (per million tokens). Cache reads are cheaper, so real cost is lower.
-const PRICE_PER_MTOK = { input: 4, output: 20 };
+// Pricing for claude-haiku-5-5 (per million tokens) on prompts up to 100K tokens, which every Ask turn is.
+// Cache reads are cheaper, so real cost is lower.
+const PRICE_PER_MTOK = { input: 0.1, output: 0.5 };
 const CASE_CEILING_MS = 150_000;
 const EVAL_USER = { id: "64b7f0c2a1b2c3d4e5f60aaa", role: "admin", name: "Eval runner", email: "eval@example.com" } as User;
 

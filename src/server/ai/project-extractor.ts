@@ -76,7 +76,7 @@ export async function extractProject(
       {
         model,
         max_tokens: maxTokens,
-        betas: [AI_CONFIG.agent.fallbackBeta],
+        betas: [AI_CONFIG.notionImport.fallbackBeta],
         fallbacks: "default",
         output_config: { effort, format: betaZodOutputFormat(extractionSchema) },
         // Cached across the pages of a run: it depends only on the tag catalog.
