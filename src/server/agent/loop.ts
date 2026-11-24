@@ -117,7 +117,7 @@ function historyMessages(history: readonly HistoryTurn[]): Anthropic.Beta.BetaMe
  */
 export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
   const { client, question, history, user, turnId, catalog } = input;
-  const { model, maxTokens, effort, maxToolCalls, maxModelRequests, maxPauseTurns, timeoutMs, fallbackBeta } = AI_CONFIG.agent;
+  const { model, maxTokens, effort, maxToolCalls, maxModelRequests, maxPauseTurns, timeoutMs } = AI_CONFIG.agent;
   const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(input.signal ? [input.signal] : [])]);
   const messages: Anthropic.Beta.BetaMessageParam[] = [...historyMessages(history), { role: "user", content: question }];
   const revealed = new Set<string>();
@@ -138,8 +138,6 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
         {
           model,
           max_tokens: maxTokens,
-          betas: [fallbackBeta],
-          fallbacks: "default",
           output_config: { effort },
           system: SYSTEM,
           tools: TOOLS,

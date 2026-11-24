@@ -71,10 +71,10 @@ describe("runAgent", () => {
 
     expect(events[0]).toEqual({ type: "status", label: "Searching projects" });
     expect(events.at(-1)).toEqual({ type: "final", answer: GOOD, toolsCalled: ["search_projects"], usage: { input: 300, output: 40, models: [AI_CONFIG.agent.model] } });
-    // The tool result went back to the model, and the request used the configured model and fallbacks.
+    // The tool result went back to the model, on the configured model and without fallbacks (Haiku 5.5 has none).
     const second = requests[1]!;
     expect(second.model).toBe(AI_CONFIG.agent.model);
-    expect(second.fallbacks).toBe("default");
+    expect(second).not.toHaveProperty("fallbacks");
     expect(JSON.stringify(second.messages.at(-1))).toContain('<tool_data tool=\\"search_projects\\">');
   });
 
