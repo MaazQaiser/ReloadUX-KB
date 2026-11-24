@@ -189,10 +189,11 @@ export const REVIEW_STATUS = tagList({
   approved: "approved",
 });
 
-/** Where a project record came from; Ask shows this as a Mock / Notion pill. */
+/** Where a project record came from; Ask shows this as a Mock / Notion / Sheet pill. */
 export const PROJECT_SOURCE = tagList({
   mock: "Mock",
   notion: "Notion",
+  sheet: "Sheet",
 });
 
 /**
