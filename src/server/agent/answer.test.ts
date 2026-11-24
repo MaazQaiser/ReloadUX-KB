@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkAnswer, nameMentioned, type SubmittedAnswer } from "./answer";
+import { AI_CONFIG } from "@/server/ai/config";
+import { checkAnswer, lengthProblem, nameMentioned, wordCount, type SubmittedAnswer } from "./answer";
 
 const library = [
   { slug: "calmly-care", name: "Calmly Care" },
@@ -54,6 +55,20 @@ describe("checkAnswer people and links", () => {
   it("rejects a link no tool returned", () => {
     const result = checkAnswer(answer({ answer: "Calmly Care: https://example.com/made-up" }), seen(["calmly-care"], toolText), known);
     expect(result).toMatchObject({ ok: false, problems: [expect.stringContaining("https://example.com/made-up")] });
+  });
+});
+
+describe("lengthProblem", () => {
+  const limit = AI_CONFIG.agent.maxAnswerWords;
+  const words = (count: number) => `Yes: Calmly Care.${" word".repeat(count - 3)}`;
+
+  it("accepts an answer at the word limit", () => {
+    expect(wordCount(words(limit))).toBe(limit);
+    expect(lengthProblem({ answer: words(limit) })).toBeNull();
+  });
+
+  it("explains how long an answer over the limit is", () => {
+    expect(lengthProblem({ answer: words(limit + 1) })).toContain(`${limit + 1} words`);
   });
 });
 

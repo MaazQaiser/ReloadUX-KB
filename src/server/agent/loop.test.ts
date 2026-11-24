@@ -103,6 +103,18 @@ describe("runAgent", () => {
     await expect(collect(client)).rejects.toMatchObject({ kind: "no_answer" });
   });
 
+  it("asks once for a shorter answer, then accepts a long one rather than failing", async () => {
+    const long = { ...GOOD, answer: `Yes: Calmly Care.${" word".repeat(AI_CONFIG.agent.maxAnswerWords)}` };
+    const { client, requests } = fakeClient(
+      reply([toolUse("search_projects", { query: "x" })]),
+      reply([toolUse("submit_answer", long)]),
+      reply([toolUse("submit_answer", long)]),
+    );
+    const events = await collect(client);
+    expect(JSON.stringify(requests[2]!.messages.at(-1))).toContain(`keep it under ${AI_CONFIG.agent.maxAnswerWords}`);
+    expect(events.at(-1)).toMatchObject({ type: "final", answer: long });
+  });
+
   it("reminds the model to use submit_answer when it replies in plain text", async () => {
     const { client, requests } = fakeClient(
       reply([toolUse("search_projects", { query: "x" })]),

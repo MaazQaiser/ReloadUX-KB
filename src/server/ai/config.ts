@@ -17,6 +17,8 @@ export const AI_CONFIG = {
     maxModelRequests: 12,
     /** Server-tool pauses resumed in one turn before giving up. */
     maxPauseTurns: 2,
+    /** Longest answer text accepted, in words; the cards carry the detail. Longer answers go back to be cut down. */
+    maxAnswerWords: 120,
     /** Wall-clock budget for one question, tools included. */
     timeoutMs: 60_000,
     /** Earlier turns sent with a follow-up question, newest last. */

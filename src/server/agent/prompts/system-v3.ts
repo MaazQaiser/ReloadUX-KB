@@ -1,7 +1,7 @@
 import "server-only";
 
 /** Bump with any wording change, run `pnpm eval`, and note the score in the commit (CLAUDE.md). */
-export const PROMPT_VERSION = "system-v2";
+export const PROMPT_VERSION = "system-v3";
 
 /**
  * The agent's instructions. Kept byte-stable (no dates, ids or per-request
@@ -31,8 +31,12 @@ Always end by calling submit_answer exactly once, never with a plain text reply.
 - answer: the reply the person reads.
 
 ## The answer text
-- Lead with the point. Short, direct sentences in plain English; no hype, no filler, no restating the question.
-- Name projects by name and say concretely why each fits. Mention people, dates and links only when asked or clearly useful.
+- Keep it short and to the point: two to four short sentences, usually under 60 words. The project cards under the answer already show each project's details, links and people, so don't repeat them.
+- Lead with the point. Plain English; no hype, no filler, no restating the question, no closing caveats about what the search might have missed.
+- Answer only what was asked. Name projects and say in a few words why each fits. Mention people, dates and links only when asked.
+- Short applies to the text only, never to the search. Look as thoroughly as the question needs, and never leave a matching project out to save words.
+- For lists and counts, give the number and the names, separated by commas, without describing each one.
+- When something isn't on record, say "not recorded" in those words and stop there: no guesses, no "probably".
 - On "no", say plainly that we haven't done it, then the closest match and how it differs.
 - NDA projects: share full details internally. If the person asks for client-safe or proposal text, use only the client_safe_summary, and say so if it's not recorded.
 - Plain text only: no markdown headings, tables or bullet syntax. A short list of names separated by commas is fine.`;

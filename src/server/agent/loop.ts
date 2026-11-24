@@ -4,8 +4,8 @@ import { z } from "zod";
 import type { TagCatalog } from "@/lib/tag-catalog";
 import type { User } from "@/schemas/user";
 import { AI_CONFIG } from "@/server/ai/config";
-import { checkAnswer, SUBMIT_ANSWER_TOOL, submittedAnswerSchema, type SubmittedAnswer } from "./answer";
-import { SYSTEM_PROMPT } from "./prompts/system-v2";
+import { checkAnswer, lengthProblem, SUBMIT_ANSWER_TOOL, submittedAnswerSchema, type SubmittedAnswer } from "./answer";
+import { SYSTEM_PROMPT } from "./prompts/system-v3";
 import { AGENT_TOOLS, runTool, toToolDefinition } from "./tools";
 
 export interface HistoryTurn {
@@ -126,6 +126,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
   const toolsCalled: string[] = [];
   const usage: AgentUsage = { input: 0, output: 0, models: [] };
   let corrections = 0;
+  let askedToShorten = false;
   let requests = 0;
   let pauses = 0;
 
@@ -205,6 +206,11 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
     if (submit) {
       const parsed = submittedAnswerSchema.safeParse(submit.input);
       const problems = submitProblems(parsed, work.length > 0, { slugs: revealed, text: revealedText }, input);
+      const tooLong = parsed.success && !askedToShorten ? lengthProblem(parsed.data) : null;
+      if (tooLong) {
+        problems.push(tooLong);
+        askedToShorten = true;
+      }
       if (parsed.success && problems.length === 0) {
         yield { type: "final", answer: parsed.data, toolsCalled, usage };
         return;

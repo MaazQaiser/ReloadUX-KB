@@ -68,6 +68,22 @@ export function checkAnswer(
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
 }
 
+export function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Why an answer is too long to accept as it stands, or null. The loop asks for
+ * a shorter one only once: a long list of names can't always fit, and a long
+ * answer is better than none.
+ */
+export function lengthProblem(answer: Pick<SubmittedAnswer, "answer">): string | null {
+  const words = wordCount(answer.answer);
+  const limit = AI_CONFIG.agent.maxAnswerWords;
+  if (words <= limit) return null;
+  return `The answer is ${words} words; keep it under ${limit}. Cut it to the point in two to four short sentences: the cards already show each project's details.`;
+}
+
 // Short names ("Ali") turn up inside ordinary words and other names; the guard only watches longer ones.
 const MIN_GUARDED_NAME = 4;
 

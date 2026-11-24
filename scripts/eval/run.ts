@@ -159,8 +159,9 @@ async function main(): Promise<number> {
     const input = rows.reduce((sum, row) => sum + row.input_tokens, 0);
     const output = rows.reduce((sum, row) => sum + row.output_tokens, 0);
     const latencies = rows.map((row) => row.latency_ms).sort((a, b) => a - b);
+    const lengths = rows.map((row) => row.text.split(/\s+/).filter(Boolean).length).sort((a, b) => a - b);
     const summary = {
-      prompt: (await import("@/server/agent/prompts/system-v2")).PROMPT_VERSION,
+      prompt: (await import("@/server/agent/prompts/system-v3")).PROMPT_VERSION,
       model: AI_CONFIG.agent.model,
       cases: cases.length,
       reps,
@@ -176,6 +177,7 @@ async function main(): Promise<number> {
       no_answer: rows.filter((row) => row.status === "no_answer" || row.status === "truncated").length,
       tokens: { input, output },
       cost_usd_upper_bound: Number(((input * PRICE_PER_MTOK.input + output * PRICE_PER_MTOK.output) / 1_000_000).toFixed(2)),
+      answer_words: { median: lengths[Math.floor(lengths.length / 2)] ?? null, max: lengths.at(-1) ?? null },
       latency_ms: { median: latencies[Math.floor(latencies.length / 2)] ?? null, p90: latencies[Math.floor(latencies.length * 0.9)] ?? null },
       failed_cases: rows.filter((row) => !row.grade.pass).map((row) => ({ case: row.case_id, rep: row.rep, status: row.status, missing: row.grade.missing, forbidden: row.grade.forbidden, verdict: row.verdict, cited: row.cited })),
     };
