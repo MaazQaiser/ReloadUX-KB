@@ -65,6 +65,8 @@ describe("applyEvent", () => {
 describe("errorFromResponse", () => {
   it("maps HTTP statuses to plain messages and reads Retry-After", () => {
     expect(errorFromResponse(429, "12", 0)).toMatchObject({ code: "rate_limited", retryAt: 12_000 });
+    // The daily limit has no countdown: it says so instead.
+    expect(errorFromResponse(429, "80000", 0, "day")).toEqual({ code: "daily_limit", message: expect.stringContaining("today's limit") });
     expect(errorFromResponse(429, null, 0).retryAt).toBe(60_000);
     expect(errorFromResponse(401, null).code).toBe("unauthenticated");
     expect(errorFromResponse(502, null).code).toBe("server");

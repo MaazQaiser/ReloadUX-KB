@@ -119,6 +119,11 @@ describe("buildDraft", () => {
     expect(notes.warnings.some((warning) => warning.includes("cross-platform"))).toBe(false);
   });
 
+  it("reads Project Nature, defaulting to client", () => {
+    expect(draftOf(buildDraft({ ...row, "Project Nature": "Internal" }, extraction(), catalog, "", NOW)).draft.project_nature).toBe("internal");
+    expect(draftOf(buildDraft(row, extraction(), catalog, "", NOW)).draft.project_nature).toBe("client");
+  });
+
   it("can't make a draft without a name, a product type or a summary", () => {
     expect(buildDraft({}, extraction(), catalog, "", NOW)).toMatchObject({ ok: false, error: "no_name" });
     expect(buildDraft(row, extraction({ product_types: ["spaceship"] }), catalog, "", NOW)).toMatchObject({ ok: false, error: "no_product_type" });

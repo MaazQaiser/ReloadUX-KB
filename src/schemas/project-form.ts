@@ -5,6 +5,7 @@ import {
   flowSchema,
   industrySchema,
   productTypeSchema,
+  projectNatureSchema,
   projectStatusSchema,
   serviceSchema,
   teamRoleSchema,
@@ -25,6 +26,7 @@ export const projectFormValuesSchema = z.object({
   industry: industrySchema.or(z.literal("")),
   country: text(200),
   status: projectStatusSchema.or(z.literal("")),
+  project_nature: projectNatureSchema,
   nda: z.boolean(),
 
   product_types: z.array(productTypeSchema).max(20),

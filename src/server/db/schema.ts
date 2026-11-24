@@ -58,6 +58,7 @@ export const projects = pgTable(
     industry: text("industry").notNull(),
     country: text("country"),
     status: text("status").notNull(),
+    project_nature: text("project_nature").notNull().default("client"),
     nda: boolean("nda").notNull().default(false),
     product_types: tagList("product_types"),
     services: tagList("services"),
@@ -227,6 +228,8 @@ export const conversations = pgTable(
   (table) => [
     uniqueIndex("conversations_turn_id_unique").on(table.turn_id),
     index("conversations_created_at").on(table.created_at),
+    // The per-user rate limit counts each person's recent turns on every question.
+    index("conversations_user_created").on(table.user_id, table.created_at),
     index("conversations_chat_created").on(table.chat_id, table.created_at),
   ],
 );

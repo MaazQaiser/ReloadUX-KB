@@ -19,6 +19,7 @@ describe("projectInputSchema", () => {
   it("accepts the required fields alone and fills list defaults", () => {
     expect(projectInputSchema.parse(minimal)).toEqual({
       ...minimal,
+      project_nature: "client",
       nda: false,
       services: [],
       ai_features: [],

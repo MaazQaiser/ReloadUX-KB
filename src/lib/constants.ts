@@ -36,6 +36,12 @@ export const PROJECT_STATUS = tagList({
   cancelled: "cancelled",
 });
 
+/** Whether the work was for a client or for reloadux itself (SPEC.md decisions log, 2026-11-24). */
+export const PROJECT_NATURE = tagList({
+  client: "client",
+  internal: "internal",
+});
+
 export const PRODUCT_TYPE = tagList({
   website: "website",
   web_app: "web app",
@@ -189,10 +195,11 @@ export const REVIEW_STATUS = tagList({
   approved: "approved",
 });
 
-/** Where a project record came from; Ask shows this as a Mock / Notion pill. */
+/** Where a project record came from; Ask shows this as a Mock / Notion / Sheet pill. */
 export const PROJECT_SOURCE = tagList({
   mock: "Mock",
   notion: "Notion",
+  sheet: "Sheet",
 });
 
 /**
@@ -228,6 +235,14 @@ export const NOTION_OAUTH_STATE_MAX_AGE_SECONDS = 600;
 export const NOTION_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "failed", "not_configured"] as const;
 export type NotionConnectOutcome = (typeof NOTION_CONNECT_OUTCOMES)[number];
 
+/**
+ * Spellings imports use for someone the library has under a fuller name, keyed
+ * lower-case: the name they mean. Added when two entries turn out to be one person.
+ */
+export const PERSON_NAME_ALIASES: Readonly<Record<string, string>> = {
+  ayan: "Ayaan Ali",
+};
+
 /** Slugs that would collide with routes under /projects (the form and the library tabs). */
 export const RESERVED_PROJECT_SLUGS: readonly string[] = ["new", "visuals", "drafts", "review"];
 
@@ -256,6 +271,10 @@ export const MAX_QUESTION_LENGTH = 1000;
 
 /** Questions one person can ask per minute (CLAUDE.md: rate limit the agent per user). */
 export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
+/** Questions one person can ask in any 24 hours: a cost ceiling no real working day reaches. */
+export const ASK_DAILY_LIMIT = 200;
+/** Header on a 429 that says the daily limit, not the per-minute one, was hit. */
+export const ASK_LIMIT_HEADER = "x-ask-limit";
 
 /** Earlier turns sent with a question so follow-ups like "who designed it?" make sense. */
 export const MAX_HISTORY_TURNS = 4;

@@ -15,6 +15,9 @@ export const NOTION_COLUMNS = {
   industry: "Industry",
   platform: "Platform/ Technology",
   lead: "Lead",
+  resource: "Resource",
+  assignee: "Assignee",
+  nature: "Project Nature",
   start: "Start Date",
   end: "End Date",
 } as const;
@@ -157,6 +160,8 @@ export function buildDraft(
       country: cleanText(extraction.country, 200),
       industry: industry ?? "other",
       status,
+      // Notion fills Project Nature on few pages; client unless it says internal (SPEC.md, 2026-11-24).
+      project_nature: /^internal$/i.test(textOf(properties, NOTION_COLUMNS.nature) ?? "") ? "internal" : "client",
       nda: true,
       ...listed,
       personas: [...new Set(extraction.personas.map((persona) => persona.trim()).filter(Boolean))].slice(0, 10).map((p) => p.slice(0, 200)),

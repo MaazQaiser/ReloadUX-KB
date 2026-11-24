@@ -62,7 +62,7 @@ test.describe("project detail", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Calmly Care" })).toBeVisible();
     await expect(page.getByText("NDA", { exact: true })).toBeVisible();
 
-    const team = page.getByRole("region", { name: "Team" });
+    const team = page.getByRole("region", { name: "Resources" });
     await expect(team.getByText("Sara Malik")).toBeVisible();
     await expect(team.getByText("Zara Iqbal")).toBeVisible();
 
@@ -74,7 +74,7 @@ test.describe("project detail", () => {
   test("marks missing fields as not recorded", async ({ page }) => {
     await page.goto("/projects/questline");
 
-    const team = page.getByRole("region", { name: "Team" });
+    const team = page.getByRole("region", { name: "Resources" });
     await expect(team.getByText("Hamza Tariq")).toBeVisible();
     await expect(team.getByText("not recorded")).toHaveCount(3);
   });

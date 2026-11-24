@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PERSON_ROLE, PROJECT_SOURCE, PROJECT_STATUS, REVIEW_STATUS, TEAM_ROLE, USER_ROLE } from "@/lib/constants";
+import { PERSON_ROLE, PROJECT_NATURE, PROJECT_SOURCE, PROJECT_STATUS, REVIEW_STATUS, TEAM_ROLE, USER_ROLE } from "@/lib/constants";
 import { uniqueList } from "./common";
 
 /**
@@ -11,6 +11,7 @@ export const tagKeySchema = z.string().regex(/^[a-z][a-z0-9_]{0,59}$/, "isn't a 
 
 export const industrySchema = tagKeySchema;
 export const projectStatusSchema = z.enum(PROJECT_STATUS.keys);
+export const projectNatureSchema = z.enum(PROJECT_NATURE.keys);
 export const productTypeSchema = tagKeySchema;
 export const serviceSchema = tagKeySchema;
 export const aiFeatureSchema = tagKeySchema;
@@ -35,6 +36,7 @@ export const aiFeaturesSchema = uniqueList(aiFeatureSchema).refine(
 
 export type Industry = z.infer<typeof industrySchema>;
 export type ProjectStatus = z.infer<typeof projectStatusSchema>;
+export type ProjectNature = z.infer<typeof projectNatureSchema>;
 export type ProductType = z.infer<typeof productTypeSchema>;
 export type Service = z.infer<typeof serviceSchema>;
 export type AiFeature = z.infer<typeof aiFeatureSchema>;

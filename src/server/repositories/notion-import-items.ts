@@ -68,3 +68,9 @@ export async function listImportItemsByProjectIds(projectIds: readonly string[])
     .where(inArray(notionImportItems.project_id, projectIds.map((id) => idSchema.parse(id))));
   return rows.map(toItem);
 }
+
+/** Pages that became a project, for backfills that read columns the first import skipped. */
+export async function listImportedItems(): Promise<ImportItem[]> {
+  const rows = await (await getDb()).select().from(notionImportItems).where(eq(notionImportItems.status, "imported"));
+  return rows.map(toItem);
+}

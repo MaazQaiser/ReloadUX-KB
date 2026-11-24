@@ -20,7 +20,7 @@ import type { SavedTurn } from "@/schemas/chat";
 export type TurnState = "streaming" | "done" | "stopped" | "error";
 
 /** Server codes plus the failures only the browser sees. */
-export type TurnErrorCode = AskErrorCode | "network" | "offline" | "incomplete" | "unauthenticated" | "forbidden" | "invalid";
+export type TurnErrorCode = AskErrorCode | "network" | "offline" | "incomplete" | "unauthenticated" | "forbidden" | "invalid" | "daily_limit";
 
 export interface TurnError {
   code: TurnErrorCode;
@@ -83,6 +83,7 @@ export const ERROR_COPY: Record<TurnErrorCode, string> = {
   server: "Something went wrong on my side. Nothing was lost, so it's safe to try again.",
   busy: "The assistant is busy right now. Try again in a minute.",
   rate_limited: "You're asking faster than I can keep up.",
+  daily_limit: "You've reached today's limit of questions. It frees up over the next 24 hours; your question is still here.",
   refused: "That question couldn't be answered. Try rephrasing it.",
   truncated: "The answer ran too long. Try a narrower question.",
   timeout: "That took too long to answer. Try a narrower question.",
@@ -95,14 +96,15 @@ export const ERROR_COPY: Record<TurnErrorCode, string> = {
 
 /** Failures that asking again could fix; the rest need the person to do something else. */
 export function canRetry(error: TurnError): boolean {
-  return !["unauthenticated", "forbidden", "invalid"].includes(error.code);
+  return !["unauthenticated", "forbidden", "invalid", "daily_limit"].includes(error.code);
 }
 
 const HTTP_CODES: Partial<Record<number, TurnErrorCode>> = { 400: "invalid", 401: "unauthenticated", 403: "forbidden", 429: "rate_limited" };
 const MAX_RETRY_AFTER_S = 3600;
 
-/** A failed /api/ask response as a turn error; Retry-After (seconds) sets when to try again. */
-export function errorFromResponse(status: number, retryAfter: string | null, now = Date.now()): TurnError {
+/** A failed /api/ask response as a turn error; Retry-After (seconds) sets when to try again, except for the daily limit. */
+export function errorFromResponse(status: number, retryAfter: string | null, now = Date.now(), limit: string | null = null): TurnError {
+  if (status === 429 && limit === "day") return { code: "daily_limit", message: ERROR_COPY.daily_limit };
   const code = HTTP_CODES[status] ?? "server";
   const seconds = Number(retryAfter);
   const retryAt =

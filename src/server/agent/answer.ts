@@ -38,26 +38,58 @@ export type GuardResult = { ok: true } | { ok: false; problems: string[] };
 
 /**
  * The fact guard (SPEC answer rule 2): every cited project must have come
- * from a tool, and the text mustn't name a project no tool returned. Known
- * names come from the library, so a made-up project can't slip through as
- * one we haven't heard of either: it simply has no card.
+ * from a tool, and the text mustn't name a project, a person from the library
+ * or a link that no tool returned. Known names come from the library, so a
+ * made-up project can't slip through as one we haven't heard of either: it
+ * simply has no card. Dates and numbers still rest on the prompt.
  */
 export function checkAnswer(
   answer: SubmittedAnswer,
-  revealed: ReadonlySet<string>,
-  library: readonly { slug: string; name: string }[],
+  seen: { slugs: ReadonlySet<string>; text: string },
+  known: { library: readonly { slug: string; name: string }[]; people: readonly string[] },
 ): GuardResult {
   const problems: string[] = [];
   const cited = answer.projects.map((project) => project.slug);
 
-  const unknown = cited.filter((slug) => !revealed.has(slug));
+  const unknown = cited.filter((slug) => !seen.slugs.has(slug));
   if (unknown.length > 0) problems.push(`These projects weren't returned by any tool: ${unknown.join(", ")}. Look them up first or leave them out.`);
   if (new Set(cited).size !== cited.length) problems.push("A project is cited twice.");
 
-  const named = library.filter(({ slug, name }) => !revealed.has(slug) && nameMentioned(name, answer.answer));
+  const named = known.library.filter(({ slug, name }) => !seen.slugs.has(slug) && nameMentioned(name, answer.answer));
   if (named.length > 0) problems.push(`The answer names ${named.map(({ name }) => name).join(", ")}, which no tool returned. Look them up first or leave them out.`);
 
+  const seenText = seen.text.toLowerCase();
+  const people = known.people.filter((name) => name.length >= MIN_GUARDED_NAME && nameMentioned(name, answer.answer) && !seenText.includes(name.toLowerCase()));
+  if (people.length > 0) problems.push(`The answer names ${people.join(", ")}, but no tool returned them for this question. Check with get_project or leave them out.`);
+
+  const links = linksIn(answer.answer).filter((url) => !seen.text.includes(url));
+  if (links.length > 0) problems.push(`These links didn't come from a tool: ${links.join(", ")}. Use only links a tool returned, exactly as written.`);
+
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
+}
+
+export function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Why an answer is too long to accept as it stands, or null. The loop asks for
+ * a shorter one only once: a long list of names can't always fit, and a long
+ * answer is better than none.
+ */
+export function lengthProblem(answer: Pick<SubmittedAnswer, "answer">): string | null {
+  const words = wordCount(answer.answer);
+  const limit = AI_CONFIG.agent.maxAnswerWords;
+  if (words <= limit) return null;
+  return `The answer is ${words} words; keep it under ${limit}. Cut it to the point in two to four short sentences: the cards already show each project's details.`;
+}
+
+// Short names ("Ali") turn up inside ordinary words and other names; the guard only watches longer ones.
+const MIN_GUARDED_NAME = 4;
+
+/** Web addresses in answer text, without the punctuation that ends a sentence around them. */
+export function linksIn(text: string): string[] {
+  return [...new Set((text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? []).map((url) => url.replace(/[.,;:!?]+$/, "")))];
 }
 
 const CARD_LINKS = 3;

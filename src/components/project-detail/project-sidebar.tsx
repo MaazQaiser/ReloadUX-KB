@@ -54,7 +54,7 @@ export function ProjectSidebar({ detail: { project, people, completeness }, gall
     <aside className="flex min-w-0 flex-col gap-12">
       <CompletenessMeter completeness={completeness} />
 
-      <DetailSection title="Team" level="heading">
+      <DetailSection title="Resources" level="heading">
         <FieldList>
           <Field label="Lead designer">{personName(people.lead_designer)}</Field>
           <Field label="Designers">

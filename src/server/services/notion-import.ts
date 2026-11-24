@@ -16,7 +16,10 @@ import { isFilled, listOf, propertiesToPlain, textOf, type PlainProperties } fro
 import { findImportItemByPageId, recordImportResult, stageImportItem } from "@/server/repositories/notion-import-items";
 import { findProjectStateBySlug } from "@/server/repositories/projects";
 import { getNotionAccessToken } from "@/server/services/notion-connection";
+import { ImportPeople } from "@/server/services/import-people";
+import { resourceNames } from "@/server/services/notion-backfill";
 import { findOrCreatePersonByName } from "@/server/services/people";
+import { listPeople } from "@/server/repositories/people";
 import { saveProject } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
 
@@ -139,10 +142,15 @@ async function importRow(row: Row, notion: NotionClient, claude: Anthropic, cata
 
   const leads = await resolveLeads(listOf(properties, NOTION_COLUMNS.lead));
   if (!leads.ok) return finish("failed", leads.error, notes, null);
+  // Resource and Assignee name the rest of the team; they join the designers.
+  const resourcePeople = new ImportPeople(await listPeople(), { actor: ACTOR, dryRun: false });
+  await resourcePeople.settle(resourceNames(properties), "designer");
+  const designers = [...leads.value.designers];
+  for (const id of resourcePeople.idsFor(resourceNames(properties))) if (id !== leads.value.lead && !designers.includes(id)) designers.push(id);
   if (leads.value.placeholder) notes.warnings.push("Notion has no Lead for this project; pick the lead designer.");
 
   const saved = await saveProject(
-    { ...built.draft, lead_designer: leads.value.lead, designers: leads.value.designers },
+    { ...built.draft, lead_designer: leads.value.lead, designers },
     { actor: ACTOR, reviewStatus: "draft", source: "notion", notionPageId: page.id },
   );
   if (!saved.ok) {

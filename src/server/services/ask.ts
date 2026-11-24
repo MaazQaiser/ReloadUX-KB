@@ -1,15 +1,17 @@
 import "server-only";
 import { FEEDBACK_REASON } from "@/lib/constants";
 import type { AnswerFeedback, AskEvent, AskHistoryTurn } from "@/schemas/answer";
+import type { StoredAnswer } from "@/schemas/chat";
 import type { User } from "@/schemas/user";
 import { logger } from "@/server/logger";
 import { findCachedAnswer, setConversationFeedback } from "@/server/repositories/conversations";
+import { findVisibleProjectsBySlugs } from "@/server/repositories/projects";
 import { streamCachedAnswer } from "@/server/services/ask-cache";
 import { insertGap } from "@/server/repositories/knowledge-gaps";
 import { askUsesAgent } from "@/env";
 import { getClaude } from "@/server/ai/claude";
 import { streamAgentAnswer, toDeltas } from "@/server/services/agent-answer";
-import { noteChatTurn, startOrContinueChat } from "@/server/services/chats";
+import { chatHistory, noteChatTurn, startOrContinueChat } from "@/server/services/chats";
 import { streamPreviewAnswer } from "@/server/services/preview/answer";
 
 const log = logger.child({ module: "ask" });
@@ -32,6 +34,17 @@ export interface StreamOptions {
 export { toDeltas };
 
 /**
+ * Whether a saved answer still holds: every project it showed is still live
+ * and none has been edited since. Otherwise the question is answered afresh.
+ */
+async function stillCurrent(answer: StoredAnswer, answeredAt: Date): Promise<boolean> {
+  const slugs = answer.records.map((record) => record.slug);
+  if (slugs.length === 0) return true;
+  const projects = await findVisibleProjectsBySlugs(slugs);
+  return projects.length === new Set(slugs).size && projects.every((project) => project.updated_at <= answeredAt);
+}
+
+/**
  * Answers one question as a stream of events: by the agent when Claude is
  * connected, otherwise by the preview, which answers from the real records
  * with fixed rules (development without keys, e2e, the guided tour). Both
@@ -40,19 +53,23 @@ export { toDeltas };
 export async function* streamAnswer(
   question: string,
   user: User,
-  { signal, history = [], statusMinMs, previewOnly = false, chat }: StreamOptions = {},
+  { signal, history: sentHistory = [], statusMinMs, previewOnly = false, chat }: StreamOptions = {},
 ): AsyncGenerator<AskEvent> {
   let chatId: string | undefined;
+  // Without a saved chat (the guided tour, answered by the preview) the browser's history is all there is.
+  let history: readonly AskHistoryTurn[] = sentHistory;
   if (chat) {
     const kept = await startOrContinueChat(user, question, chat.id);
     chatId = kept.chat.id;
     if (kept.chat.id !== chat.id) yield { type: "chat", chat_id: kept.chat.id };
+    // A saved chat's history comes from the server's log, never the request (see chatHistory).
+    history = kept.created ? [] : await chatHistory(user, kept.chat.id);
   }
 
   // Repeat questions replay the saved answer — no new search or agent/Notion import work.
   if (!previewOnly && history.length === 0) {
     const cached = await findCachedAnswer(user.id, question);
-    if (cached) {
+    if (cached && (await stillCurrent(cached.answer, cached.createdAt))) {
       log.info("ask cache hit", { userId: user.id });
       yield* streamCachedAnswer(question, user, cached.answer, cached.preview, { chatId, signal });
       if (chatId) await noteChatTurn(user, chatId);

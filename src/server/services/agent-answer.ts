@@ -4,9 +4,10 @@ import type { AskErrorCode, AskEvent } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
 import { buildAnswerCards, type SubmittedAnswer } from "@/server/agent/answer";
 import { AgentError, runAgent, type AgentFailure, type AgentUsage, type HistoryTurn } from "@/server/agent/loop";
-import { PROMPT_VERSION } from "@/server/agent/prompts/system-v1";
+import { PROMPT_VERSION } from "@/server/agent/prompts/system-v3";
 import { logger } from "@/server/logger";
 import { insertConversation } from "@/server/repositories/conversations";
+import { listPeopleForForm } from "@/server/services/people";
 import { listProjectOptions } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
 
@@ -53,7 +54,7 @@ export async function* streamAgentAnswer(
 ): AsyncGenerator<AskEvent> {
   const turnId = crypto.randomUUID();
   const startedAt = Date.now();
-  const [catalog, library] = await Promise.all([getTagCatalog(), listProjectOptions()]);
+  const [catalog, library, people] = await Promise.all([getTagCatalog(), listProjectOptions(), listPeopleForForm()]);
   let answer: SubmittedAnswer | null = null;
   let toolsCalled: string[] = [];
   let usage: AgentUsage = { input: 0, output: 0, models: [] };
@@ -62,7 +63,7 @@ export async function* streamAgentAnswer(
 
   yield { type: "status", label: "Reading the question" };
   try {
-    for await (const event of runAgent({ client, question, history, user, turnId, catalog, library, signal })) {
+    for await (const event of runAgent({ client, question, history, user, turnId, catalog, library, people: people.map((person) => person.name), signal })) {
       if (event.type === "status") yield { type: "status", label: event.label };
       else ({ answer, toolsCalled, usage } = event);
     }

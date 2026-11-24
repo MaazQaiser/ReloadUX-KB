@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "project_nature" text DEFAULT 'client' NOT NULL;

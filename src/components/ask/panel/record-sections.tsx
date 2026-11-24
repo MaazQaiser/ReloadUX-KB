@@ -183,7 +183,7 @@ export function TeamSection({ brief }: SectionProps) {
   ];
   const half = Math.ceil(rows.length / 2);
   return (
-    <DetailSection as="h3" level="heading" title="Team" id={panelSectionId(brief.slug, "team")}>
+    <DetailSection as="h3" level="heading" title="Resources" id={panelSectionId(brief.slug, "team")}>
       <div className="grid @[40rem]:grid-cols-2 @[40rem]:gap-x-8">
         {[rows.slice(0, half), rows.slice(half)].map((column, index) => (
           // On one column the second list continues the first, so only the first keeps its top rule.

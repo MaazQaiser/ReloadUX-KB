@@ -5,6 +5,12 @@ import { richTextSchema, richTextToPlain } from "./rich-text";
 export type PlainValue = string | string[] | { start: string; end?: string } | null;
 export type PlainProperties = Record<string, PlainValue>;
 
+/** Reads back properties staged as JSON; a value of an unexpected shape becomes null instead of failing the page. */
+export const plainPropertiesSchema = z.record(
+  z.string(),
+  z.union([z.string(), z.array(z.string()), z.object({ start: z.string(), end: z.string().optional() }), z.null()]).catch(null),
+);
+
 const named = z.object({ name: z.string() });
 const dateSchema = z.object({ start: z.string(), end: z.string().nullish() }).nullable();
 const formulaSchema = z.union([

@@ -6,7 +6,7 @@ const screen = (n: number) => ({ url: `/api/files/projects/ledgerly/${n}.jpg` })
 
 describe("panelSections", () => {
   it("always offers the record's core sections, in reading order", () => {
-    expect(panelSections(bare).map((section) => section.label)).toEqual(["Overview", "Scope", "Team", "Timeline", "Links"]);
+    expect(panelSections(bare).map((section) => section.label)).toEqual(["Overview", "Scope", "Resources", "Timeline", "Links"]);
   });
 
   it("adds Results, Story and Screens only when the record has them", () => {
