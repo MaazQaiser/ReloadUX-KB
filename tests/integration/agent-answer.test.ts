@@ -1,4 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { askEventSchema, type AskEvent } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
@@ -71,5 +71,26 @@ describe("streamAgentAnswer", () => {
     expect(events.at(-1)).toEqual({ type: "error", message: expect.stringContaining("rephrasing"), code: "refused" });
     const [logged] = await (await getDb()).select().from(conversations).where(eq(conversations.question, "Something odd"));
     expect(logged).toMatchObject({ verdict: null, project_slugs: [], preview: false });
+  });
+});
+
+const failing = (status: number, message: string): Anthropic => {
+  const error = Anthropic.APIError.generate(status, { type: "error", error: { type: "invalid_request_error", message } }, undefined, new Headers());
+  return { beta: { messages: { create: vi.fn(async () => Promise.reject(error)) } } } as unknown as Anthropic;
+};
+
+describe("streamAgentAnswer when Claude can't be used", () => {
+  it.each([
+    ["out of credit", 400, "Your credit balance is too low to access the Anthropic API."],
+    ["a bad key", 401, "invalid x-api-key"],
+    ["no access", 403, "Your API key does not have permission to use the specified resource."],
+  ])("says the assistant is unavailable for %s", async (_case, status, message) => {
+    const events = await collect(failing(status, message), `Unavailable ${status}`);
+    expect(events.at(-1)).toEqual({ type: "error", message: expect.stringContaining("unavailable"), code: "unavailable" });
+  });
+
+  it("keeps the generic message for other bad requests", async () => {
+    const events = await collect(failing(400, "messages: field required"), "Bad request");
+    expect(events.at(-1)).toMatchObject({ type: "error", code: "server" });
   });
 });

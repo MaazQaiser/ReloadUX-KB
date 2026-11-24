@@ -82,6 +82,7 @@ export const ERROR_COPY: Record<TurnErrorCode, string> = {
   offline: "You're offline. Your question is still here; try again once you're back online.",
   server: "Something went wrong on my side. Nothing was lost, so it's safe to try again.",
   busy: "The assistant is busy right now. Try again in a minute.",
+  unavailable: "The assistant is unavailable right now. Let an admin know, then try again later.",
   rate_limited: "You're asking faster than I can keep up.",
   daily_limit: "You've reached today's limit of questions. It frees up over the next 24 hours; your question is still here.",
   refused: "That question couldn't be answered. Try rephrasing it.",
