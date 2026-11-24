@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { LinkedTags } from "@/components/linked-tags";
 import { TagBadges } from "@/components/tag-badges";
-import { PROJECT_STATUS } from "@/lib/constants";
+import { PROJECT_NATURE, PROJECT_STATUS } from "@/lib/constants";
 import { metricValue, splitTestimonial } from "@/lib/story";
 import { tagLabel, type TagCatalog } from "@/lib/tag-catalog";
 import { coverFirst, withPreviews } from "@/lib/link-preview";
@@ -17,7 +17,7 @@ export function ProjectHeader({ project, catalog, gallery }: { project: Project;
   return (
     <header className="flex flex-col gap-4">
       <ReportEyebrow className="capitalize">
-        {tagLabel(catalog.industry, project.industry)} · {PROJECT_STATUS.labels[project.status]}
+        {tagLabel(catalog.industry, project.industry)} · {PROJECT_STATUS.labels[project.status]} · {PROJECT_NATURE.labels[project.project_nature]}
       </ReportEyebrow>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="font-heading text-4xl leading-[1.02] font-bold tracking-[-0.02em] break-words sm:text-5xl">

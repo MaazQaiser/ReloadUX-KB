@@ -58,6 +58,7 @@ export const projects = pgTable(
     industry: text("industry").notNull(),
     country: text("country"),
     status: text("status").notNull(),
+    project_nature: text("project_nature").notNull().default("client"),
     nda: boolean("nda").notNull().default(false),
     product_types: tagList("product_types"),
     services: tagList("services"),

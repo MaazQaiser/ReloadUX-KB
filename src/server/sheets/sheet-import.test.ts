@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Project } from "@/schemas/project";
 import { enrichProject, storyFields } from "./enrich";
-import { matchKey, matchPerson, matchProject, similarity } from "./matching";
+import { findPersonMatches, matchKey, matchPerson, matchProject, similarity } from "./matching";
 import { isEmptyProject, splitPeople, toSheetProject } from "./sheet-project";
 import { readCell, type SheetRecord } from "./workbook";
 
@@ -113,6 +113,15 @@ describe("matchPerson", () => {
     expect(matchPerson("Faizan", people)).toBeNull();
     expect(matchPerson("Javeria", people)).toBeNull();
   });
+
+  it("matches partial names and one-letter slips, but not short look-alikes", () => {
+    const library = [...people, { id: "h", name: "Muhammad Asif Hameed" }, { id: "m", name: "Mina Wahid" }];
+    expect(matchPerson("Asif hameed", library)).toBe("h");
+    expect(matchPerson("Shahmir haider", library)).toBe("s");
+    expect(matchPerson("Shhamir", library)).toBe("s");
+    expect(matchPerson("Amina", library)).toBeNull();
+    expect(findPersonMatches("Faizan", library)).toEqual(["f1", "f2"]);
+  });
 });
 
 describe("enrichProject", () => {
@@ -123,6 +132,7 @@ describe("enrichProject", () => {
     name: "Comet",
     industry: "other",
     status: "delivered",
+    project_nature: "client",
     nda: true,
     product_types: ["web_app"],
     services: [],
@@ -179,6 +189,13 @@ describe("enrichProject", () => {
   it("doesn't replace a real lead, only adds designers", () => {
     const result = enrichProject({ ...project, lead_designer: ID.real }, sheet, { ids: [ID.new], placeholderLead: null });
     expect(result?.input).toMatchObject({ lead_designer: ID.real, designers: [ID.d1, ID.new] });
+  });
+
+  it("sets the AE as account manager only when there is none", () => {
+    const am = "9".repeat(24);
+    expect(enrichProject(project, sheet, { ids: [], placeholderLead: null, accountManager: am })?.input.account_manager).toBe(am);
+    const managed = { ...project, account_manager: ID.real };
+    expect(enrichProject(managed, sheet, { ids: [], placeholderLead: null, accountManager: am })?.input.account_manager).toBe(ID.real);
   });
 
   it("has nothing to do once the record already has it all", () => {

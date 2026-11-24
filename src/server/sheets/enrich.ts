@@ -13,7 +13,7 @@ export interface FieldChange {
   detail: string;
 }
 
-type Patch = Partial<Pick<Project, (typeof LINK_FIELDS)[number] | StoryField | "lead_designer" | "designers">>;
+type Patch = Partial<Pick<Project, (typeof LINK_FIELDS)[number] | StoryField | "lead_designer" | "designers" | "account_manager">>;
 
 export interface Enrichment {
   /** The whole record with the gaps filled, ready to save. */
@@ -49,12 +49,13 @@ function preview(value: string): string {
  * What the sheet adds to a project that already exists. It only fills gaps:
  * links the record doesn't have yet, story fields that are empty, and people
  * who aren't on it, with the sheet's first person taking over a placeholder
- * lead. Nothing already on the record is changed or removed.
+ * lead, and the AE as account manager when there is none. Nothing already
+ * on the record is changed or removed.
  */
 export function enrichProject(
   project: Project,
   sheet: SheetProject,
-  people: { ids: string[]; placeholderLead: string | null; names?: ReadonlyMap<string, string> },
+  people: { ids: string[]; placeholderLead: string | null; names?: ReadonlyMap<string, string>; accountManager?: string | null },
 ): Enrichment | null {
   const patch: Patch = {};
   const changes: FieldChange[] = [];
@@ -89,6 +90,11 @@ export function enrichProject(
   if (added.length > 0) {
     patch.designers = [...project.designers.filter((id) => id !== lead), ...added];
     changes.push({ field: "designers", detail: `added ${added.map((id) => people.names?.get(id) ?? id).join(", ")}` });
+  }
+
+  if (people.accountManager && !project.account_manager) {
+    patch.account_manager = people.accountManager;
+    changes.push({ field: "account_manager", detail: people.names?.get(people.accountManager) ?? people.accountManager.replace(/^dry-run:/, "") });
   }
 
   return changes.length > 0

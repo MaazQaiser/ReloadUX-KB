@@ -36,6 +36,12 @@ export const PROJECT_STATUS = tagList({
   cancelled: "cancelled",
 });
 
+/** Whether the work was for a client or for reloadux itself (SPEC.md decisions log, 2026-11-24). */
+export const PROJECT_NATURE = tagList({
+  client: "client",
+  internal: "internal",
+});
+
 export const PRODUCT_TYPE = tagList({
   website: "website",
   web_app: "web app",

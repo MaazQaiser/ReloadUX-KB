@@ -15,6 +15,7 @@ import { enrichProject, storyFields, type FieldChange } from "@/server/sheets/en
 import { matchKey, matchPerson, matchProject, type MatchDecisions } from "@/server/sheets/matching";
 import { isEmptyProject, SHEET_TABS, toSheetProject, type SheetProject, FORM_COLUMNS, PORTFOLIO_COLUMNS } from "@/server/sheets/sheet-project";
 import { findTab, loadWorkbook, readTab } from "@/server/sheets/workbook";
+import { ImportPeople } from "@/server/services/import-people";
 import { findOrCreatePersonByName } from "@/server/services/people";
 import { saveProject } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
@@ -63,6 +64,8 @@ export interface SheetImportReport {
   created: { name: string; slug: string; status: Status; reason?: string }[];
   /** Sheet names that matched nobody in the library, with the projects that list them. */
   unmatchedPeople: { name: string; projects: string[] }[];
+  /** Account managers from the AE column that were (or would be) added, and names that fit several people. */
+  accountManagers: ReturnType<ImportPeople["summary"]>;
 }
 
 export type SheetImportError = "missing_tab";
@@ -213,6 +216,12 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
   // Demo people from the seed are made up; a real name from the sheet must never land on one.
   const people = everyone.filter((person) => person.active && person.updated_by !== SEED_ACTOR);
   const placeholderIds = new Set(everyone.filter((person) => PLACEHOLDER_LEADS.includes(person.name)).map((person) => person.id));
+  // Account managers come from the AE column and are created when nobody has the name (SPEC.md, 2026-11-24).
+  const accountManagers = new ImportPeople(everyone, { actor: ACTOR, dryRun });
+  await accountManagers.settle(
+    read.value.projects.flatMap((sheet) => (sheet.accountManager ? [sheet.accountManager] : [])),
+    "account_manager",
+  );
   const personNames = new Map(everyone.map((person) => [person.id, person.name]));
   const catalog = await getTagCatalog();
   const now = (options.now ?? (() => new Date()))();
@@ -226,6 +235,7 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     enriched: [],
     created: [],
     unmatchedPeople: [],
+    accountManagers: { created: [], wouldCreate: [], ambiguous: [] },
   };
   const unmatchedPeople = new Map<string, string[]>();
 
@@ -271,11 +281,11 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     if (match.kind === "new") {
       const slug = slugForName(sheet.name);
       if (dryRun)
-        report.created.push({
-          name: sheet.name,
-          slug,
-          status: claude ? "would_create" : "needs_claude",
-        });
+        report.created.push(
+          (await findProjectStateBySlug(slug))
+            ? { name: sheet.name, slug, status: "skipped", reason: "Already imported." }
+            : { name: sheet.name, slug, status: claude ? "would_create" : "needs_claude" },
+        );
       else if (!claude)
         report.created.push({
           name: sheet.name,
@@ -300,6 +310,7 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
       ids: peopleIds,
       placeholderLead,
       names: personNames,
+      accountManager: sheet.accountManager ? (accountManagers.idsFor([sheet.accountManager])[0] ?? null) : null,
     });
     if (!enrichment) {
       report.unchanged.push({ name: sheet.name, slug: project.slug });
@@ -346,6 +357,7 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     });
   }
 
+  report.accountManagers = accountManagers.summary();
   report.unmatchedPeople = [...unmatchedPeople].map(([name, projects]) => ({ name, projects })).sort((a, b) => b.projects.length - a.projects.length);
   return ok(report);
 }

@@ -17,6 +17,7 @@
     "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/seed/index.ts",
     "db:embed": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/embed-projects.ts",
     "notion:import": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/notion-import.ts",
+    "notion:backfill": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/notion-backfill.ts",
     "sheets:import": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/sheet-import.ts",
     "seed:screens": "tsx --conditions=react-server scripts/seed/screens/render.ts",
     "e2e:server": "tsx --conditions=react-server scripts/e2e-server.ts",

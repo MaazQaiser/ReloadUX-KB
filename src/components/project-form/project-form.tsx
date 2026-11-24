@@ -11,7 +11,7 @@ import {
 } from "@/app/(app)/projects/actions";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { PROJECT_STATUS } from "@/lib/constants";
+import { PROJECT_NATURE, PROJECT_STATUS } from "@/lib/constants";
 import { applySuggestion } from "@/lib/fill-from-text";
 import { tagOptions as catalogOptions, type TagCatalog } from "@/lib/tag-catalog";
 import { toSlug } from "@/lib/slug";
@@ -126,6 +126,7 @@ function ProjectFormFields(props: FormProps) {
           <TextField path="client_name" label="Client" value={values.client_name} onChange={(value) => set("client_name", value)} error={errors.client_name} />
           <SelectField path="industry" label="Industry" required value={values.industry} onChange={(value) => set("industry", value as ProjectFormValues["industry"])} options={catalogOptions(props.catalog.industry)} error={errors.industry} />
           <SelectField path="status" label="Status" required value={values.status} onChange={(value) => set("status", value as ProjectFormValues["status"])} options={PROJECT_STATUS.keys.map((key) => ({ value: key, label: PROJECT_STATUS.labels[key] }))} error={errors.status} />
+          <SelectField path="project_nature" label="Project nature" required value={values.project_nature} onChange={(value) => set("project_nature", value as ProjectFormValues["project_nature"])} options={PROJECT_NATURE.keys.map((key) => ({ value: key, label: PROJECT_NATURE.labels[key] }))} error={errors.project_nature} />
           <TextField path="country" label="Country" value={values.country} onChange={(value) => set("country", value)} error={errors.country} />
           <div className="flex items-center gap-2 pt-6">
             <input id={idFor("nda")} type="checkbox" checked={values.nda} onChange={(event) => set("nda", event.target.checked)} className="size-4 accent-foreground" />

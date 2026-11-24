@@ -92,28 +92,63 @@ export function matchProject(sheetName: string, projects: readonly ProjectName[]
   return { kind: "unsure", candidates: scored.map((entry) => entry.slug) };
 }
 
-const MIN_PERSON_SIMILARITY = 0.75;
+/** Edits (insert, delete, change, or swap two neighbouring letters) to turn one word into another. */
+function editDistance(a: string, b: string): number {
+  const rows = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  const at = (i: number, j: number) => rows[i]?.[j] ?? 0;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      let best = Math.min(at(i - 1, j) + 1, at(i, j - 1) + 1, at(i - 1, j - 1) + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) best = Math.min(best, at(i - 2, j - 2) + 1);
+      const row = rows[i];
+      if (row) row[j] = best;
+    }
+  }
+  return at(a.length, b.length);
+}
+
+/** One slip in a name of five letters or more: "Shhamir" for "Shahmir", "Jaweria" for "Javeria". */
+function isTypo(a: string, b: string): boolean {
+  return Math.min(a.length, b.length) >= 5 && editDistance(a, b) <= 1;
+}
 
 /**
- * The person a sheet name means. The sheet mostly gives first names ("Talha",
- * "Shahamir") where the library has full ones ("Muhammad Talha", "Shahmir"),
- * so a name matches the whole name, one of its words, or a near spelling, and
- * only when exactly one person fits. Unmatched names are reported, not created.
+ * Everyone a sheet or Notion name could mean. Those sources mostly give first
+ * names ("Talha", "Shahamir") or partial ones ("Asif hameed") where the library
+ * has full ones ("Muhammad Talha", "Muhammad Asif Hameed"), so a name fits the
+ * whole name, one of its words, a name made of the same words, or a near
+ * spelling; the first rule that finds anyone wins.
  */
-export function matchPerson(sheetName: string, people: readonly { id: string; name: string }[]): string | null {
-  const wanted = matchKey(sheetName);
-  if (!wanted) return null;
+export function findPersonMatches(sourceName: string, people: readonly { id: string; name: string }[]): string[] {
+  const wanted = matchKey(sourceName);
+  if (!wanted) return [];
   const words = (name: string) =>
     name
       .toLowerCase()
       .split(/[^a-z0-9]+/)
       .filter(Boolean);
-  const pick = (found: readonly { id: string }[]) => (found.length === 1 && found[0] ? found[0].id : null);
+  const sourceWords = words(sourceName);
+  const ids = (found: readonly { id: string }[]) => found.map((person) => person.id);
+  const within = (inner: string[], outer: string[]) => inner.length > 0 && inner.every((word) => outer.includes(word));
 
-  const exact = pick(people.filter((person) => matchKey(person.name) === wanted));
-  if (exact) return exact;
-  const byWord = pick(people.filter((person) => words(person.name).includes(wanted)));
-  if (byWord) return byWord;
-  const near = people.filter((person) => [matchKey(person.name), ...words(person.name)].some((key) => similarity(key, wanted) >= MIN_PERSON_SIMILARITY));
-  return pick(near);
+  const rules: ((person: { name: string }) => boolean)[] = [
+    (person) => matchKey(person.name) === wanted,
+    (person) => words(person.name).includes(wanted),
+    // "Asif hameed" in "Muhammad Asif Hameed", or "Shahmir" in "Shahmir haider".
+    (person) => within(sourceWords, words(person.name)) || within(words(person.name), sourceWords),
+    // Only one slip, and only in longer names: "Amina" isn't "Mina".
+    (person) => [matchKey(person.name), ...words(person.name)].some((key) => isTypo(key, wanted)),
+  ];
+  for (const rule of rules) {
+    const found = people.filter(rule);
+    if (found.length > 0) return ids(found);
+  }
+  return [];
+}
+
+/** The one person a name means, or null when it fits nobody or several people. */
+export function matchPerson(sourceName: string, people: readonly { id: string; name: string }[]): string | null {
+  const found = findPersonMatches(sourceName, people);
+  return found.length === 1 && found[0] ? found[0] : null;
 }

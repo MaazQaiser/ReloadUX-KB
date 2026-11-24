@@ -17,6 +17,7 @@ import {
   flowsSchema,
   industrySchema,
   productTypesSchema,
+  projectNatureSchema,
   projectStatusSchema,
   projectSourceSchema,
   reviewStatusSchema,
@@ -51,6 +52,8 @@ export const projectInputSchema = z
     industry: industrySchema,
     country: shortTextSchema.optional(),
     status: projectStatusSchema,
+    // Most work is for clients; internal marks reloadux's own products.
+    project_nature: projectNatureSchema.default("client"),
     nda: z.boolean().default(false),
 
     // Type and scope

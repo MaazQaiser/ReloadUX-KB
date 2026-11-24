@@ -13,6 +13,8 @@ export const SHEET_TABS = {
 export const PORTFOLIO_COLUMNS = {
   name: "Project Name",
   people: "Resource who worked on Project",
+  // The account executive who sold and ran the account: the project's account manager.
+  accountManager: "AE",
   projectType: "Project Type",
   industryPrimary: "Primary",
   industrySecondary: "Secondary",
@@ -68,6 +70,8 @@ export interface SheetProject {
   name: string;
   row: number;
   people: string[];
+  /** The AE column, as written. */
+  accountManager?: string;
   /** Plain facts for Claude when the project is new: type, industries, platforms, modules. */
   facts: Record<string, string>;
   story: SheetStory;
@@ -112,7 +116,7 @@ function uniqueLinks(list: Link[]): Link[] {
 export function splitPeople(value: string | undefined): string[] {
   if (!value) return [];
   const names = value
-    .split(/[,/&()\n+]|\band\b/i)
+    .split(/[,/&()\n+@]|\band\b/i)
     .map((name) => name.replace(/\s+/g, " ").trim())
     .filter((name) => name.length > 1 && !PLACEHOLDER.test(name) && !NOT_A_PERSON.test(name));
   return [...new Set(names)];
@@ -146,6 +150,7 @@ export function toSheetProject(portfolio: SheetRecord, form?: SheetRecord): Shee
     name,
     row: portfolio.row,
     people: splitPeople(text(portfolio, PORTFOLIO_COLUMNS.people) ?? text(form, FORM_COLUMNS.people)),
+    accountManager: splitPeople(text(portfolio, PORTFOLIO_COLUMNS.accountManager))[0],
     facts,
     story: {
       overview: pick(PORTFOLIO_COLUMNS.overview, FORM_COLUMNS.overview),

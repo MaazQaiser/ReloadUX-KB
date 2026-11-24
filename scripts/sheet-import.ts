@@ -58,6 +58,14 @@ function toMarkdown(report: SheetImportReport, dryRun: boolean): string {
     report.unmatchedPeople.map((item) => `- ${item.name}: ${item.projects.join(", ")}`),
   );
   section(
+    "Account managers added (AE column)",
+    [...report.accountManagers.created, ...report.accountManagers.wouldCreate].map((name) => `- ${name}`),
+  );
+  section(
+    "AE names that fit several people, left out",
+    report.accountManagers.ambiguous.map((entry) => `- ${entry.name}: ${entry.candidates.join(" / ")}`),
+  );
+  section(
     "Rows with only a name",
     report.empty.map((name) => `- ${name}`),
   );

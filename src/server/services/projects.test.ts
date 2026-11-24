@@ -48,6 +48,7 @@ const input: ProjectInput = {
 
 const stored: Project = {
   ...projectDefaults(),
+  project_nature: "client",
   ...input,
   industry: "healthcare",
   status: "delivered",
