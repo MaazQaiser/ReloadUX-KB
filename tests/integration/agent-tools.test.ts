@@ -57,6 +57,13 @@ describe("search_projects", () => {
     expect(output.projectSlugs[0]).toBe("calmly-care");
     expect(output.content).toMatchObject({ results: [{ slug: "calmly-care", industry: "healthcare", why: { keyword: true } }] });
   });
+
+  it("names each result's lead designer and what its record holds, so the answer can say who to ask and where to start", async () => {
+    const output = await run("search_projects", { query: "healthcare chatbot" });
+    expect(output.content).toMatchObject({
+      results: [{ slug: "calmly-care", lead_designer: "Sara Malik", record_has: expect.arrayContaining(["the story", "results in numbers"]) }],
+    });
+  });
 });
 
 describe("get_project", () => {

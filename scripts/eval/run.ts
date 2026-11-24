@@ -161,7 +161,7 @@ async function main(): Promise<number> {
     const latencies = rows.map((row) => row.latency_ms).sort((a, b) => a - b);
     const lengths = rows.map((row) => row.text.split(/\s+/).filter(Boolean).length).sort((a, b) => a - b);
     const summary = {
-      prompt: (await import("@/server/agent/prompts/system-v3")).PROMPT_VERSION,
+      prompt: (await import("@/server/agent/prompts/system-v4")).PROMPT_VERSION,
       model: AI_CONFIG.agent.model,
       cases: cases.length,
       reps,
@@ -172,6 +172,7 @@ async function main(): Promise<number> {
       top3_accuracy: rate(rows, (row) => row.grade.checks.top3),
       verdict_accuracy: rate(rows, (row) => row.grade.checks.verdict),
       mentions_accuracy: rate(rows, (row) => row.grade.checks.mentions),
+      brief_format: rate(rows, (row) => row.grade.checks.brief),
       invented_facts: rows.filter((row) => row.grade.checks.no_forbidden === false).map((row) => ({ case: row.case_id, rep: row.rep, forbidden: row.grade.forbidden })),
       refusals: rows.filter((row) => row.status === "refused").length,
       no_answer: rows.filter((row) => row.status === "no_answer" || row.status === "truncated").length,

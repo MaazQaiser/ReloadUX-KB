@@ -1,3 +1,4 @@
+import { recordParts } from "@/lib/record-parts";
 import type { LibraryEntry } from "./match";
 
 /**
@@ -8,12 +9,7 @@ import type { LibraryEntry } from "./match";
 
 /** The parts of a record worth opening it for, as a sentence lists them. */
 export function recordHas({ project }: LibraryEntry): string[] {
-  return [
-    (project.challenge || project.what_we_did || project.outcomes) && "the story",
-    project.metrics.length > 0 && "results in numbers",
-    project.testimonial && "a client quote",
-    project.visuals.length > 0 && "screens",
-  ].filter((part): part is string => Boolean(part));
+  return recordParts(project);
 }
 
 export interface StartWith {

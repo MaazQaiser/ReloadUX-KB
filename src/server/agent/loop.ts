@@ -5,7 +5,7 @@ import type { TagCatalog } from "@/lib/tag-catalog";
 import type { User } from "@/schemas/user";
 import { AI_CONFIG } from "@/server/ai/config";
 import { checkAnswer, lengthProblem, SUBMIT_ANSWER_TOOL, submittedAnswerSchema, type SubmittedAnswer } from "./answer";
-import { SYSTEM_PROMPT } from "./prompts/system-v3";
+import { SYSTEM_PROMPT } from "./prompts/system-v4";
 import { AGENT_TOOLS, runTool, toToolDefinition } from "./tools";
 
 export interface HistoryTurn {

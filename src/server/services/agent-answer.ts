@@ -4,7 +4,7 @@ import type { AskErrorCode, AskEvent } from "@/schemas/answer";
 import type { User } from "@/schemas/user";
 import { buildAnswerCards, type SubmittedAnswer } from "@/server/agent/answer";
 import { AgentError, runAgent, type AgentFailure, type AgentUsage, type HistoryTurn } from "@/server/agent/loop";
-import { PROMPT_VERSION } from "@/server/agent/prompts/system-v3";
+import { PROMPT_VERSION } from "@/server/agent/prompts/system-v4";
 import { logger } from "@/server/logger";
 import { insertConversation } from "@/server/repositories/conversations";
 import { listPeopleForForm } from "@/server/services/people";
