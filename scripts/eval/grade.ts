@@ -16,6 +16,7 @@ export const evalCaseSchema = z.object({
     must_not_mention: z.array(z.string().min(1)).default([]),
     cite_none: z.boolean().default(false),
     cite_exclude: z.array(z.string()).default([]),
+    brief: z.boolean().default(false),
   }),
 });
 
@@ -46,6 +47,8 @@ export interface Grade {
     mentions: boolean | null;
     /** The "zero invented facts" signal: nothing the case forbids was stated or cited. */
     no_forbidden: boolean | null;
+    /** The Ask brief format (docs/voice/answer-persona.md §2): a bold headline and only the formatting the screen renders. */
+    brief: boolean | null;
   };
   missing: string[];
   forbidden: string[];
@@ -53,10 +56,18 @@ export interface Grade {
 
 const contains = (text: string, needle: string) => text.toLowerCase().includes(needle.toLowerCase());
 
+// Markdown the Ask screen would show as typed: headings, numbered lists, table rows and [text](url) links.
+const UNRENDERED_MARKDOWN = [/^\s*#{1,6}\s/m, /^\s*\d+[.)]\s/m, /^\s*\|.*\|\s*$/m, /\]\(https?:/];
+
+/** True when the text opens with a bold headline and uses only bold, blank lines and "• " bullets. */
+export function isBrief(text: string): boolean {
+  return text.trimStart().startsWith("**") && !UNRENDERED_MARKDOWN.some((pattern) => pattern.test(text));
+}
+
 export function grade(testCase: EvalCase, output: CaseOutput): Grade {
   const { expect: want } = testCase;
   if (!output.answered) {
-    return { pass: false, checks: { answered: false, verdict: null, top3: null, mentions: null, no_forbidden: null }, missing: [], forbidden: [] };
+    return { pass: false, checks: { answered: false, verdict: null, top3: null, mentions: null, no_forbidden: null, brief: null }, missing: [], forbidden: [] };
   }
 
   const verdict = want.verdict === "any" ? null : want.verdict.includes(output.verdict);
@@ -73,6 +84,8 @@ export function grade(testCase: EvalCase, output: CaseOutput): Grade {
   const checksForbidden = want.must_not_mention.length > 0 || want.cite_exclude.length > 0 || want.cite_none;
   const no_forbidden = checksForbidden ? forbidden.length === 0 : null;
 
-  const checks = { answered: true, verdict, top3, mentions, no_forbidden };
-  return { pass: [verdict, top3, mentions, no_forbidden].every((check) => check !== false), checks, missing, forbidden };
+  const brief = want.brief ? isBrief(output.text) : null;
+
+  const checks = { answered: true, verdict, top3, mentions, no_forbidden, brief };
+  return { pass: [verdict, top3, mentions, no_forbidden, brief].every((check) => check !== false), checks, missing, forbidden };
 }

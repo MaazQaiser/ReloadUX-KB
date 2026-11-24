@@ -22,7 +22,7 @@ export const submittedAnswerSchema = z.object({
     )
     .max(AI_CONFIG.search.topK)
     .describe("The projects the answer relies on, best first."),
-  answer: z.string().trim().min(1).max(4000).describe("The reply the person reads: plain text, short direct sentences."),
+  answer: z.string().trim().min(1).max(4000).describe("The reply the person reads: a bold headline, then up to three short labelled lines, as the instructions describe."),
 });
 
 export type SubmittedAnswer = z.infer<typeof submittedAnswerSchema>;
@@ -81,7 +81,7 @@ export function lengthProblem(answer: Pick<SubmittedAnswer, "answer">): string |
   const words = wordCount(answer.answer);
   const limit = AI_CONFIG.agent.maxAnswerWords;
   if (words <= limit) return null;
-  return `The answer is ${words} words; keep it under ${limit}. Cut it to the point in two to four short sentences: the cards already show each project's details.`;
+  return `The answer is ${words} words; keep it under ${limit}. Cut it to the point: a bold headline and at most three short labelled lines. The cards already show each project's details.`;
 }
 
 // Short names ("Ali") turn up inside ordinary words and other names; the guard only watches longer ones.

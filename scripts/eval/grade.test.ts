@@ -1,17 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { evalSetSchema, grade, type CaseOutput, type EvalCase } from "./grade";
+import { evalSetSchema, grade, isBrief, type CaseOutput, type EvalCase } from "./grade";
 
 const set = evalSetSchema.parse(JSON.parse(readFileSync("evals/evals.json", "utf8")));
 
 /** What a correct answer looks like according to the case itself: it must pass. */
 function oracle(testCase: EvalCase): CaseOutput {
-  const { verdict, top3, must_mention } = testCase.expect;
+  const { verdict, top3, must_mention, brief } = testCase.expect;
+  const said = must_mention.map((entry) => (Array.isArray(entry) ? entry[0] : entry)).join(". ");
   return {
     answered: true,
     verdict: verdict === "any" ? null : (verdict[0] ?? null),
     cited: testCase.expect.cite_none ? [] : (top3?.slice(0, 1) ?? []),
-    text: must_mention.map((entry) => (Array.isArray(entry) ? entry[0] : entry)).join(". "),
+    text: brief ? `**${said || "An answer"}**` : said,
   };
 }
 
@@ -57,6 +58,24 @@ describe("grade", () => {
     const text = "Calmly Care, Ledgerly, Cartwheel and Questline. Peoplepath is B2B, so it's not on the list.";
     expect(grade(b2c, { answered: true, verdict: null, cited: ["calmly-care", "ledgerly", "cartwheel", "questline"], text }).pass).toBe(true);
     expect(grade(b2c, { answered: true, verdict: null, cited: ["calmly-care", "peoplepath-hrms"], text }).forbidden).toEqual(["cited peoplepath-hrms"]);
+  });
+
+  it("checks the brief format only where a case asks for it", () => {
+    const c = set.cases.find((item) => item.id === "brief-education-nda")!;
+    const answer = { answered: true, verdict: "yes" as const, cited: ["shiftready"] };
+    const brief = "**3 education projects**, newest first: Shiftready, Fluentry and Admitly.\n\n**Worth knowing.** Fluentry is under NDA.";
+    expect(grade(c, { ...answer, text: brief })).toMatchObject({ pass: true, checks: { brief: true } });
+    expect(grade(c, { ...answer, text: "Yes. We built Shiftready, Fluentry and Admitly. Worth knowing: Fluentry is under NDA." })).toMatchObject({ pass: false, checks: { brief: false } });
+    const detail = set.cases.find((item) => item.id === "detail-lead-calmly")!;
+    expect(grade(detail, { answered: true, verdict: null, cited: [], text: "Sara Malik led it." }).checks.brief).toBeNull();
+  });
+
+  it("treats markdown the screen can't render as outside the brief format", () => {
+    expect(isBrief("**Headline.**\n\n• Calmly Care\n• Ledgerly")).toBe(true);
+    expect(isBrief("## Results\n**Headline.**")).toBe(false);
+    expect(isBrief("**Headline.**\n1. Calmly Care")).toBe(false);
+    expect(isBrief("**Headline.**\n| a | b |")).toBe(false);
+    expect(isBrief("**Headline.** See [Figma](https://example.com/figma)")).toBe(false);
   });
 
   it("ignores case when matching text", () => {

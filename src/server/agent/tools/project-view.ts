@@ -1,5 +1,6 @@
 import "server-only";
 import { PROJECT_STATUS } from "@/lib/constants";
+import { recordParts } from "@/lib/record-parts";
 import { tagLabel, type CatalogList, type TagCatalog } from "@/lib/tag-catalog";
 import type { Project } from "@/schemas/project";
 import type { Person } from "@/schemas/person";
@@ -8,7 +9,7 @@ import type { ProjectDetail } from "@/server/services/projects";
 const labels = (list: CatalogList, keys: readonly string[]) => keys.map((key) => tagLabel(list, key));
 const day = (date?: Date) => date?.toISOString().slice(0, 10);
 
-function personName(person: Person | null): string | undefined {
+export function personName(person: Person | null | undefined): string | undefined {
   if (!person) return undefined;
   return person.active ? person.name : `${person.name} (no longer at reloadux)`;
 }
@@ -28,6 +29,7 @@ export function projectSummary(project: Project, catalog: TagCatalog) {
     business_model: labels(catalog.business_model, project.business_model),
     delivered: day(project.delivery_date) ?? null,
     summary: project.summary,
+    record_has: recordParts(project),
   };
 }
 

@@ -1,12 +1,12 @@
 # Answer voice: how the Ask screen speaks
 
-This is the single guide for the words in an answer: the text above the blocks. It defines who is speaking, how answers are shaped, and what each kind of answer says. The preview's answer builder (`src/server/services/preview/`) follows it, so demos and guided tours show it today. It is also the brief for the engineering team when they move the Claude agent to this voice (section 8).
+This is the single guide for the words in an answer: the text above the blocks. It defines who is speaking, how answers are shaped, and what each kind of answer says. The preview's answer builder (`src/server/services/preview/`) and the Claude agent (prompt system-v4, for search answers and headlines) both follow it. Section 8 records what moving the agent involved and what is still open.
 
 Decided with Kashif (product lead), 11 Nov 2026:
 
 - **Format:** a rich brief: a bold headline, then short labelled lines and bullets.
 - **Name:** none. It says "I" for its own search ("I couldn't find…") and "we" for reloadux's work ("we built…").
-- **Scope:** design shows the voice through the preview answers. Moving the real Claude agent to it is engineering work, because it needs a paid eval run.
+- **Scope:** design shows the voice through the preview answers. The Claude agent moved to it on 24 Nov 2026 (system-v4) for search answers; project-detail labels (The problem, What changed, At a glance) are still preview-only.
 
 ---
 
@@ -345,7 +345,7 @@ The voice stays the same; the tone moves with the moment.
 
 ## 8. For the engineers: moving the agent to this voice
 
-When the Claude agent moves to this voice (prompt system-v2, then `pnpm eval`):
+Moved on 24 Nov 2026 with prompt system-v4 and `pnpm eval`. Done: the prompt carries sections 1–5 and the search shapes in 6; `search_projects` returns each result's lead designer and `record_has`; the eval checks the format (`brief`) and has cases for a former lead and unrecorded results. Still open: project-detail labels in the agent's answers. The original brief:
 
 - The prompt quotes sections 1–5 and the shapes in 6.
 - `get_project` must return `team`, so "who to ask" can name the delivery lead, PM or researcher.

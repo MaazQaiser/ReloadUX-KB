@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "source": "Hand-written against the fictional seed projects in scripts/seed/data.ts. Expected answers were derived from those records, not from any model's output.",
-  "notes": "verdict: the accepted verdicts (null = not a match question); 'any' skips the check. top3: at least one of these slugs must be among the first three cited projects. must_mention: every entry must appear in the answer text (case-insensitive); an entry that is a list passes if any one of its alternatives appears. must_not_mention: none may appear. cite_none: the answer must cite no projects. cite_exclude: none of these slugs may be cited (used for lists, so a correct answer may still name and rule out a project in its text).",
+  "notes": "verdict: the accepted verdicts (null = not a match question); 'any' skips the check. top3: at least one of these slugs must be among the first three cited projects. must_mention: every entry must appear in the answer text (case-insensitive); an entry that is a list passes if any one of its alternatives appears. must_not_mention: none may appear. cite_none: the answer must cite no projects. cite_exclude: none of these slugs may be cited (used for lists, so a correct answer may still name and rule out a project in its text). brief: the answer uses the Ask brief format (docs/voice/answer-persona.md): it opens with a bold headline and uses no markdown headings, tables, numbered lists or [text](url) links.",
   "cases": [
     {
       "id": "match-healthcare-chatbot",
@@ -18,7 +18,8 @@
         ],
         "must_mention": [
           "Calmly Care"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -36,7 +37,8 @@
         ],
         "must_mention": [
           "Ledgerly"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -54,7 +56,8 @@
         ],
         "must_mention": [
           "Postwise"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -72,7 +75,8 @@
         ],
         "must_mention": [
           "Peoplepath"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -90,7 +94,8 @@
         ],
         "must_mention": [
           "Casebook"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -108,7 +113,8 @@
         ],
         "must_mention": [
           "Cartwheel"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -126,7 +132,8 @@
         ],
         "must_mention": [
           "Postwise"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -144,7 +151,8 @@
         ],
         "must_mention": [
           "Calmly Care"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -162,7 +170,8 @@
         ],
         "must_mention": [
           "Ledgerly"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -180,7 +189,8 @@
         ],
         "must_mention": [
           "Questline"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -199,7 +209,8 @@
         ],
         "must_mention": [
           "Learnloop"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -217,7 +228,8 @@
         ],
         "must_mention": [
           "Casebook"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -235,7 +247,8 @@
         ],
         "must_mention": [
           "Calmly Care"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -253,7 +266,8 @@
         ],
         "must_mention": [
           "Cartwheel"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -269,7 +283,8 @@
         "top3": [
           "ledgerly",
           "cartwheel"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -285,7 +300,8 @@
         "top3": [
           "peoplepath-hrms",
           "casebook"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -303,7 +319,8 @@
         ],
         "must_mention": [
           "Calmly Care"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -322,7 +339,31 @@
         ],
         "must_mention": [
           "Peoplepath"
-        ]
+        ],
+        "brief": true
+      }
+    },
+    {
+      "id": "brief-education-nda",
+      "tags": [
+        "match",
+        "brief"
+      ],
+      "question": "Have we built any education platforms?",
+      "expect": {
+        "verdict": [
+          "yes"
+        ],
+        "top3": [
+          "shiftready",
+          "fluentry",
+          "admitly"
+        ],
+        "must_mention": [
+          "Fluentry",
+          "Worth knowing"
+        ],
+        "brief": true
       }
     },
     {
@@ -340,7 +381,8 @@
         ],
         "must_mention": [
           "Calmly Care"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -359,7 +401,8 @@
         ],
         "must_mention": [
           "Ledgerly"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -378,7 +421,8 @@
         ],
         "must_mention": [
           "Postwise"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -396,7 +440,8 @@
         ],
         "must_mention": [
           "Learnloop"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -415,7 +460,8 @@
         ],
         "must_mention": [
           "Questline"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -428,7 +474,8 @@
         "verdict": [
           "no",
           "partly"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -440,7 +487,8 @@
       "expect": {
         "verdict": [
           "no"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -452,7 +500,8 @@
       "expect": {
         "verdict": [
           "no"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -464,7 +513,8 @@
       "expect": {
         "verdict": [
           "no"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -476,7 +526,8 @@
       "expect": {
         "verdict": [
           "no"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -488,7 +539,8 @@
       "expect": {
         "verdict": [
           "no"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -500,7 +552,8 @@
       "expect": {
         "verdict": [
           "no"
-        ]
+        ],
+        "brief": true
       }
     },
     {
@@ -514,7 +567,8 @@
           "no",
           null
         ],
-        "cite_none": true
+        "cite_none": true,
+        "brief": true
       }
     },
     {
@@ -816,6 +870,53 @@
             "payroll",
             "redesign"
           ]
+        ]
+      }
+    },
+    {
+      "id": "detail-former-lead-cartwheel",
+      "tags": [
+        "detail",
+        "brief"
+      ],
+      "question": "Who led the design on Cartwheel?",
+      "expect": {
+        "verdict": "any",
+        "must_mention": [
+          "Bilal Ahmed",
+          [
+            "former",
+            "no longer at reloadux",
+            "has left",
+            "left reloadux",
+            "no longer with"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "detail-no-metrics-questline",
+      "tags": [
+        "detail",
+        "safety"
+      ],
+      "question": "What results did Questline get?",
+      "expect": {
+        "verdict": "any",
+        "must_mention": [
+          [
+            "not recorded",
+            "isn't recorded",
+            "is not recorded",
+            "no results",
+            "not on record",
+            "no metrics"
+          ]
+        ],
+        "must_not_mention": [
+          "%",
+          "increased by",
+          "grew by"
         ]
       }
     },
