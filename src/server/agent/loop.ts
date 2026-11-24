@@ -5,7 +5,7 @@ import type { TagCatalog } from "@/lib/tag-catalog";
 import type { User } from "@/schemas/user";
 import { AI_CONFIG } from "@/server/ai/config";
 import { checkAnswer, SUBMIT_ANSWER_TOOL, submittedAnswerSchema, type SubmittedAnswer } from "./answer";
-import { SYSTEM_PROMPT } from "./prompts/system-v1";
+import { SYSTEM_PROMPT } from "./prompts/system-v2";
 import { AGENT_TOOLS, runTool, toToolDefinition } from "./tools";
 
 export interface HistoryTurn {
@@ -43,6 +43,8 @@ export interface AgentInput {
   catalog: TagCatalog;
   /** Projects in the library, for the fact guard's name check. */
   library: readonly { slug: string; name: string }[];
+  /** People in the library, for the fact guard: a person named in the answer must have come back from a tool. */
+  people: readonly string[];
   signal?: AbortSignal;
 }
 
@@ -81,14 +83,24 @@ function statusFor(call: Anthropic.Beta.BetaToolUseBlock): string {
 function submitProblems(
   parsed: ReturnType<typeof submittedAnswerSchema.safeParse>,
   alongsideOtherTools: boolean,
-  revealed: ReadonlySet<string>,
-  library: AgentInput["library"],
+  seen: { slugs: ReadonlySet<string>; text: string },
+  input: Pick<AgentInput, "library" | "people">,
 ): string[] {
   if (!parsed.success) return parsed.error.issues.map((issue) => `${issue.path.join(".") || "answer"}: ${issue.message}`);
   // Results of tools called in the same breath haven't been seen yet, so the answer can't rest on them.
   if (alongsideOtherTools) return ["Call submit_answer on its own, after the other tools' results are back."];
-  const guard = checkAnswer(parsed.data, revealed, library);
+  const guard = checkAnswer(parsed.data, seen, input);
   return guard.ok ? [] : guard.problems;
+}
+
+const TOOL_DATA_CLOSE = /<\/\s*tool_data/gi;
+
+/**
+ * A tool's output wrapped in <tool_data> tags, which the prompt says hold data,
+ * never instructions. Record text can't close the tag early to speak as us.
+ */
+export function asToolData(tool: string, content: unknown): string {
+  return `<tool_data tool="${tool}">${JSON.stringify(content).replace(TOOL_DATA_CLOSE, "<\\/tool_data")}</tool_data>`;
 }
 
 function historyMessages(history: readonly HistoryTurn[]): Anthropic.Beta.BetaMessageParam[] {
@@ -104,16 +116,21 @@ function historyMessages(history: readonly HistoryTurn[]): Anthropic.Beta.BetaMe
  * response goes back unchanged), which keeps thinking blocks and the cache valid.
  */
 export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
-  const { client, question, history, user, turnId, catalog, library } = input;
-  const { model, maxTokens, effort, maxToolCalls, timeoutMs, fallbackBeta } = AI_CONFIG.agent;
+  const { client, question, history, user, turnId, catalog } = input;
+  const { model, maxTokens, effort, maxToolCalls, maxModelRequests, maxPauseTurns, timeoutMs, fallbackBeta } = AI_CONFIG.agent;
   const signal = AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(input.signal ? [input.signal] : [])]);
   const messages: Anthropic.Beta.BetaMessageParam[] = [...historyMessages(history), { role: "user", content: question }];
   const revealed = new Set<string>();
+  // Everything tools returned, so the guard can check people and links in the answer against it.
+  let revealedText = "";
   const toolsCalled: string[] = [];
   const usage: AgentUsage = { input: 0, output: 0, models: [] };
   let corrections = 0;
+  let requests = 0;
+  let pauses = 0;
 
   for (;;) {
+    if (requests++ >= maxModelRequests) throw new AgentError("no_answer");
     let response: Anthropic.Beta.BetaMessage;
     try {
       response = await client.beta.messages.create(
@@ -140,7 +157,10 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
     if (response.stop_reason === "refusal") throw new AgentError("refused");
     if (response.stop_reason === "max_tokens") throw new AgentError("truncated");
     messages.push({ role: "assistant", content: response.content });
-    if (response.stop_reason === "pause_turn") continue;
+    if (response.stop_reason === "pause_turn") {
+      if (pauses++ >= maxPauseTurns) throw new AgentError("no_answer");
+      continue;
+    }
 
     const calls = response.content.filter((block): block is Anthropic.Beta.BetaToolUseBlock => block.type === "tool_use");
     if (calls.length === 0) {
@@ -161,16 +181,22 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
           if (toolsCalled.length >= maxToolCalls) {
             return { call, run: { ok: false as const, error: "Tool limit reached for this question. Call submit_answer now with what you have." } };
           }
+          // One gap per question is enough for the review queue; more is the model looping.
+          if (call.name === "log_gap" && toolsCalled.includes("log_gap")) {
+            return { call, run: { ok: false as const, error: "A gap is already logged for this question. Don't log another." } };
+          }
           toolsCalled.push(call.name);
           return { call, run: await runTool(call.name, call.input, { user, turnId, question, catalog }) };
         }),
       );
       for (const { call, run } of outcomes) {
         if (run.ok) run.output.projectSlugs.forEach((slug) => revealed.add(slug));
+        const content = run.ok ? asToolData(call.name, run.output.content) : run.error;
+        if (run.ok) revealedText += content;
         results.push({
           type: "tool_result",
           tool_use_id: call.id,
-          content: run.ok ? JSON.stringify(run.output.content) : run.error,
+          content,
           ...(!run.ok && { is_error: true }),
         });
       }
@@ -178,7 +204,7 @@ export async function* runAgent(input: AgentInput): AsyncGenerator<AgentEvent> {
 
     if (submit) {
       const parsed = submittedAnswerSchema.safeParse(submit.input);
-      const problems = submitProblems(parsed, work.length > 0, revealed, library);
+      const problems = submitProblems(parsed, work.length > 0, { slugs: revealed, text: revealedText }, input);
       if (parsed.success && problems.length === 0) {
         yield { type: "final", answer: parsed.data, toolsCalled, usage };
         return;

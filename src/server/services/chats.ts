@@ -1,4 +1,6 @@
 import "server-only";
+import { MAX_HISTORY_ANSWER_LENGTH, MAX_HISTORY_PROJECTS, MAX_HISTORY_TURNS } from "@/lib/constants";
+import type { AskHistoryTurn } from "@/schemas/answer";
 import type { Chat, ChatSummary, SavedTurn } from "@/schemas/chat";
 import type { User } from "@/schemas/user";
 import { findChatForUser, insertChat, listChatsForUser, renameChat, softDeleteChat, touchChat } from "@/server/repositories/chats";
@@ -33,6 +35,21 @@ export async function startOrContinueChat(user: User, question: string, chatId?:
     if (chat) return { chat, created: false };
   }
   return { chat: await insertChat({ userId: user.id, title: chatTitle(question), at: new Date() }), created: true };
+}
+
+/**
+ * The chat's last answered turns, read from the server's own log, for a
+ * follow-up question. The browser's copy isn't used: anyone could send made-up
+ * "earlier answers" that the model would read as its own words.
+ */
+export async function chatHistory(user: User, chatId: string): Promise<AskHistoryTurn[]> {
+  const turns = await listChatTurns(chatId, user.id);
+  return turns
+    .flatMap((turn) => {
+      const text = turn.answer?.text.trim();
+      return text ? [{ question: turn.question, answer: text.slice(0, MAX_HISTORY_ANSWER_LENGTH), projects: turn.project_slugs.slice(0, MAX_HISTORY_PROJECTS) }] : [];
+    })
+    .slice(-MAX_HISTORY_TURNS);
 }
 
 /** Moves the chat to the top of Recent chats once a turn is in. */

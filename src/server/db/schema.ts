@@ -228,6 +228,8 @@ export const conversations = pgTable(
   (table) => [
     uniqueIndex("conversations_turn_id_unique").on(table.turn_id),
     index("conversations_created_at").on(table.created_at),
+    // The per-user rate limit counts each person's recent turns on every question.
+    index("conversations_user_created").on(table.user_id, table.created_at),
     index("conversations_chat_created").on(table.chat_id, table.created_at),
   ],
 );

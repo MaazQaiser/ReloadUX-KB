@@ -50,6 +50,13 @@
       "when": 1795506317391,
       "tag": "0006_project-nature",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795508412996,
+      "tag": "0007_conversations-user-index",
+      "breakpoints": true
     }
   ]
 }

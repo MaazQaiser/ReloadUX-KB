@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { ASK_LIMIT_HEADER } from "@/lib/constants";
 import { readNdjson } from "@/lib/ndjson";
 import { askEventSchema } from "@/schemas/answer";
 import { applyEvent, ERROR_COPY, errorFromResponse, historyFrom, newTurn, type Turn, type TurnError } from "./ask-events";
@@ -93,7 +94,7 @@ export function useAsk({ initialTurns = NO_TURNS, chatId: openedChat }: { initia
           signal: controller.signal,
         });
         if (!response.ok || !response.body) {
-          update(key, () => ({ state: "error", error: errorFromResponse(response.status, response.headers.get("retry-after")) }));
+          update(key, () => ({ state: "error", error: errorFromResponse(response.status, response.headers.get("retry-after"), Date.now(), response.headers.get(ASK_LIMIT_HEADER)) }));
           return;
         }
         let finished = false;

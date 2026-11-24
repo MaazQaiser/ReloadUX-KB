@@ -160,7 +160,7 @@ async function main(): Promise<number> {
     const output = rows.reduce((sum, row) => sum + row.output_tokens, 0);
     const latencies = rows.map((row) => row.latency_ms).sort((a, b) => a - b);
     const summary = {
-      prompt: (await import("@/server/agent/prompts/system-v1")).PROMPT_VERSION,
+      prompt: (await import("@/server/agent/prompts/system-v2")).PROMPT_VERSION,
       model: AI_CONFIG.agent.model,
       cases: cases.length,
       reps,
