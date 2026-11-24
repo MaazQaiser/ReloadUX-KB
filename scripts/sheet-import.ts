@@ -54,16 +54,12 @@ function toMarkdown(report: SheetImportReport, dryRun: boolean): string {
     report.unchanged.map((item) => `- ${item.name} → \`${item.slug}\``),
   );
   section(
-    "Names without a person in the library",
-    report.unmatchedPeople.map((item) => `- ${item.name}: ${item.projects.join(", ")}`),
+    "People added (AE names as account managers, the rest as designers)",
+    [...report.people.created, ...report.people.wouldCreate].map((name) => `- ${name}`),
   );
   section(
-    "Account managers added (AE column)",
-    [...report.accountManagers.created, ...report.accountManagers.wouldCreate].map((name) => `- ${name}`),
-  );
-  section(
-    "AE names that fit several people, left out",
-    report.accountManagers.ambiguous.map((entry) => `- ${entry.name}: ${entry.candidates.join(" / ")}`),
+    "Names that fit several people, left out",
+    report.people.ambiguous.map((entry) => `- ${entry.name}: ${entry.candidates.join(" / ")}`),
   );
   section(
     "Rows with only a name",

@@ -52,17 +52,17 @@ test("takes about half the screen and jumps to a section from its bar", async ({
   expect(await drawerWidth(page)).toBe(Math.round(1280 * 0.56));
   const bar = drawer.getByRole("navigation", { name: "Project sections" });
   // The test record has only its cover screen, so there's no Screens section to jump to.
-  await expect(bar.getByRole("link")).toHaveText(["Overview", "Results", "Story", "Scope", "Team", "Timeline", "Links"]);
+  await expect(bar.getByRole("link")).toHaveText(["Overview", "Results", "Story", "Scope", "Resources", "Timeline", "Links"]);
   await expect(bar.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "true");
   // What the drawer didn't show before: results, the story, the client-safe text, milestones.
   await expect(drawer.getByText("fewer lapsed certificates")).toBeVisible();
   await expect(drawer.getByText("Client-safe summary")).toBeAttached();
   await expect(drawer.getByText("Audit readout")).toBeAttached();
 
-  await bar.getByRole("link", { name: "Team" }).click();
-  const team = drawer.getByRole("heading", { name: "Team" });
+  await bar.getByRole("link", { name: "Resources" }).click();
+  const team = drawer.getByRole("heading", { name: "Resources" });
   await expect(team).toBeFocused();
-  await expect(bar.getByRole("link", { name: "Team" })).toHaveAttribute("aria-current", "true");
+  await expect(bar.getByRole("link", { name: "Resources" })).toHaveAttribute("aria-current", "true");
   // It scrolls smoothly, so the heading arrives near the top of the drawer's body shortly after.
   const offset = () =>
     team.evaluate((heading) => {

@@ -70,3 +70,13 @@ export async function listPeople({ role, activeOnly = false }: ListPeopleOptions
     .orderBy(asc(sql`lower(${people.name})`));
   return rows.map(toPerson);
 }
+
+/** Soft-deletes a person; projects that still point at them keep showing the name. */
+export async function softDeletePersonById(id: string, actor: Actor): Promise<Person | null> {
+  const [row] = await (await getDb())
+    .update(people)
+    .set({ deleted_at: new Date(), updated_by: actorSchema.parse(actor), updated_at: new Date() })
+    .where(and(eq(people.id, id), isNull(people.deleted_at)))
+    .returning();
+  return row ? toPerson(row) : null;
+}

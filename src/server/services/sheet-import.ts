@@ -2,7 +2,6 @@ import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
 import type { TagCatalog } from "@/lib/tag-catalog";
 import { err, ok, type Result } from "@/lib/result";
-import type { Person } from "@/schemas/person";
 import type { Project } from "@/schemas/project";
 import { getClaude } from "@/server/ai/claude";
 import { extractProject } from "@/server/ai/project-extractor";
@@ -11,8 +10,8 @@ import { buildDraft, slugForName } from "@/server/notion/draft-mapping";
 import type { PlainProperties } from "@/server/notion/properties";
 import { listPeople } from "@/server/repositories/people";
 import { findProjectBySlug, findProjectStateBySlug, listAllVisibleProjects, listDraftProjects } from "@/server/repositories/projects";
-import { enrichProject, storyFields, type FieldChange } from "@/server/sheets/enrich";
-import { matchKey, matchPerson, matchProject, type MatchDecisions } from "@/server/sheets/matching";
+import { enrichProject, storyFields, toInput, type FieldChange } from "@/server/sheets/enrich";
+import { matchKey, matchProject, type MatchDecisions } from "@/server/sheets/matching";
 import { isEmptyProject, SHEET_TABS, toSheetProject, type SheetProject, FORM_COLUMNS, PORTFOLIO_COLUMNS } from "@/server/sheets/sheet-project";
 import { findTab, loadWorkbook, readTab } from "@/server/sheets/workbook";
 import { ImportPeople } from "@/server/services/import-people";
@@ -21,8 +20,6 @@ import { saveProject } from "@/server/services/projects";
 import { getTagCatalog } from "@/server/services/tags";
 
 const ACTOR = "system:sheet-import";
-/** Who the demo seed writes as (scripts/seed/run.ts). */
-const SEED_ACTOR = "system:seed";
 /** Stands in when the sheet names nobody we know, so a new draft can be saved; inactive, so editors pick the real lead. */
 const UNASSIGNED_LEAD = "Unassigned (Sheet import)";
 /** Placeholders earlier imports left as lead; a sheet name may take their place. */
@@ -62,10 +59,8 @@ export interface SheetImportReport {
     reason?: string;
   }[];
   created: { name: string; slug: string; status: Status; reason?: string }[];
-  /** Sheet names that matched nobody in the library, with the projects that list them. */
-  unmatchedPeople: { name: string; projects: string[] }[];
-  /** Account managers from the AE column that were (or would be) added, and names that fit several people. */
-  accountManagers: ReturnType<ImportPeople["summary"]>;
+  /** People the sheet added (or would add), and names that fit several people and were left out. */
+  people: ReturnType<ImportPeople["summary"]>;
 }
 
 export type SheetImportError = "missing_tab";
@@ -92,16 +87,6 @@ function readSheetProjects(workbook: Awaited<ReturnType<typeof loadWorkbook>>): 
     else projects.push(project);
   }
   return ok({ projects, empty });
-}
-
-function resolvePeople(names: string[], people: Person[], unmatched: Map<string, string[]>, projectName: string): string[] {
-  const ids: string[] = [];
-  for (const name of names) {
-    const id = matchPerson(name, people);
-    if (id && !ids.includes(id)) ids.push(id);
-    if (!id) unmatched.set(name, [...(unmatched.get(name) ?? []), projectName]);
-  }
-  return ids;
 }
 
 /** What Claude reads for a new project: the sheet's facts as the row, its sections as the page. */
@@ -213,16 +198,17 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     name: project.name,
   }));
   const everyone = await listPeople();
-  // Demo people from the seed are made up; a real name from the sheet must never land on one.
-  const people = everyone.filter((person) => person.active && person.updated_by !== SEED_ACTOR);
   const placeholderIds = new Set(everyone.filter((person) => PLACEHOLDER_LEADS.includes(person.name)).map((person) => person.id));
-  // Account managers come from the AE column and are created when nobody has the name (SPEC.md, 2026-11-24).
-  const accountManagers = new ImportPeople(everyone, { actor: ACTOR, dryRun });
-  await accountManagers.settle(
+  // Names nobody has become people (SPEC.md, 2026-11-24): AE names as account managers, the rest as designers.
+  const sheetPeople = new ImportPeople(everyone, { actor: ACTOR, dryRun });
+  await sheetPeople.settle(
     read.value.projects.flatMap((sheet) => (sheet.accountManager ? [sheet.accountManager] : [])),
     "account_manager",
   );
-  const personNames = new Map(everyone.map((person) => [person.id, person.name]));
+  await sheetPeople.settle(
+    read.value.projects.flatMap((sheet) => sheet.people),
+    "designer",
+  );
   const catalog = await getTagCatalog();
   const now = (options.now ?? (() => new Date()))();
 
@@ -234,10 +220,8 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     unchanged: [],
     enriched: [],
     created: [],
-    unmatchedPeople: [],
-    accountManagers: { created: [], wouldCreate: [], ambiguous: [] },
+    people: { created: [], wouldCreate: [], ambiguous: [] },
   };
-  const unmatchedPeople = new Map<string, string[]>();
 
   for (const sheet of read.value.projects) {
     try {
@@ -276,7 +260,7 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
       });
       return;
     }
-    const peopleIds = resolvePeople(sheet.people, people, unmatchedPeople, sheet.name);
+    const peopleIds = sheetPeople.idsFor(sheet.people);
 
     if (match.kind === "new") {
       const slug = slugForName(sheet.name);
@@ -309,8 +293,8 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     const enrichment = enrichProject(project, sheet, {
       ids: peopleIds,
       placeholderLead,
-      names: personNames,
-      accountManager: sheet.accountManager ? (accountManagers.idsFor([sheet.accountManager])[0] ?? null) : null,
+      nameOf: (id) => sheetPeople.nameOf(id),
+      accountManager: sheet.accountManager ? (sheetPeople.idsFor([sheet.accountManager])[0] ?? null) : null,
     });
     if (!enrichment) {
       report.unchanged.push({ name: sheet.name, slug: project.slug });
@@ -326,12 +310,15 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
       bySlug.set(project.slug, enrichment.updated);
       return;
     }
-    const saved = await saveProject(enrichment.input, {
-      actor: ACTOR,
-      reviewStatus: project.review_status,
-      source: project.source,
-      notionPageId: project.notion_page_id ?? null,
-    });
+    const saved = await saveProject(
+      { ...toInput(project), ...enrichment.patch },
+      {
+        actor: ACTOR,
+        reviewStatus: project.review_status,
+        source: project.source,
+        notionPageId: project.notion_page_id ?? null,
+      },
+    );
     if (saved.ok) {
       bySlug.set(project.slug, saved.value);
       report.enriched.push({
@@ -357,7 +344,6 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     });
   }
 
-  report.accountManagers = accountManagers.summary();
-  report.unmatchedPeople = [...unmatchedPeople].map(([name, projects]) => ({ name, projects })).sort((a, b) => b.projects.length - a.projects.length);
+  report.people = sheetPeople.summary();
   return ok(report);
 }

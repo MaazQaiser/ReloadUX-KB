@@ -174,28 +174,28 @@ describe("enrichProject", () => {
 
   it("fills empty fields and new links, leaving what's there alone", () => {
     const result = enrichProject(project, sheet, { ids: [ID.lead, ID.d1], placeholderLead: ID.placeholder });
-    expect(result?.input).toMatchObject({
+    expect(result?.updated).toMatchObject({
       challenge: LONG,
       what_we_did: `${storyFields(sheet).what_we_did}`,
       outcomes: "Shipped to 40 plants.",
       lead_designer: ID.lead,
       designers: [ID.d1],
     });
-    expect(result?.input.figma_files).toEqual([project.figma_files[0], { label: "Portfolio mockups", url: "https://www.figma.com/design/mock" }]);
+    expect(result?.updated.figma_files).toEqual([project.figma_files[0], { label: "Portfolio mockups", url: "https://www.figma.com/design/mock" }]);
     expect(result?.changes.map((change) => change.field)).toEqual(["figma_files", "challenge", "what_we_did", "lead_designer"]);
     expect(result?.updated.challenge).toBe(LONG);
   });
 
   it("doesn't replace a real lead, only adds designers", () => {
     const result = enrichProject({ ...project, lead_designer: ID.real }, sheet, { ids: [ID.new], placeholderLead: null });
-    expect(result?.input).toMatchObject({ lead_designer: ID.real, designers: [ID.d1, ID.new] });
+    expect(result?.updated).toMatchObject({ lead_designer: ID.real, designers: [ID.d1, ID.new] });
   });
 
   it("sets the AE as account manager only when there is none", () => {
     const am = "9".repeat(24);
-    expect(enrichProject(project, sheet, { ids: [], placeholderLead: null, accountManager: am })?.input.account_manager).toBe(am);
+    expect(enrichProject(project, sheet, { ids: [], placeholderLead: null, accountManager: am })?.updated.account_manager).toBe(am);
     const managed = { ...project, account_manager: ID.real };
-    expect(enrichProject(managed, sheet, { ids: [], placeholderLead: null, accountManager: am })?.input.account_manager).toBe(ID.real);
+    expect(enrichProject(managed, sheet, { ids: [], placeholderLead: null, accountManager: am })?.updated.account_manager).toBe(ID.real);
   });
 
   it("has nothing to do once the record already has it all", () => {

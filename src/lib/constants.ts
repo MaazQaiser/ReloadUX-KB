@@ -235,6 +235,14 @@ export const NOTION_OAUTH_STATE_MAX_AGE_SECONDS = 600;
 export const NOTION_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "failed", "not_configured"] as const;
 export type NotionConnectOutcome = (typeof NOTION_CONNECT_OUTCOMES)[number];
 
+/**
+ * Spellings imports use for someone the library has under a fuller name, keyed
+ * lower-case: the name they mean. Added when two entries turn out to be one person.
+ */
+export const PERSON_NAME_ALIASES: Readonly<Record<string, string>> = {
+  ayan: "Ayaan Ali",
+};
+
 /** Slugs that would collide with routes under /projects (the form and the library tabs). */
 export const RESERVED_PROJECT_SLUGS: readonly string[] = ["new", "visuals", "drafts", "review"];
 

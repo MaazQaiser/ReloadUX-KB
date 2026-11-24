@@ -13,11 +13,11 @@ export interface FieldChange {
   detail: string;
 }
 
-type Patch = Partial<Pick<Project, (typeof LINK_FIELDS)[number] | StoryField | "lead_designer" | "designers" | "account_manager">>;
+export type Patch = Partial<Pick<Project, (typeof LINK_FIELDS)[number] | StoryField | "lead_designer" | "designers" | "account_manager">>;
 
 export interface Enrichment {
-  /** The whole record with the gaps filled, ready to save. */
-  input: ProjectInput;
+  /** Only the fields that change; saved on top of the stored record (see toInput). */
+  patch: Patch;
   /** The stored record as it will read after saving, for rows later in the same run. */
   updated: Project;
   changes: FieldChange[];
@@ -55,7 +55,7 @@ function preview(value: string): string {
 export function enrichProject(
   project: Project,
   sheet: SheetProject,
-  people: { ids: string[]; placeholderLead: string | null; names?: ReadonlyMap<string, string>; accountManager?: string | null },
+  people: { ids: string[]; placeholderLead: string | null; nameOf?: (id: string) => string; accountManager?: string | null },
 ): Enrichment | null {
   const patch: Patch = {};
   const changes: FieldChange[] = [];
@@ -83,23 +83,23 @@ export function enrichProject(
     patch.lead_designer = lead;
     changes.push({
       field: "lead_designer",
-      detail: `${people.names?.get(lead) ?? lead}, in place of the import placeholder`,
+      detail: `${people.nameOf?.(lead) ?? lead}, in place of the import placeholder`,
     });
   }
   const added = people.ids.filter((id) => id !== lead && !project.designers.includes(id));
   if (added.length > 0) {
     patch.designers = [...project.designers.filter((id) => id !== lead), ...added];
-    changes.push({ field: "designers", detail: `added ${added.map((id) => people.names?.get(id) ?? id).join(", ")}` });
+    changes.push({ field: "designers", detail: `added ${added.map((id) => people.nameOf?.(id) ?? id).join(", ")}` });
   }
 
   if (people.accountManager && !project.account_manager) {
     patch.account_manager = people.accountManager;
-    changes.push({ field: "account_manager", detail: people.names?.get(people.accountManager) ?? people.accountManager.replace(/^dry-run:/, "") });
+    changes.push({ field: "account_manager", detail: people.nameOf?.(people.accountManager) ?? people.accountManager });
   }
 
   return changes.length > 0
     ? {
-        input: { ...toInput(project), ...patch },
+        patch,
         updated: { ...project, ...patch },
         changes,
       }

@@ -1,4 +1,5 @@
 import "server-only";
+import { PERSON_NAME_ALIASES } from "@/lib/constants";
 import type { Actor } from "@/schemas/common";
 import type { Person } from "@/schemas/person";
 import type { PersonRole } from "@/schemas/tags";
@@ -10,12 +11,14 @@ const SEED_ACTOR = "system:seed";
 
 export type NameOutcome = { kind: "matched"; id: string } | { kind: "created"; id: string } | { kind: "would_create" } | { kind: "ambiguous"; ids: string[] };
 
-/** "ABDULLAH ASIM", "hira qaiser" → "Abdullah Asim", "Hira Qaiser"; names stay as spelled otherwise. */
+/** "ABDULLAH ASIM", "hira qaiser" → "Abdullah Asim", "Hira Qaiser"; known aliases ("Ayan") → the full name. */
 export function cleanPersonName(raw: string): string {
   const name = raw
     .replace(/[,;.]+$/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  const alias = PERSON_NAME_ALIASES[name.toLowerCase()];
+  if (alias) return alias;
   // "ABDULLAH ASIM" and "hira qaiser" read as names; "McKay" keeps its capitals.
   const words = name === name.toUpperCase() ? name.toLowerCase().split(" ") : name.split(" ");
   return words.map((word) => (word === word.toLowerCase() ? word.charAt(0).toUpperCase() + word.slice(1) : word)).join(" ");

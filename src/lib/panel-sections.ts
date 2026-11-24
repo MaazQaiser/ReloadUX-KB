@@ -10,7 +10,7 @@ export const PANEL_SECTIONS = [
   { key: "results", label: "Results" },
   { key: "story", label: "Story" },
   { key: "scope", label: "Scope" },
-  { key: "team", label: "Team" },
+  { key: "team", label: "Resources" },
   { key: "timeline", label: "Timeline" },
   { key: "screens", label: "Screens" },
   { key: "links", label: "Links" },
