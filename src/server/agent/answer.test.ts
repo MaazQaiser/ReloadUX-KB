@@ -73,8 +73,22 @@ describe("lengthProblem", () => {
 });
 
 describe("nameMentioned", () => {
-  it("matches whole names only, ignoring case", () => {
-    expect(nameMentioned("Ledgerly", "We built LEDGERLY.")).toBe(true);
+  it("matches whole names, as written", () => {
+    expect(nameMentioned("Ledgerly", "We built Ledgerly.")).toBe(true);
     expect(nameMentioned("Ledgerly", "Ledgerlyish things")).toBe(false);
+  });
+
+  it("doesn't take an ordinary word for a project named like it", () => {
+    expect(nameMentioned("Safe", "Use its client-safe summary.")).toBe(false);
+    expect(nameMentioned("Safe", "It is safe to share.")).toBe(false);
+    expect(nameMentioned("Safe", "We built Safe for a bank.")).toBe(true);
+  });
+});
+
+describe("checkAnswer with a project named like a common word", () => {
+  it("accepts an NDA answer that mentions the client-safe summary", () => {
+    const withSafe = { library: [...library, { slug: "safe", name: "Safe" }], people: [] };
+    const text = "Calmly Care is under NDA, so use its client-safe summary outside the team.";
+    expect(checkAnswer(answer({ answer: text }), seen(["calmly-care"]), withSafe)).toEqual({ ok: true });
   });
 });
