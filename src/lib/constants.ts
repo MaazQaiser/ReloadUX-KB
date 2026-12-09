@@ -238,6 +238,19 @@ export const NOTION_OAUTH_STATE_MAX_AGE_SECONDS = 600;
 export const NOTION_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "failed", "not_configured"] as const;
 export type NotionConnectOutcome = (typeof NOTION_CONNECT_OUTCOMES)[number];
 
+/** Where Google sends an admin back after they approve access; registered on the Google OAuth client. */
+export const GOOGLE_CALLBACK_PATH = "/api/google/callback";
+/** Holds the OAuth `state` between leaving for Google and coming back, so a forged callback is refused. */
+export const GOOGLE_OAUTH_STATE_COOKIE = "google_oauth_state";
+/** Time allowed to finish approving in Google. */
+export const GOOGLE_OAUTH_STATE_MAX_AGE_SECONDS = 600;
+/**
+ * Outcomes the callback reports to Settings in `?google=`. "missing_scope":
+ * Google lets people untick the Sheets permission, and without it the import can't read anything.
+ */
+export const GOOGLE_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "missing_scope", "failed", "not_configured"] as const;
+export type GoogleConnectOutcome = (typeof GOOGLE_CONNECT_OUTCOMES)[number];
+
 /**
  * Spellings imports use for someone the library has under a fuller name, keyed
  * lower-case: the name they mean. Added when two entries turn out to be one person.

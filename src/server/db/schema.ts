@@ -349,3 +349,30 @@ export const notionImportItems = pgTable(
   },
   (table) => [uniqueIndex("notion_import_items_page_unique").on(table.notion_page_id), index("notion_import_items_project").on(table.project_id)],
 );
+
+/**
+ * Google accounts an admin connected with OAuth so the import can read the
+ * portfolio spreadsheet, one row per Google account. Like notion_connections:
+ * tokens are sealed by server/crypto/secret-box, and cleared on disconnect
+ * (the row stays, soft-deleted). Google access tokens last about an hour, so
+ * the expiry is kept to know when to refresh.
+ */
+export const googleConnections = pgTable(
+  "google_connections",
+  {
+    id: id(),
+    google_account_id: text("google_account_id").notNull(),
+    email: text("email").notNull(),
+    scope: text("scope").notNull(),
+    access_token_encrypted: text("access_token_encrypted"),
+    access_token_expires_at: timestamp("access_token_expires_at", { withTimezone: true }),
+    refresh_token_encrypted: text("refresh_token_encrypted"),
+    connected_by: text("connected_by")
+      .notNull()
+      .references(() => users.id),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    deleted_at: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("google_connections_account_unique").on(table.google_account_id)],
+);

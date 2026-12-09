@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { ASK_RATE_LIMIT, NOTION_CALLBACK_PATH } from "@/lib/constants";
+import { ASK_RATE_LIMIT, GOOGLE_CALLBACK_PATH, NOTION_CALLBACK_PATH } from "@/lib/constants";
 
 export const logLevelSchema = z.enum(["debug", "info", "warn", "error"]);
 export type LogLevel = z.infer<typeof logLevelSchema>;
@@ -180,6 +180,49 @@ let cachedNotion: NotionConfig | null | undefined;
 export function getNotionConfig(): NotionConfig | null {
   if (cachedNotion === undefined) cachedNotion = parseNotionConfig(process.env);
   return cachedNotion;
+}
+
+const googleEnvSchema = z.object({
+  GOOGLE_OAUTH_CLIENT_ID: z.string().trim().min(1),
+  GOOGLE_OAUTH_CLIENT_SECRET: z.string().trim().min(1),
+  // Its own key, so rotating Notion's doesn't force a Google reconnect (or the other way round).
+  GOOGLE_TOKEN_ENCRYPTION_KEY: z
+    .string()
+    .transform((key) => Buffer.from(key, "base64"))
+    .refine((key) => key.length === 32, "must be 32 bytes, base64-encoded (openssl rand -base64 32)"),
+  // The redirect URI is built from this, so it must match one registered on the Google OAuth client.
+  APP_URL: z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, "")),
+});
+
+export interface GoogleConfig {
+  clientId: string;
+  clientSecret: string;
+  encryptionKey: Buffer;
+  redirectUri: string;
+}
+
+const GOOGLE_VARIABLES = ["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET", "GOOGLE_TOKEN_ENCRYPTION_KEY"];
+
+/**
+ * Returns null when the Google Sheets connection isn't set up at all, so
+ * Settings can say so. A partial configuration is a mistake, so it throws.
+ */
+export function parseGoogleConfig(source: EnvSource): GoogleConfig | null {
+  if (!GOOGLE_VARIABLES.some((name) => source[name]?.trim())) return null;
+  const env = parseEnv(googleEnvSchema, source);
+  return {
+    clientId: env.GOOGLE_OAUTH_CLIENT_ID,
+    clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET,
+    encryptionKey: env.GOOGLE_TOKEN_ENCRYPTION_KEY,
+    redirectUri: `${env.APP_URL}${GOOGLE_CALLBACK_PATH}`,
+  };
+}
+
+let cachedGoogle: GoogleConfig | null | undefined;
+
+export function getGoogleConfig(): GoogleConfig | null {
+  if (cachedGoogle === undefined) cachedGoogle = parseGoogleConfig(process.env);
+  return cachedGoogle;
 }
 
 export interface Integrations {
