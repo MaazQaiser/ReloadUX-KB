@@ -1,15 +1,20 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { z } from "zod";
+import { spreadsheetRefSchema } from "@/schemas/google";
 import { closeDb } from "@/server/db/client";
 import { logger } from "@/server/logger";
 import { matchDecisionsSchema, type MatchDecisions } from "@/server/sheets/matching";
+import { loadWorkbook, type SheetBook } from "@/server/sheets/workbook";
+import { openPortfolioSpreadsheet, type GoogleSheetSourceError } from "@/server/services/google-sheet-source";
 import { runSheetImport, type SheetImportReport } from "@/server/services/sheet-import";
 
 const log = logger.child({ script: "sheet-import" });
 
 const argsSchema = z.object({
   file: z.string().trim().min(1),
+  // Absent means "read --file instead".
+  spreadsheet: spreadsheetRefSchema.optional(),
   decisions: z.string().trim().min(1),
   report: z.string().trim().min(1),
   "dry-run": z.boolean(),
@@ -24,6 +29,34 @@ function readDecisions(path: string): MatchDecisions | null {
     problems: parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`),
   });
   return null;
+}
+
+const GOOGLE_MESSAGES: Record<GoogleSheetSourceError, string> = {
+  not_configured: "Google Sheets isn't set up: add the GOOGLE_* settings to .env.local (see .env.example).",
+  not_connected: "No Google account is connected: an admin connects one in Settings → Google Sheets.",
+  reconnect_needed: "Google no longer accepts the connected account's access: an admin reconnects it in Settings → Google Sheets.",
+  not_found: "No spreadsheet with that id; check the link.",
+  no_access: "The connected Google account can't open that spreadsheet; share it with that account or connect one that can.",
+};
+
+/** The spreadsheet to import: from Google Sheets when --spreadsheet is given, otherwise the .xlsx --file. */
+async function openBook(args: z.infer<typeof argsSchema>): Promise<SheetBook | null> {
+  if (args.spreadsheet) {
+    const opened = await openPortfolioSpreadsheet(args.spreadsheet);
+    if (!opened.ok) {
+      log.error(GOOGLE_MESSAGES[opened.error]);
+      return null;
+    }
+    log.info("reading Google spreadsheet", { title: opened.value.title });
+    return opened.value.book;
+  }
+  if (!existsSync(args.file)) {
+    log.error("no sheet file; pass --spreadsheet <id or link>, or download the sheet as .xlsx and pass --file", {
+      file: args.file,
+    });
+    return null;
+  }
+  return loadWorkbook(args.file);
 }
 
 /** The report as Markdown, for a person to read and to answer the open matches in the decisions file. */
@@ -73,8 +106,10 @@ function toMarkdown(report: SheetImportReport, dryRun: boolean): string {
 }
 
 /**
- * Imports the portfolio sheet (an .xlsx download, so links behind "Here" survive).
- *   pnpm sheets:import [--file .data/sheets/portfolio.xlsx] [--decisions .data/sheets/decisions.json] [--dry-run]
+ * Imports the portfolio sheet, straight from Google Sheets through the account
+ * connected in Settings, or from an .xlsx download (links behind "Here" survive either way).
+ *   pnpm sheets:import --spreadsheet <id or link> [--decisions .data/sheets/decisions.json] [--dry-run]
+ *   pnpm sheets:import [--file .data/sheets/portfolio.xlsx] [--decisions ...] [--dry-run]
  * Fills gaps in existing projects and drafts new ones. Names the code can't
  * match exactly are listed in the report; answer them in the decisions file
  * ({"Sheet name": "existing-slug" | "new" | "skip"}) and run again.
@@ -83,24 +118,26 @@ async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
       file: { type: "string", default: ".data/sheets/portfolio.xlsx" },
+      spreadsheet: { type: "string" },
       decisions: { type: "string", default: ".data/sheets/decisions.json" },
       report: { type: "string", default: ".data/sheets/report.md" },
       "dry-run": { type: "boolean", default: false },
     },
     strict: true,
   });
-  const args = argsSchema.parse(values);
-  if (!existsSync(args.file)) {
-    log.error("no sheet file; download the sheet as .xlsx and pass --file", {
-      file: args.file,
-    });
+  const parsed = argsSchema.safeParse(values);
+  if (!parsed.success) {
+    log.error("invalid arguments", { problems: parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`) });
     return 1;
   }
+  const args = parsed.data;
   const decisions = readDecisions(args.decisions);
   if (!decisions) return 1;
+  const book = await openBook(args);
+  if (!book) return 1;
 
   const result = await runSheetImport({
-    file: args.file,
+    book,
     decisions,
     dryRun: args["dry-run"],
     log,

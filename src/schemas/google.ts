@@ -46,3 +46,47 @@ export const googleConnectionSchema = z.object({
   updated_by: actorSchema,
 });
 export type GoogleConnection = z.infer<typeof googleConnectionSchema>;
+
+// Spreadsheet ids are base64url-ish and long; a shorter value is a typo, not an id.
+const SPREADSHEET_ID = /^[A-Za-z0-9_-]{20,200}$/;
+// "/u/1/" appears when the browser is signed in to several Google accounts.
+const SPREADSHEET_URL_ID = /\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,200})/;
+
+/** A spreadsheet id, or a Google Sheets link to one (what people copy from the address bar). */
+export const spreadsheetRefSchema = z
+  .string()
+  .trim()
+  .transform((value, context) => {
+    const id = SPREADSHEET_ID.test(value) ? value : SPREADSHEET_URL_ID.exec(value)?.[1];
+    if (!id) {
+      context.addIssue({ code: "custom", message: "must be a Google Sheets id or link (docs.google.com/spreadsheets/d/<id>/...)" });
+      return z.NEVER;
+    }
+    return id;
+  });
+
+const sheetCellSchema = z.object({
+  formattedValue: z.string().optional(),
+  // Set when the whole cell links somewhere, typed or with =HYPERLINK().
+  hyperlink: z.string().optional(),
+  // Links on part of the text ("see Here").
+  textFormatRuns: z.array(z.object({ format: z.object({ link: z.object({ uri: z.string().optional() }).optional() }).optional() })).optional(),
+});
+export type SheetsApiCell = z.infer<typeof sheetCellSchema>;
+
+const gridDataSchema = z.object({
+  startRow: z.number().int().nonnegative().optional(),
+  startColumn: z.number().int().nonnegative().optional(),
+  rowData: z.array(z.object({ values: z.array(sheetCellSchema).optional() })).optional(),
+});
+export type SheetsApiGrid = z.infer<typeof gridDataSchema>;
+
+/** spreadsheets.get with grid data, trimmed by `fields` to what the import reads. */
+export const sheetsApiSpreadsheetSchema = z.object({
+  properties: z.object({ title: z.string() }).optional(),
+  sheets: z
+    .array(z.object({ properties: z.object({ title: z.string() }), data: z.array(gridDataSchema).optional() }))
+    .optional()
+    .default([]),
+});
+export type SheetsApiSpreadsheet = z.infer<typeof sheetsApiSpreadsheetSchema>;
