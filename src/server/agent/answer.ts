@@ -134,7 +134,11 @@ export async function buildAnswerCards(
   return { projects: cards, records: cards.map(({ slug, name }) => ({ slug, name })) };
 }
 
-/** Project names the guard watches for in the answer text. */
+/**
+ * Whether the answer names a project or person, written as the record writes
+ * it. Case counts and a hyphen joins words, so a project called "Safe" isn't
+ * found in "client-safe summary" or "safe to share".
+ */
 export function nameMentioned(name: string, text: string): boolean {
-  return new RegExp(`(^|\\W)${escapeRegExp(name)}(\\W|$)`, "i").test(text);
+  return new RegExp(`(^|[^\\w-])${escapeRegExp(name)}([^\\w-]|$)`).test(text);
 }

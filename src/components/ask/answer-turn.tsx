@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { UxAvatar } from "@/components/ux-avatar";
 import { AnswerActions } from "./answer-actions";
 import { AnswerError } from "./answer-error";
@@ -10,6 +11,7 @@ import { FollowUps } from "./follow-ups";
 import { ENTER, SUGGESTION } from "./pulse-classes";
 import { RichText } from "./rich-text";
 import { DoneLine, TurnStatus } from "./turn-status";
+import { useRevealedText } from "./use-revealed-text";
 import { turnElementId } from "./use-thread-scroll";
 import { VerdictBadge } from "./verdict-badge";
 
@@ -35,6 +37,12 @@ interface AnswerTurnProps {
 export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = [], busy, fixedWaitMs, highlight }: AnswerTurnProps) {
   const streaming = turn.state === "streaming";
   const waiting = streaming && !turn.text && turn.projects.length === 0 && turn.blocks.length === 0;
+  // Only an answer arriving now is revealed word by word; one opened from a saved chat shows whole.
+  const [arrivedLive] = useState(streaming);
+  const { shown, revealing } = useRevealedText(turn.text, arrivedLive);
+  // Cards, records and actions wait for the text, so the answer reads in order.
+  const settled = !revealing;
+  const done = turn.state === "done" && settled;
   // Agent answers carry cards without a list block; show them as the default grid.
   const looseCards = !turn.blocks.some((block) => block.kind === "project_list");
 
@@ -57,22 +65,22 @@ export function AnswerTurn({ turn, onOpenProject, onAsk, onRetry, followUps = []
         {/* The answer's parts (status, verdict and text, blocks, what to do next) sit 24px apart. */}
         <div className="flex min-w-0 flex-1 flex-col gap-6 sm:pt-1">
           {waiting && <TurnStatus status={turn.status} steps={turn.steps} startedAt={turn.startedAt} fixedWaitMs={fixedWaitMs} />}
-          {turn.state === "done" && <DoneLine text={doneLine(turn)} />}
+          {done && <DoneLine text={doneLine(turn)} />}
 
           {(turn.verdict || turn.text) && (
             <div className="flex flex-col gap-3">
               {turn.verdict && <VerdictBadge verdict={turn.verdict} criteria={turn.criteria} />}
-              {turn.text && <RichText text={turn.text} />}
+              {shown && <RichText text={shown} />}
             </div>
           )}
 
-          {turn.blocks.length > 0 && <AnswerBlocks blocks={turn.blocks} projects={turn.projects} onOpenProject={onOpenProject} />}
-          {looseCards && <ProjectCards projects={turn.projects} onOpen={onOpenProject} />}
+          {settled && turn.blocks.length > 0 && <AnswerBlocks blocks={turn.blocks} projects={turn.projects} onOpenProject={onOpenProject} />}
+          {settled && looseCards && <ProjectCards projects={turn.projects} onOpen={onOpenProject} />}
 
           {turn.state === "stopped" && <p className="text-sm text-foreground/60">Stopped. Ask again whenever you&apos;re ready.</p>}
           {turn.state === "error" && turn.error && <AnswerError error={turn.error} onRetry={() => onRetry(turn.key)} highlight={highlight === "retry"} />}
 
-          {turn.state === "done" && (
+          {done && (
             <div className="flex flex-col gap-4">
               {turn.records.length > 0 && (
                 <p className="text-sm text-foreground/60">
