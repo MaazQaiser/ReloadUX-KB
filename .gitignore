@@ -57,3 +57,4 @@ firebase-debug.log
 
 # eval runs (results, transcripts, costs)
 /evals/results/
+.neon

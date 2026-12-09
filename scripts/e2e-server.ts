@@ -65,6 +65,8 @@ async function main() {
 
   rmSync(DATA_DIR, { recursive: true, force: true });
   process.env.DATABASE_URL = `pglite:${DATA_DIR}`;
+  // Screenshots stay on disk, never in the Neon bucket that .env.local points at.
+  process.env.AWS_ENDPOINT_URL_S3 = "";
   await seedDatabase({ dryRun: false, log });
   await approveViewers();
   await closeDb();
