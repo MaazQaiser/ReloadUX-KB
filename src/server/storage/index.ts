@@ -1,10 +1,12 @@
 import "server-only";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
+import { UPLOADS_BUCKET } from "@/lib/constants";
+import { S3ImageStore } from "./s3-store";
 
 /**
- * Where uploaded images live. Locally that's .data/uploads on this machine;
- * R2 replaces it by implementing the same three methods (SPEC.md: Cloudflare R2).
+ * Where uploaded images live: the Neon Object Storage bucket when its AWS_*
+ * settings are present, otherwise .data/uploads on this machine.
  */
 export interface ImageStore {
   put(key: string, bytes: Uint8Array): Promise<void>;
@@ -51,9 +53,17 @@ class LocalImageStore implements ImageStore {
   }
 }
 
+function assertValidKey(key: string): void {
+  if (!isValidKey(key)) throw new Error("invalid storage key");
+}
+
+const S3_VARIABLES = ["AWS_ENDPOINT_URL_S3", "AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_REGION"] as const;
+
 let store: ImageStore | undefined;
 
 export function getImageStore(): ImageStore {
-  store ??= new LocalImageStore();
+  // UPLOADS_DIR pins tests to the local store even when Neon settings are in the environment.
+  const useBucket = !process.env.UPLOADS_DIR && S3_VARIABLES.every((name) => process.env[name]?.trim());
+  store ??= useBucket ? new S3ImageStore(UPLOADS_BUCKET, assertValidKey) : new LocalImageStore();
   return store;
 }

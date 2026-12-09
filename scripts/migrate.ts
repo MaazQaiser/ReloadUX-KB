@@ -8,6 +8,10 @@ import { logger } from "@/server/logger";
  */
 const log = logger.child({ script: "migrate" });
 
+// Neon's pooled DATABASE_URL runs through PgBouncer in transaction mode, which
+// migrations can't rely on; use the direct connection when there is one.
+if (process.env.DATABASE_URL_UNPOOLED) process.env.DATABASE_URL = process.env.DATABASE_URL_UNPOOLED;
+
 migrateDb()
   .then(() => {
     log.info("database is up to date");

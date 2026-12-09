@@ -4,6 +4,9 @@
  * seeded from here, so admins can add values in Settings.
  */
 
+/** The Neon Object Storage bucket for uploaded screenshots; declared in neon.ts. */
+export const UPLOADS_BUCKET = "uploads";
+
 /** A non-empty tuple of keys, as z.enum() needs, plus the label for each key. */
 export interface TagList<K extends string> {
   keys: readonly [K, ...K[]];
