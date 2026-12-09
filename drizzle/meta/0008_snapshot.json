@@ -1,5 +1,5 @@
 {
-  "id": "94a8436f-3fcd-400b-8213-931f18e77c4c",
+  "id": "d1967bf8-34d4-4a5b-bfd9-1761f167fc92",
   "prevId": "2fef2248-a9b7-43df-9e6c-6fab096a95f3",
   "version": "7",
   "dialect": "postgresql",
@@ -326,6 +326,12 @@
         "connected_by": {
           "name": "connected_by",
           "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "connected_at": {
+          "name": "connected_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true
         },

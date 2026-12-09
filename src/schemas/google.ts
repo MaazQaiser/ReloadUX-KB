@@ -40,6 +40,7 @@ export const googleConnectionSchema = z.object({
   email: z.email().max(320),
   scope: z.string().min(1),
   connected_by: idSchema,
+  connected_at: z.date(),
   created_at: z.date(),
   updated_at: z.date(),
   updated_by: actorSchema,

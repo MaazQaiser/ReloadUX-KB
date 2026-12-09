@@ -40,7 +40,7 @@ function toConnection(row: typeof googleConnections.$inferSelect): GoogleConnect
 export async function saveGoogleConnection(input: z.input<typeof saveSchema>): Promise<GoogleConnection> {
   const data = saveSchema.parse(input);
   const now = new Date();
-  const values = { ...data, deleted_at: null, updated_by: data.connected_by, updated_at: now };
+  const values = { ...data, connected_at: now, deleted_at: null, updated_by: data.connected_by, updated_at: now };
   const [saved] = await (await getDb())
     .insert(googleConnections)
     .values({ id: newId(), ...values, created_at: now })

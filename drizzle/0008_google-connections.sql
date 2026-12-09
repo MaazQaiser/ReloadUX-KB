@@ -7,6 +7,7 @@ CREATE TABLE "google_connections" (
 	"access_token_expires_at" timestamp with time zone,
 	"refresh_token_encrypted" text,
 	"connected_by" text NOT NULL,
+	"connected_at" timestamp with time zone NOT NULL,
 	"created_at" timestamp with time zone NOT NULL,
 	"deleted_at" timestamp with time zone,
 	"updated_by" text NOT NULL,

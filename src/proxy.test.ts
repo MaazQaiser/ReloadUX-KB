@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { NOTION_CALLBACK_PATH, SESSION_COOKIE_NAME } from "@/lib/constants";
+import { GOOGLE_CALLBACK_PATH, NOTION_CALLBACK_PATH, SESSION_COOKIE_NAME } from "@/lib/constants";
 import { proxy } from "./proxy";
 
 const ORIGIN = "http://localhost:3000";
@@ -18,6 +18,12 @@ describe("proxy", () => {
 
   it("never copies the Notion callback's one-time code into the login URL", () => {
     const location = proxy(new NextRequest(`${ORIGIN}${NOTION_CALLBACK_PATH}?code=secret-code&state=s1`)).headers.get("location") ?? "";
+    expect(location).not.toContain("secret-code");
+    expect(new URL(location).searchParams.get("next")).toBe("/settings");
+  });
+
+  it("never copies the Google callback's one-time code into the login URL", () => {
+    const location = proxy(new NextRequest(`${ORIGIN}${GOOGLE_CALLBACK_PATH}?code=4/secret-code&state=s1&scope=openid`)).headers.get("location") ?? "";
     expect(location).not.toContain("secret-code");
     expect(new URL(location).searchParams.get("next")).toBe("/settings");
   });

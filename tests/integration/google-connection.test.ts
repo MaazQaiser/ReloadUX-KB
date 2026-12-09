@@ -191,7 +191,7 @@ describe("getGoogleAccessToken", () => {
   });
 
   it("refreshes a token that's about to expire and keeps the new one", async () => {
-    await connect("ya29.a");
+    const connection = await connect("ya29.a");
     const later = new Date(Date.now() + 3599 * 1000 - GOOGLE_API.refreshMarginMs / 2);
     const fetchImpl = vi.fn<typeof fetch>(async () => json({ access_token: "ya29.fresh", expires_in: 3599, scope: SCOPE }));
 
@@ -202,6 +202,8 @@ describe("getGoogleAccessToken", () => {
     expect(decryptSecret(row?.access_token_encrypted ?? "", key)).toBe("ya29.fresh");
     expect(decryptSecret(row?.refresh_token_encrypted ?? "", key)).toBe("ya29.a-refresh");
     expect(row?.updated_by).toBe(ACTOR);
+    // Settings shows when an admin connected the account, not when the import last refreshed.
+    expect((await getGoogleStatus()).connections[0]?.connected_at).toEqual(connection.connected_at);
   });
 
   it("asks for a reconnect when Google no longer honours the refresh token", async () => {

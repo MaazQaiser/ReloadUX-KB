@@ -6,6 +6,7 @@ import { TAG_LIST_NAMES, USER_ROLE, type TagListName } from "@/lib/constants";
 import { idSchema } from "@/schemas/common";
 import { userRoleSchema } from "@/schemas/tags";
 import { requireRole } from "@/server/auth";
+import { disconnectGoogle } from "@/server/services/google-connection";
 import { disconnectNotion } from "@/server/services/notion-connection";
 import { addTagValue } from "@/server/services/tags";
 import { changeUserRole } from "@/server/services/users";
@@ -74,4 +75,26 @@ export async function disconnectNotionAction(_previous: RoleFormState, formData:
   }
   revalidatePath("/settings");
   return { ok: true, message: "Disconnected. The app can no longer read that workspace." };
+}
+
+const disconnectGoogleSchema = z.object({ connectionId: idSchema });
+
+export async function disconnectGoogleAction(_previous: RoleFormState, formData: FormData): Promise<RoleFormState> {
+  const admin = await requireRole("admin");
+  const input = disconnectGoogleSchema.safeParse({ connectionId: formData.get("connectionId") });
+  if (!input.success) return { ok: false, message: "That connection wasn't found. Refresh and try again." };
+
+  const result = await disconnectGoogle(admin, input.data.connectionId);
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: {
+        not_found: "That account is already disconnected. Refresh to see the current list.",
+        revoke_failed: "Google didn't confirm the disconnect, so the account is still connected. Try again in a moment.",
+        not_configured: "Google Sheets isn't set up on the server, so there's nothing to disconnect.",
+      }[result.error],
+    };
+  }
+  revalidatePath("/settings");
+  return { ok: true, message: "Disconnected. The app can no longer read that account's sheets." };
 }
