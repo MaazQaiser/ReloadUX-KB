@@ -5,6 +5,7 @@ import type { GoogleConnectOutcome } from "@/lib/constants";
 import { formatDate } from "@/lib/format";
 import type { GoogleStatus } from "@/server/services/google-connection";
 import { DisconnectGoogleForm } from "./disconnect-google-form";
+import { GoogleSpreadsheetForm } from "./google-spreadsheet-form";
 
 const OUTCOME_MESSAGES: Record<GoogleConnectOutcome, { ok: boolean; text: string }> = {
   connected: { ok: true, text: "Google Sheets is connected. The import can read the sheets this account can open." },
@@ -59,6 +60,14 @@ export function GoogleSheetsSection({ status, outcome }: { status: GoogleStatus;
                   </div>
                   {/* connected_at: reconnecting reuses the row, and a token refresh moves updated_at. */}
                   <p className="text-sm text-muted-foreground">Connected {formatDate(connection.connected_at)}</p>
+                  <GoogleSpreadsheetForm
+                    connectionId={connection.id}
+                    saved={
+                      connection.spreadsheet_id
+                        ? { id: connection.spreadsheet_id, title: connection.spreadsheet_title ?? "Untitled spreadsheet" }
+                        : undefined
+                    }
+                  />
                   <DisconnectGoogleForm connectionId={connection.id} account={connection.email} />
                 </li>
               ))}

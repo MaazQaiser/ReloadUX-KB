@@ -11,9 +11,11 @@ import { runSheetImport, type SheetImportReport } from "@/server/services/sheet-
 
 const log = logger.child({ script: "sheet-import" });
 
+/** Read when nothing else is given and no sheet is saved in Settings, as before the Google connection. */
+const DEFAULT_FILE = ".data/sheets/portfolio.xlsx";
+
 const argsSchema = z.object({
-  file: z.string().trim().min(1),
-  // Absent means "read --file instead".
+  file: z.string().trim().min(1).optional(),
   spreadsheet: spreadsheetRefSchema.optional(),
   decisions: z.string().trim().min(1),
   report: z.string().trim().min(1),
@@ -37,26 +39,35 @@ const GOOGLE_MESSAGES: Record<GoogleSheetSourceError, string> = {
   reconnect_needed: "Google no longer accepts the connected account's access: an admin reconnects it in Settings → Google Sheets.",
   not_found: "No spreadsheet with that id; check the link.",
   no_access: "The connected Google account can't open that spreadsheet; share it with that account or connect one that can.",
+  no_spreadsheet: "No sheet to read: save the portfolio sheet in Settings → Google Sheets, or pass --spreadsheet or --file.",
 };
 
-/** The spreadsheet to import: from Google Sheets when --spreadsheet is given, otherwise the .xlsx --file. */
+/** Problems that only mean "no Google sheet is set up", so the old default file may still be read. */
+const NO_GOOGLE_SHEET: readonly GoogleSheetSourceError[] = ["not_configured", "not_connected", "no_spreadsheet"];
+
+async function openFile(file: string): Promise<SheetBook | null> {
+  if (!existsSync(file)) {
+    log.error("no sheet file; pass --spreadsheet <id or link>, or download the sheet as .xlsx and pass --file", { file });
+    return null;
+  }
+  log.info("reading sheet file", { file });
+  return loadWorkbook(file);
+}
+
+/**
+ * The spreadsheet to import, first match wins: --spreadsheet, --file, the
+ * sheet saved in Settings → Google Sheets, and last the old default file.
+ */
 async function openBook(args: z.infer<typeof argsSchema>): Promise<SheetBook | null> {
-  if (args.spreadsheet) {
-    const opened = await openPortfolioSpreadsheet(args.spreadsheet);
-    if (!opened.ok) {
-      log.error(GOOGLE_MESSAGES[opened.error]);
-      return null;
-    }
+  if (args.file && !args.spreadsheet) return openFile(args.file);
+  const opened = await openPortfolioSpreadsheet(args.spreadsheet);
+  if (opened.ok) {
     log.info("reading Google spreadsheet", { title: opened.value.title });
     return opened.value.book;
   }
-  if (!existsSync(args.file)) {
-    log.error("no sheet file; pass --spreadsheet <id or link>, or download the sheet as .xlsx and pass --file", {
-      file: args.file,
-    });
-    return null;
-  }
-  return loadWorkbook(args.file);
+  if (!args.spreadsheet && NO_GOOGLE_SHEET.includes(opened.error) && existsSync(DEFAULT_FILE)) return openFile(DEFAULT_FILE);
+  log.error(GOOGLE_MESSAGES[opened.error]);
+  return null;
 }
 
 /** The report as Markdown, for a person to read and to answer the open matches in the decisions file. */
@@ -108,8 +119,9 @@ function toMarkdown(report: SheetImportReport, dryRun: boolean): string {
 /**
  * Imports the portfolio sheet, straight from Google Sheets through the account
  * connected in Settings, or from an .xlsx download (links behind "Here" survive either way).
- *   pnpm sheets:import --spreadsheet <id or link> [--decisions .data/sheets/decisions.json] [--dry-run]
- *   pnpm sheets:import [--file .data/sheets/portfolio.xlsx] [--decisions ...] [--dry-run]
+ *   pnpm sheets:import [--decisions .data/sheets/decisions.json] [--dry-run]   (the sheet saved in Settings)
+ *   pnpm sheets:import --spreadsheet <id or link> [...]
+ *   pnpm sheets:import --file .data/sheets/portfolio.xlsx [...]
  * Fills gaps in existing projects and drafts new ones. Names the code can't
  * match exactly are listed in the report; answer them in the decisions file
  * ({"Sheet name": "existing-slug" | "new" | "skip"}) and run again.
@@ -117,7 +129,7 @@ function toMarkdown(report: SheetImportReport, dryRun: boolean): string {
 async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
-      file: { type: "string", default: ".data/sheets/portfolio.xlsx" },
+      file: { type: "string" },
       spreadsheet: { type: "string" },
       decisions: { type: "string", default: ".data/sheets/decisions.json" },
       report: { type: "string", default: ".data/sheets/report.md" },

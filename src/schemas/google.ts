@@ -1,6 +1,13 @@
 import { z } from "zod";
 import { actorSchema, idSchema } from "./common";
 
+// Spreadsheet ids are base64url-ish and long; a shorter value is a typo, not an id.
+const SPREADSHEET_ID = /^[A-Za-z0-9_-]{20,200}$/;
+// "/u/1/" appears when the browser is signed in to several Google accounts.
+const SPREADSHEET_URL_ID = /\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,200})/;
+
+export const spreadsheetIdSchema = z.string().regex(SPREADSHEET_ID, "must be a Google Sheets id");
+
 /** Google's stable account id (the OpenID `sub`): digits only, up to 255 characters. */
 const GOOGLE_ACCOUNT_ID = z.string().regex(/^\d{1,255}$/, "must be a Google account id");
 
@@ -41,16 +48,15 @@ export const googleConnectionSchema = z.object({
   scope: z.string().min(1),
   connected_by: idSchema,
   connected_at: z.date(),
+  /** The portfolio sheet chosen in Settings, and its title when it was saved. */
+  spreadsheet_id: spreadsheetIdSchema.optional(),
+  spreadsheet_title: z.string().max(500).optional(),
   created_at: z.date(),
   updated_at: z.date(),
   updated_by: actorSchema,
 });
 export type GoogleConnection = z.infer<typeof googleConnectionSchema>;
 
-// Spreadsheet ids are base64url-ish and long; a shorter value is a typo, not an id.
-const SPREADSHEET_ID = /^[A-Za-z0-9_-]{20,200}$/;
-// "/u/1/" appears when the browser is signed in to several Google accounts.
-const SPREADSHEET_URL_ID = /\/spreadsheets\/(?:u\/\d+\/)?d\/([A-Za-z0-9_-]{20,200})/;
 
 /** A spreadsheet id, or a Google Sheets link to one (what people copy from the address bar). */
 export const spreadsheetRefSchema = z

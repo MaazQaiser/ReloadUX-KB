@@ -372,6 +372,9 @@ export const googleConnections = pgTable(
       .references(() => users.id),
     // When an admin last connected it; updated_at also moves when the import refreshes the access token.
     connected_at: timestamp("connected_at", { withTimezone: true }).notNull(),
+    // The portfolio sheet the import reads with this account, chosen in Settings; its title as Google gave it when saved.
+    spreadsheet_id: text("spreadsheet_id"),
+    spreadsheet_title: text("spreadsheet_title"),
     created_at: timestamp("created_at", { withTimezone: true }).notNull(),
     deleted_at: timestamp("deleted_at", { withTimezone: true }),
     ...timestamps,

@@ -4,8 +4,8 @@ import type { GoogleConfig } from "@/env";
 import type { User } from "@/schemas/user";
 import { GOOGLE_API } from "@/server/google/config";
 import { upsertUserOnSignIn } from "@/server/repositories/users";
-import { completeGoogleConnection } from "@/server/services/google-connection";
-import { openPortfolioSpreadsheet } from "@/server/services/google-sheet-source";
+import { completeGoogleConnection, disconnectGoogle, getGoogleStatus } from "@/server/services/google-connection";
+import { clearGoogleSpreadsheet, openPortfolioSpreadsheet, saveGoogleSpreadsheet } from "@/server/services/google-sheet-source";
 import { resetDatabase } from "./database";
 
 vi.mock("@/env", async (importOriginal) => {
@@ -38,7 +38,10 @@ async function connect() {
   );
   const result = await completeGoogleConnection(admin, { code: "c1", state: "s1" }, "s1", { fetchImpl });
   if (!result.ok) throw new Error(`expected ok, got ${result.error}`);
+  return result.value;
 }
+
+const titlesFetch = () => vi.fn<typeof fetch>(async () => json({ properties: { title: " Portfolio 2022-2026 " }, sheets: [{ properties: { title: "2022-2026" } }] }));
 
 describe("openPortfolioSpreadsheet", () => {
   it("says when no Google account is connected", async () => {
@@ -76,5 +79,78 @@ describe("openPortfolioSpreadsheet", () => {
   ] as const)("turns Google's %i into %s", async (status, error) => {
     await connect();
     expect(await openPortfolioSpreadsheet(ID, { fetchImpl: vi.fn(async () => json({}, status)), sleep: noSleep })).toEqual({ ok: false, error });
+  });
+});
+
+describe("saveGoogleSpreadsheet", () => {
+  it("checks the account can open the sheet, then keeps its id and title", async () => {
+    const connection = await connect();
+    const fetchImpl = titlesFetch();
+
+    const result = await saveGoogleSpreadsheet(admin, connection.id, `https://docs.google.com/spreadsheets/d/${ID}/edit?gid=4#gid=4`, { fetchImpl });
+
+    expect(result).toMatchObject({ ok: true, value: { spreadsheet_id: ID, spreadsheet_title: "Portfolio 2022-2026", updated_by: admin.id } });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain(`/spreadsheets/${ID}?`);
+    expect((await getGoogleStatus()).connections[0]).toMatchObject({ spreadsheet_id: ID, spreadsheet_title: "Portfolio 2022-2026" });
+  });
+
+  it("refuses something that isn't a Sheets link or id, before calling Google", async () => {
+    const connection = await connect();
+    const fetchImpl = titlesFetch();
+    expect(await saveGoogleSpreadsheet(admin, connection.id, "portfolio sheet", { fetchImpl })).toEqual({ ok: false, error: "invalid_ref" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [404, "not_found"],
+    [403, "no_access"],
+  ] as const)("saves nothing when Google answers %i", async (status, error) => {
+    const connection = await connect();
+    expect(await saveGoogleSpreadsheet(admin, connection.id, ID, { fetchImpl: vi.fn(async () => json({}, status)), sleep: noSleep })).toEqual({ ok: false, error });
+    expect((await getGoogleStatus()).connections[0]?.spreadsheet_id).toBeUndefined();
+  });
+
+  it("refuses a connection that was disconnected", async () => {
+    const connection = await connect();
+    await disconnectGoogle(admin, connection.id, { fetchImpl: vi.fn(async () => json({})) });
+    expect(await saveGoogleSpreadsheet(admin, connection.id, ID, { fetchImpl: titlesFetch() })).toEqual({ ok: false, error: "connection_not_found" });
+  });
+
+  it("is forgotten on disconnect, so a reconnect starts without a sheet", async () => {
+    const connection = await connect();
+    await saveGoogleSpreadsheet(admin, connection.id, ID, { fetchImpl: titlesFetch() });
+    await disconnectGoogle(admin, connection.id, { fetchImpl: vi.fn(async () => json({})) });
+
+    await connect();
+
+    expect((await getGoogleStatus()).connections[0]?.spreadsheet_id).toBeUndefined();
+  });
+});
+
+describe("clearGoogleSpreadsheet", () => {
+  it("forgets the saved sheet", async () => {
+    const connection = await connect();
+    await saveGoogleSpreadsheet(admin, connection.id, ID, { fetchImpl: titlesFetch() });
+
+    expect(await clearGoogleSpreadsheet(admin, connection.id)).toMatchObject({ ok: true });
+    expect((await getGoogleStatus()).connections[0]?.spreadsheet_id).toBeUndefined();
+  });
+});
+
+describe("openPortfolioSpreadsheet without an id", () => {
+  it("says when no sheet is saved", async () => {
+    await connect();
+    expect(await openPortfolioSpreadsheet(undefined, { fetchImpl: vi.fn() })).toEqual({ ok: false, error: "no_spreadsheet" });
+  });
+
+  it("reads the sheet saved in Settings", async () => {
+    const connection = await connect();
+    await saveGoogleSpreadsheet(admin, connection.id, ID, { fetchImpl: titlesFetch() });
+    const fetchImpl = titlesFetch();
+
+    const result = await openPortfolioSpreadsheet(undefined, { fetchImpl });
+
+    expect(result).toMatchObject({ ok: true, value: { title: " Portfolio 2022-2026 " } });
+    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain(`/spreadsheets/${ID}?`);
   });
 });

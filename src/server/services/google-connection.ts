@@ -21,7 +21,7 @@ import { logger } from "@/server/logger";
 import {
   disconnectGoogleConnection,
   findActiveGoogleRefreshToken,
-  findFirstActiveGoogleTokens,
+  findActiveGoogleTokens,
   listActiveGoogleConnections,
   saveGoogleConnection,
   updateGoogleAccessToken,
@@ -172,16 +172,17 @@ export async function disconnectGoogle(
 }
 
 /**
- * The access token the import reads Sheets with, refreshed when it's about to
- * expire. Server-only, never logged or returned to a client.
+ * The access token the import reads Sheets with (the named connection's, or
+ * the oldest one's), refreshed when it's about to expire. Server-only, never
+ * logged or returned to a client.
  */
 export async function getGoogleAccessToken(
   actor: string,
-  options: GoogleOAuthOptions & { now?: () => Date } = {},
+  options: GoogleOAuthOptions & { now?: () => Date; connectionId?: string } = {},
 ): Promise<Result<string, GoogleTokenError>> {
   const { config } = loadConfig();
   if (!config) return err("not_configured");
-  const sealed = await findFirstActiveGoogleTokens();
+  const sealed = await findActiveGoogleTokens(options.connectionId);
   if (!sealed) return err("not_connected");
 
   const now = (options.now ?? (() => new Date()))();

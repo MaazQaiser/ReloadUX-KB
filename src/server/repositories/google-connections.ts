@@ -1,10 +1,10 @@
 import "server-only";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/server/db/client";
 import { googleConnections } from "@/server/db/schema";
 import { actorSchema, idSchema } from "@/schemas/common";
-import { googleConnectionSchema, type GoogleConnection } from "@/schemas/google";
+import { googleConnectionSchema, spreadsheetIdSchema, type GoogleConnection } from "@/schemas/google";
 import { fromRow, newId, omit } from "./rows";
 
 // Already sealed by secret-box; checked for the format so a raw token can't slip in.
@@ -69,8 +69,12 @@ export async function findActiveGoogleRefreshToken(id: string): Promise<string |
   return row?.token ?? null;
 }
 
-/** The sealed tokens of the oldest active connection, for the import; null when nothing is connected. */
-export async function findFirstActiveGoogleTokens(): Promise<SealedGoogleTokens | null> {
+/**
+ * The sealed tokens of an active connection: the given one, or the oldest
+ * when none is named (the import's default). Null when there is no such connection.
+ */
+export async function findActiveGoogleTokens(connectionId?: string): Promise<SealedGoogleTokens | null> {
+  const active = isNull(googleConnections.deleted_at);
   const [row] = await (await getDb())
     .select({
       id: googleConnections.id,
@@ -79,7 +83,7 @@ export async function findFirstActiveGoogleTokens(): Promise<SealedGoogleTokens 
       refreshToken: googleConnections.refresh_token_encrypted,
     })
     .from(googleConnections)
-    .where(isNull(googleConnections.deleted_at))
+    .where(connectionId === undefined ? active : and(active, eq(googleConnections.id, idSchema.parse(connectionId))))
     .orderBy(asc(googleConnections.created_at))
     .limit(1);
   if (!row?.refreshToken) return null;
@@ -104,10 +108,46 @@ export async function disconnectGoogleConnection(id: string, actor: string): Pro
       access_token_encrypted: null,
       access_token_expires_at: null,
       refresh_token_encrypted: null,
+      // The sheet was chosen for this account's access; a reconnect may not have it.
+      spreadsheet_id: null,
+      spreadsheet_title: null,
       updated_by: actorSchema.parse(actor),
       updated_at: now,
     })
     .where(and(eq(googleConnections.id, idSchema.parse(id)), isNull(googleConnections.deleted_at)))
     .returning({ id: googleConnections.id });
   return updated.length > 0;
+}
+
+const spreadsheetChoiceSchema = z.object({ spreadsheet_id: spreadsheetIdSchema, spreadsheet_title: z.string().trim().min(1).max(500) }).nullable();
+
+/** Saves (or, with null, clears) the portfolio sheet of an active connection. Null when the connection isn't active. */
+export async function setGoogleSpreadsheet(
+  id: string,
+  choice: z.input<typeof spreadsheetChoiceSchema>,
+  actor: string,
+): Promise<GoogleConnection | null> {
+  const data = spreadsheetChoiceSchema.parse(choice);
+  const [row] = await (await getDb())
+    .update(googleConnections)
+    .set({
+      spreadsheet_id: data?.spreadsheet_id ?? null,
+      spreadsheet_title: data?.spreadsheet_title ?? null,
+      updated_by: actorSchema.parse(actor),
+      updated_at: new Date(),
+    })
+    .where(and(eq(googleConnections.id, idSchema.parse(id)), isNull(googleConnections.deleted_at)))
+    .returning();
+  return row ? toConnection(row) : null;
+}
+
+/** The oldest active connection that has a sheet saved, for the import's default; null when none has. */
+export async function findSavedGoogleSpreadsheet(): Promise<{ connectionId: string; spreadsheetId: string } | null> {
+  const [row] = await (await getDb())
+    .select({ connectionId: googleConnections.id, spreadsheetId: googleConnections.spreadsheet_id })
+    .from(googleConnections)
+    .where(and(isNull(googleConnections.deleted_at), isNotNull(googleConnections.spreadsheet_id)))
+    .orderBy(asc(googleConnections.created_at))
+    .limit(1);
+  return row?.spreadsheetId ? { connectionId: row.connectionId, spreadsheetId: row.spreadsheetId } : null;
 }
