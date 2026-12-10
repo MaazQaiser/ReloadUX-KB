@@ -178,6 +178,15 @@ describe("listProjects", () => {
     expect(await slugs({ flow: "onboarding" })).toEqual(["elia-wellness", "fintua-onboarding"]);
   });
 
+  it("filters by where the project was imported from", async () => {
+    await upsertProjectBySlug(project({ name: "Sky Vantage", slug: "sky-vantage" }), { ...SEED, source: "sheet" });
+    await upsertProjectBySlug(project({ name: "Notion One", slug: "notion-one" }), { ...SEED, source: "notion" });
+
+    expect(await slugs({ source: "sheet" })).toEqual(["sky-vantage"]);
+    expect(await slugs({ source: "notion" })).toEqual(["notion-one"]);
+    expect(await slugs({ source: "mock" })).toEqual(["elia-wellness", "fintua-onboarding", "ledger-hrms"]);
+  });
+
   it("filters by designer as lead or team member", async () => {
     expect(await slugs({ designer: SARA })).toEqual(["elia-wellness", "fintua-onboarding"]);
     expect(await slugs({ designer: ALI })).toEqual(["fintua-onboarding", "ledger-hrms"]);
