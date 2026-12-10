@@ -7,6 +7,7 @@ import { idSchema, slugSchema } from "@/schemas/common";
 import { projectFormValuesSchema } from "@/schemas/project-form";
 import { personRoleSchema } from "@/schemas/tags";
 import { requireRole } from "@/server/auth";
+import { libraryChanged } from "@/server/cache/invalidate";
 import { createPerson } from "@/server/services/people";
 import {
   createProject,
@@ -58,6 +59,7 @@ export async function createProjectAction(raw: unknown): Promise<ProjectActionRe
   if (!values.success) return MALFORMED;
 
   const result = await createProject(toProjectInput(values.data, toSlug(values.data.name)), user.id);
+  if (result.ok) libraryChanged("projects");
   return result.ok ? { ok: true, slug: result.value.slug } : toActionError(result.error);
 }
 
@@ -71,6 +73,7 @@ export async function updateProjectAction(id: unknown, slug: unknown, raw: unkno
     actor: user.id,
     slug: ids.data.slug,
   });
+  if (result.ok) libraryChanged("projects");
   return result.ok ? { ok: true, slug: result.value.slug } : toActionError(result.error);
 }
 
@@ -97,7 +100,10 @@ export async function createPersonAction(raw: unknown): Promise<PersonActionResu
   if (!input.success) return { ok: false, message: input.error.issues[0]?.message ?? "Check the name and role." };
 
   const result = await createPerson(input.data, user.id);
-  if (result.ok) return { ok: true, person: pickPerson(result.value), existed: false };
+  if (result.ok) {
+    libraryChanged("people");
+    return { ok: true, person: pickPerson(result.value), existed: false };
+  }
   if (result.error.kind === "person_exists" && result.error.person) {
     return { ok: true, person: pickPerson(result.error.person), existed: true };
   }
@@ -117,7 +123,10 @@ export async function deleteProjectAction(slug: unknown, typedName: unknown): Pr
   if (!input.success) return { ok: false, message: "The request couldn't be read. Reload the page and try again." };
 
   const result = await deleteProject(input.data.slug, input.data.typedName, user.id);
-  if (result.ok) return { ok: true };
+  if (result.ok) {
+    libraryChanged("projects", "visuals");
+    return { ok: true };
+  }
   return result.error.kind === "name_mismatch"
     ? { ok: false, message: "The name doesn't match. Type it exactly as shown." }
     : { ok: false, message: "This project was already deleted." };

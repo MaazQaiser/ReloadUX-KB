@@ -8,7 +8,7 @@ import { VerifiedAnswerForm } from "@/components/review/verified-answer-form";
 import { VerifiedAnswerItem } from "@/components/review/verified-answer-item";
 import { requireRole } from "@/server/auth";
 import { listOpenGaps, listVerifiedAnswers } from "@/server/services/learning";
-import { listProjectOptions } from "@/server/services/projects";
+import { cachedProjectOptions } from "@/server/cache/library";
 
 export const metadata: Metadata = { title: "review" };
 
@@ -27,7 +27,7 @@ export default function ReviewPage() {
 
 async function ReviewView() {
   await requireRole("admin");
-  const [gaps, answers, projects] = await Promise.all([listOpenGaps(), listVerifiedAnswers(), listProjectOptions()]);
+  const [gaps, answers, projects] = await Promise.all([listOpenGaps(), listVerifiedAnswers(), cachedProjectOptions()]);
 
   return (
     <div className="flex flex-col gap-12">

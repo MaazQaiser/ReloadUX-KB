@@ -177,3 +177,37 @@ describe("run progress", () => {
     expect(run?.progress?.label).toBeTruthy();
   });
 });
+
+describe("onWritesDone", () => {
+  it("fires once when the import finishes", async () => {
+    const onWritesDone = vi.fn();
+    await collect(streamSheetSync(admin.id, { fetchImpl: sheetFetch(["Totally Unknown Venture"]), claude: null, onWritesDone }));
+    expect(onWritesDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires when the import never starts", async () => {
+    await beginSheetRun("system:sheet-import");
+    const onWritesDone = vi.fn();
+    await collect(streamSheetSync(admin.id, { fetchImpl: sheetFetch([]), claude: null, onWritesDone }));
+    expect(onWritesDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("fires when the reader leaves before the sheet is opened", async () => {
+    const onWritesDone = vi.fn();
+    const events = streamSheetSync(admin.id, { fetchImpl: sheetFetch([]), claude: null, onWritesDone });
+    await events.next();
+    await events.return(undefined);
+    expect(onWritesDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the import when the reader leaves once it has started", async () => {
+    const onWritesDone = vi.fn();
+    const events = streamSheetSync(admin.id, { fetchImpl: sheetFetch(["Totally Unknown Venture"]), claude: null, onWritesDone });
+    await events.next();
+    await events.next();
+    await events.return(undefined);
+
+    await vi.waitFor(async () => expect((await getSheetRunStatus()).run?.status).toBe("succeeded"));
+    expect(onWritesDone).toHaveBeenCalledTimes(1);
+  });
+});

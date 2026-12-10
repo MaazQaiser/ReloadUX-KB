@@ -6,6 +6,7 @@ import { TAG_LIST_NAMES, USER_ROLE, type TagListName } from "@/lib/constants";
 import { idSchema } from "@/schemas/common";
 import { userRoleSchema } from "@/schemas/tags";
 import { requireRole } from "@/server/auth";
+import { libraryChanged } from "@/server/cache/invalidate";
 import { disconnectGoogle } from "@/server/services/google-connection";
 import { clearGoogleSpreadsheet, saveGoogleSpreadsheet, type SaveSpreadsheetError } from "@/server/services/google-sheet-source";
 import { previewSheetSync, saveSheetDecisions, SYNC_ERROR_MESSAGES } from "@/server/services/sheet-sync";
@@ -54,6 +55,7 @@ export async function addTagValueAction(_previous: RoleFormState, formData: Form
           : "Use 2 to 60 characters, starting with a letter.",
     };
   }
+  libraryChanged("tags");
   revalidatePath("/settings");
   return { ok: true, message: `Added “${result.value.label}”.` };
 }

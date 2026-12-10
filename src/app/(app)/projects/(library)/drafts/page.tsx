@@ -12,7 +12,7 @@ import { tagLabel } from "@/lib/tag-catalog";
 import { formatDate } from "@/lib/format";
 import { requireRole } from "@/server/auth";
 import { listDraftImportInfo, listDrafts } from "@/server/services/review";
-import { getTagCatalog } from "@/server/services/tags";
+import { cachedTagCatalog } from "@/server/cache/library";
 
 export const metadata: Metadata = { title: "drafts" };
 
@@ -32,7 +32,7 @@ export default function DraftsPage() {
 
 async function DraftsView() {
   const user = await requireRole("editor");
-  const [drafts, catalog] = await Promise.all([listDrafts(), getTagCatalog()]);
+  const [drafts, catalog] = await Promise.all([listDrafts(), cachedTagCatalog()]);
   const imports = await listDraftImportInfo(drafts.map((draft) => draft.id));
   const canApprove = hasRole(user.role, "admin");
 

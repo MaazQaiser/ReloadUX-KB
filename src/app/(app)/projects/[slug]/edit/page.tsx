@@ -10,10 +10,8 @@ import { hasRole } from "@/lib/auth-rules";
 import { toFormValues } from "@/lib/project-form";
 import { slugSchema } from "@/schemas/common";
 import { requireRole } from "@/server/auth";
-import { listPeopleForForm } from "@/server/services/people";
+import { cachedPeopleForForm, cachedProjectGallery, cachedTagCatalog } from "@/server/cache/library";
 import { getProjectForEdit } from "@/server/services/projects";
-import { getTagCatalog } from "@/server/services/tags";
-import { getProjectGallery } from "@/server/services/visuals";
 import { VisualsManager } from "@/components/visuals/visuals-manager";
 
 export const metadata: Metadata = { title: "edit project" };
@@ -33,9 +31,9 @@ async function EditProjectForm({ params }: { params: Promise<{ slug: string }> }
   const slug = slugSchema.safeParse((await params).slug);
   if (!slug.success) notFound();
 
-  const [project, people] = await Promise.all([getProjectForEdit(slug.data), listPeopleForForm()]);
+  const [project, people] = await Promise.all([getProjectForEdit(slug.data), cachedPeopleForForm()]);
   if (!project) notFound();
-  const [gallery, catalog] = await Promise.all([getProjectGallery(project.id), getTagCatalog()]);
+  const [gallery, catalog] = await Promise.all([cachedProjectGallery(project.id), cachedTagCatalog()]);
 
   return (
     <>

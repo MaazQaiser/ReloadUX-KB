@@ -3,11 +3,13 @@ import { emptyFormValues } from "@/lib/project-form";
 import type { Project } from "@/schemas/project";
 import type { User } from "@/schemas/user";
 import * as auth from "@/server/auth";
+import * as cache from "@/server/cache/invalidate";
 import * as peopleService from "@/server/services/people";
 import * as projectsService from "@/server/services/projects";
 import { createPersonAction, createProjectAction, updateProjectAction } from "./actions";
 
 vi.mock("@/server/auth");
+vi.mock("@/server/cache/invalidate");
 vi.mock("@/server/services/people");
 vi.mock("@/server/services/projects");
 
@@ -31,6 +33,7 @@ describe("createProjectAction", () => {
   it("refuses malformed input", async () => {
     expect(await createProjectAction({ name: 42 })).toMatchObject({ ok: false, errors: {} });
     expect(projectsService.createProject).not.toHaveBeenCalled();
+    expect(cache.libraryChanged).not.toHaveBeenCalled();
   });
 
   it("derives the slug from the name and saves as the signed-in user", async () => {
@@ -38,6 +41,7 @@ describe("createProjectAction", () => {
 
     expect(await createProjectAction(values)).toEqual({ ok: true, slug: "calmly-care" });
     expect(projectsService.createProject).toHaveBeenCalledWith(expect.objectContaining({ slug: "calmly-care" }), EDITOR.id);
+    expect(cache.libraryChanged).toHaveBeenCalledWith("projects");
   });
 
   it("reports slug problems on the name field", async () => {
@@ -79,6 +83,7 @@ describe("updateProjectAction", () => {
       expect.objectContaining({ name: "Renamed", slug: "calmly-care" }),
       { actor: EDITOR.id, slug: "calmly-care" },
     );
+    expect(cache.libraryChanged).toHaveBeenCalledWith("projects");
   });
 
   it("explains a project deleted mid-edit", async () => {
@@ -115,6 +120,7 @@ describe("createPersonAction", () => {
       existed: false,
       person: { id: sara.id, name: "Sara Malik", roles: ["designer"], active: true },
     });
+    expect(cache.libraryChanged).toHaveBeenCalledWith("people");
   });
 
   it("hands back an existing person to select", async () => {

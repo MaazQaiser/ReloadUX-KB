@@ -13,7 +13,11 @@ import { openPortfolioSpreadsheet, type GoogleSheetSourceError } from "./google-
 import { runSheetImport, type SheetImportOptions, type SheetImportReport } from "./sheet-import";
 
 /** How to reach Google and Claude; tests pass fakes, the app passes nothing. */
-export type SyncOptions = NonNullable<Parameters<typeof openPortfolioSpreadsheet>[1]> & Pick<SheetImportOptions, "claude">;
+export type SyncOptions = NonNullable<Parameters<typeof openPortfolioSpreadsheet>[1]> &
+  Pick<SheetImportOptions, "claude"> & {
+    /** Called once the import has stopped writing, finished or failed, even if nobody is reading the stream. */
+    onWritesDone?: () => void;
+  };
 
 const log = logger.child({ module: "sheet-sync" });
 
@@ -138,59 +142,77 @@ export async function endSheetRun(run: SheetImportRun, outcome: { report: SheetI
 }
 
 /**
- * Runs the real import on the saved sheet, streaming progress. Everything
- * after the run starts happens inside the work, so the run is closed (and the
- * import finished) even if the browser goes away halfway.
+ * Runs the real import on the saved sheet, streaming progress. From the moment
+ * the run starts, everything happens inside the work, so the run is closed
+ * (and the import finished) even if the browser goes away at any point.
+ * onWritesDone fires exactly once, whichever way this ends.
  */
 export async function* streamSheetSync(actor: string, options: SyncOptions = {}): AsyncGenerator<SyncEvent> {
-  yield { type: "status", label: "Opening the sheet" };
-  const opened = await openPortfolioSpreadsheet(undefined, options);
-  if (!opened.ok) {
-    yield { type: "error", message: SYNC_ERROR_MESSAGES[opened.error] };
-    return;
-  }
-  const run = await beginSheetRun(actor, opened.value.spreadsheetId);
-  if (!run) {
-    yield { type: "error", message: SYNC_ERROR_MESSAGES.already_running, code: "already_running" };
-    return;
-  }
-  log.info("sheet sync started", { actor, runId: run.id });
-  const reading = `Reading “${opened.value.title?.trim() ?? "the sheet"}”`;
-  yield { type: "status", label: reading };
-  const progress = runProgressRecorder(run);
-  progress.record({ done: 0, total: 0, label: reading }, { force: true });
-
-  yield* eventsOf<SyncEvent>(async (emit) => {
-    try {
-      const report = await runSheetImport({
-        book: opened.value.book,
-        decisions: await loadSavedDecisions(),
-        dryRun: false,
-        log,
-        claude: options.claude,
-        onProgress: (step) => {
-          emit({ type: "progress", ...step });
-          progress.record({ done: step.done, total: step.total, label: step.name });
-        },
-      });
-      await progress.settled();
-      if (!report.ok) {
-        await endSheetRun(run, { error: SYNC_ERROR_MESSAGES.missing_tab });
-        emit({ type: "error", message: SYNC_ERROR_MESSAGES.missing_tab });
-        return;
-      }
-      const summary = await endSheetRun(run, { report: report.value });
-      log.info("sheet sync finished", { actor, runId: run.id });
-      if (summary) emit({ type: "done", summary });
-    } catch (error) {
-      log.error("sheet sync failed", { actor, runId: run.id, error });
-      await progress.settled();
-      await endSheetRun(run, { error: "Unexpected error; see the server logs." }).catch((closeError: unknown) =>
-        log.error("couldn't close the failed sheet run", { runId: run.id, error: closeError }),
-      );
-      emit({ type: "error", message: "The import stopped with an unexpected error. Rows saved before it stay saved; run it again to finish." });
+  let handedOff = false;
+  try {
+    yield { type: "status", label: "Opening the sheet" };
+    const opened = await openPortfolioSpreadsheet(undefined, options);
+    if (!opened.ok) {
+      yield { type: "error", message: SYNC_ERROR_MESSAGES[opened.error] };
+      return;
     }
-  });
+    const run = await beginSheetRun(actor, opened.value.spreadsheetId);
+    if (!run) {
+      yield { type: "error", message: SYNC_ERROR_MESSAGES.already_running, code: "already_running" };
+      return;
+    }
+    handedOff = true;
+    yield* eventsOf<SyncEvent>((emit) => importInto(run, opened.value.book, opened.value.title, actor, options, emit));
+  } finally {
+    if (!handedOff) options.onWritesDone?.();
+  }
+}
+
+async function importInto(
+  run: SheetImportRun,
+  book: SheetImportOptions["book"],
+  title: string | undefined,
+  actor: string,
+  options: SyncOptions,
+  emit: (event: SyncEvent) => void,
+): Promise<void> {
+  const progress = runProgressRecorder(run);
+  try {
+    log.info("sheet sync started", { actor, runId: run.id });
+    const reading = `Reading “${title?.trim() ?? "the sheet"}”`;
+    emit({ type: "status", label: reading });
+    progress.record({ done: 0, total: 0, label: reading }, { force: true });
+
+    const report = await runSheetImport({
+      book,
+      decisions: await loadSavedDecisions(),
+      dryRun: false,
+      log,
+      claude: options.claude,
+      onProgress: (step) => {
+        emit({ type: "progress", ...step });
+        progress.record({ done: step.done, total: step.total, label: step.name });
+      },
+    });
+    await progress.settled();
+    if (!report.ok) {
+      await endSheetRun(run, { error: SYNC_ERROR_MESSAGES.missing_tab });
+      emit({ type: "error", message: SYNC_ERROR_MESSAGES.missing_tab });
+      return;
+    }
+    const summary = await endSheetRun(run, { report: report.value });
+    log.info("sheet sync finished", { actor, runId: run.id });
+    if (summary) emit({ type: "done", summary });
+  } catch (error) {
+    log.error("sheet sync failed", { actor, runId: run.id, error });
+    await progress.settled();
+    await endSheetRun(run, { error: "Unexpected error; see the server logs." }).catch((closeError: unknown) =>
+      log.error("couldn't close the failed sheet run", { runId: run.id, error: closeError }),
+    );
+    emit({ type: "error", message: "The import stopped with an unexpected error. Rows saved before it stay saved; run it again to finish." });
+  } finally {
+    options.onWritesDone?.();
+  }
 }
 
 /** The latest run's state, for a tab following an import (possibly one it didn't start). */

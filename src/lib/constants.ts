@@ -294,6 +294,22 @@ export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
  * Progress is saved at most once per progressWriteMs, and a tab following a run it
  * didn't start asks for it every pollMs.
  */
+/**
+ * The shared library data pages cache (projects, people, tags, visuals). Writes
+ * made through the app clear their tag at once; the 5-minute ceiling covers
+ * writes that can't reach this server's cache: the CLI imports and other
+ * servers (staging) on the same database. `stale` is how long a browser reuses
+ * a page before asking again.
+ */
+export const LIBRARY_CACHE_TAGS = {
+  projects: "library:projects",
+  people: "library:people",
+  tags: "library:tags",
+  visuals: "library:visuals",
+} as const;
+export type LibraryCacheTag = keyof typeof LIBRARY_CACHE_TAGS;
+export const LIBRARY_CACHE_LIFE = { stale: 30, revalidate: 300, expire: 300 } as const;
+
 export const SHEET_SYNC = { staleAfterMs: 30 * 60_000, perMinute: 4, progressWriteMs: 1000, pollMs: 2000 } as const;
 /** Questions one person can ask in any 24 hours: a cost ceiling no real working day reaches. */
 export const ASK_DAILY_LIMIT = 200;

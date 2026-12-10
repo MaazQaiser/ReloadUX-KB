@@ -3,10 +3,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { readNdjson } from "@/lib/ndjson";
 import type { User } from "@/schemas/user";
 import * as auth from "@/server/auth";
+import * as cache from "@/server/cache/invalidate";
 import * as sync from "@/server/services/sheet-sync";
 import { GET, POST } from "./route";
 
 vi.mock("@/server/auth");
+vi.mock("@/server/cache/invalidate");
+// after() needs a live Next request; here it just records the callback so a test can run it.
+const afterCallbacks: (() => Promise<void> | void)[] = [];
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/server")>()),
+  after: (callback: () => Promise<void> | void) => {
+    afterCallbacks.push(callback);
+  },
+}));
 vi.mock("@/server/services/sheet-sync");
 
 const ORIGIN = "http://localhost:3000";
@@ -17,6 +27,7 @@ let adminNumber = 0;
 
 beforeEach(() => {
   vi.resetAllMocks();
+  afterCallbacks.length = 0;
   // A fresh admin each test, so the per-admin rate limit starts empty.
   adminNumber += 1;
   const admin = { id: `64b7f0c2a1b2c3d4e5f6${String(adminNumber).padStart(4, "0")}`, role: "admin" } as User;
@@ -54,6 +65,23 @@ describe("POST /api/google/import", () => {
       { type: "status", label: "Opening the sheet" },
       { type: "progress", done: 1, total: 1, name: "Vocable" },
     ]);
+  });
+
+  it("clears the cached library only once the import's writes are done", async () => {
+    let writesDone: (() => void) | undefined;
+    vi.mocked(sync.streamSheetSync).mockImplementation(async function* (_actor, options) {
+      writesDone = options?.onWritesDone;
+      yield { type: "status", label: "Opening the sheet" };
+    });
+    await post();
+    const cleared = afterCallbacks[0]?.();
+    await Promise.resolve();
+    expect(cache.libraryChanged).not.toHaveBeenCalled();
+
+    writesDone?.();
+    await cleared;
+
+    expect(cache.libraryChanged).toHaveBeenCalledWith("projects", "people");
   });
 
   it("limits how often one admin can start an import", async () => {

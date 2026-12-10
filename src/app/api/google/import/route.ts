@@ -1,9 +1,10 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { SHEET_SYNC } from "@/lib/constants";
 import { toNdjsonStream } from "@/lib/ndjson";
 import { createRateLimiter, retryAfterSeconds } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/safe-redirect";
 import { requireApiRole, type ApiAuthError } from "@/server/auth";
+import { libraryChanged } from "@/server/cache/invalidate";
 import { getSheetRunStatus, streamSheetSync } from "@/server/services/sheet-sync";
 
 const STATUS: Record<ApiAuthError, number> = { unauthenticated: 401, forbidden: 403 };
@@ -27,7 +28,17 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "rate_limited" }, { status: 429, headers: { "retry-after": String(retryAfterSeconds(limit.retryAfterMs)) } });
   }
 
-  return new Response(toNdjsonStream(streamSheetSync(auth.value.id)), {
+  // The import outlives the stream when the browser leaves, so clear the cached library once its writes are done, not when the response ends.
+  let writesDone: () => void = () => {};
+  const finished = new Promise<void>((resolve) => {
+    writesDone = resolve;
+  });
+  after(async () => {
+    await finished;
+    libraryChanged("projects", "people");
+  });
+
+  return new Response(toNdjsonStream(streamSheetSync(auth.value.id, { onWritesDone: () => writesDone() })), {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
   });
 }
