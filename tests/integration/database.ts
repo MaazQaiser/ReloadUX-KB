@@ -12,6 +12,8 @@ import {
   projectDesigners,
   projects,
   projectTeam,
+  sheetImportRuns,
+  sheetMatchDecisions,
   tagValues,
   users,
   verifiedAnswers,
@@ -19,6 +21,8 @@ import {
 } from "@/server/db/schema";
 
 const TABLES = [
+  sheetImportRuns,
+  sheetMatchDecisions,
   notionImportItems,
   notionConnections,
   googleConnections,

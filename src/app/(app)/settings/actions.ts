@@ -8,6 +8,8 @@ import { userRoleSchema } from "@/schemas/tags";
 import { requireRole } from "@/server/auth";
 import { disconnectGoogle } from "@/server/services/google-connection";
 import { clearGoogleSpreadsheet, saveGoogleSpreadsheet, type SaveSpreadsheetError } from "@/server/services/google-sheet-source";
+import { previewSheetSync, saveSheetDecisions, SYNC_ERROR_MESSAGES } from "@/server/services/sheet-sync";
+import type { SyncPreview } from "@/schemas/sheet-sync";
 import { disconnectNotion } from "@/server/services/notion-connection";
 import { addTagValue } from "@/server/services/tags";
 import { changeUserRole } from "@/server/services/users";
@@ -131,4 +133,43 @@ export async function clearGoogleSpreadsheetAction(_previous: RoleFormState, for
   if (!result.ok) return { ok: false, message: SAVE_SPREADSHEET_MESSAGES.connection_not_found };
   revalidatePath("/settings");
   return { ok: true, message: "Removed. Save a sheet again before the next import." };
+}
+
+export type PreviewState = { ok: true; preview: SyncPreview } | { ok: false; message: string };
+
+/** What an import would do now; reads the sheet but writes nothing. */
+export async function previewSheetSyncAction(): Promise<PreviewState> {
+  await requireRole("admin");
+  const result = await previewSheetSync();
+  return result.ok ? { ok: true, preview: result.value } : { ok: false, message: SYNC_ERROR_MESSAGES[result.error] };
+}
+
+// The form sends every choice as JSON in one field; text that isn't JSON is an invalid form, not an error to log.
+const decisionsFormSchema = z
+  .string()
+  .max(200_000)
+  .transform((text, context) => {
+    try {
+      return JSON.parse(text) as unknown;
+    } catch {
+      context.addIssue({ code: "custom", message: "not JSON" });
+      return z.NEVER;
+    }
+  });
+
+/** Saves the decisions for unmatched sheet rows. */
+export async function saveSheetDecisionsAction(_previous: RoleFormState, formData: FormData): Promise<RoleFormState> {
+  const admin = await requireRole("admin");
+  const raw = decisionsFormSchema.safeParse(formData.get("decisions"));
+
+  const result = await saveSheetDecisions(admin.id, raw.success ? raw.data : null);
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: result.error === "unknown_project" ? "One of the chosen projects no longer exists. Preview again." : "Those choices couldn't be read. Preview again.",
+    };
+  }
+  revalidatePath("/settings");
+  const { saved, cleared } = result.value;
+  return { ok: true, message: `Saved ${saved} decision${saved === 1 ? "" : "s"}${cleared > 0 ? `, cleared ${cleared}` : ""}. Preview again to see the effect.` };
 }

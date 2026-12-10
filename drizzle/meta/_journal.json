@@ -71,6 +71,13 @@
       "when": 1796898953615,
       "tag": "0009_google-spreadsheet",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796899610937,
+      "tag": "0010_sheet-sync",
+      "breakpoints": true
     }
   ]
 }

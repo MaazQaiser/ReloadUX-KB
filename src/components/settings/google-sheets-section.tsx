@@ -2,10 +2,12 @@ import { DetailSection } from "@/components/project-detail/section";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { GoogleConnectOutcome } from "@/lib/constants";
+import type { SheetImportRun } from "@/schemas/sheet-sync";
 import { formatDate } from "@/lib/format";
 import type { GoogleStatus } from "@/server/services/google-connection";
 import { DisconnectGoogleForm } from "./disconnect-google-form";
 import { GoogleSpreadsheetForm } from "./google-spreadsheet-form";
+import { SheetSyncPanel } from "./sheet-sync-panel";
 
 const OUTCOME_MESSAGES: Record<GoogleConnectOutcome, { ok: boolean; text: string }> = {
   connected: { ok: true, text: "Google Sheets is connected. The import can read the sheets this account can open." },
@@ -19,7 +21,15 @@ const OUTCOME_MESSAGES: Record<GoogleConnectOutcome, { ok: boolean; text: string
   not_configured: { ok: false, text: "Google Sheets isn't set up on the server yet." },
 };
 
-export function GoogleSheetsSection({ status, outcome }: { status: GoogleStatus; outcome?: GoogleConnectOutcome }) {
+export function GoogleSheetsSection({
+  status,
+  outcome,
+  lastRun,
+}: {
+  status: GoogleStatus;
+  outcome?: GoogleConnectOutcome;
+  lastRun: SheetImportRun | null;
+}) {
   const message = outcome ? OUTCOME_MESSAGES[outcome] : undefined;
   return (
     <DetailSection title="Google Sheets">
@@ -73,6 +83,7 @@ export function GoogleSheetsSection({ status, outcome }: { status: GoogleStatus;
               ))}
             </ul>
           )}
+          {status.connections.some((connection) => connection.spreadsheet_id) && <SheetSyncPanel lastRun={lastRun} />}
           <div>
             <Button asChild size="sm">
               {/* A plain link, not next/link: this leaves the app for Google and must not be prefetched. */}

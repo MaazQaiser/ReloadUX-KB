@@ -51,14 +51,15 @@ async function clientFor(actor: string, connectionId: string | undefined, option
 export async function openPortfolioSpreadsheet(
   spreadsheetId?: string,
   options: Options = {},
-): Promise<Result<{ title?: string; book: SheetBook }, GoogleSheetSourceError>> {
+): Promise<Result<{ spreadsheetId: string; title?: string; book: SheetBook }, GoogleSheetSourceError>> {
   const saved = spreadsheetId ? null : await findSavedGoogleSpreadsheet();
   const sheetId = spreadsheetId ?? saved?.spreadsheetId;
   if (!sheetId) return err("no_spreadsheet");
 
   const client = await clientFor(ACTOR, saved?.connectionId, options);
   if (!client.ok) return client;
-  return readSheets(() => loadGoogleBook(client.value, sheetId, [SHEET_TABS.portfolio.name, SHEET_TABS.form.name]));
+  const loaded = await readSheets(() => loadGoogleBook(client.value, sheetId, [SHEET_TABS.portfolio.name, SHEET_TABS.form.name]));
+  return loaded.ok ? ok({ spreadsheetId: sheetId, ...loaded.value }) : loaded;
 }
 
 /**

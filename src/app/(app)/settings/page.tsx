@@ -17,6 +17,7 @@ import { GOOGLE_CONNECT_OUTCOMES, NOTION_CONNECT_OUTCOMES } from "@/lib/constant
 import { requireRole } from "@/server/auth";
 import { getLibraryHealth } from "@/server/services/analytics";
 import { getGoogleStatus } from "@/server/services/google-connection";
+import { getSheetSyncStatus } from "@/server/services/sheet-sync";
 import { getAskAnalytics } from "@/server/services/learning";
 import { getNotionStatus } from "@/server/services/notion-connection";
 import { getTagCatalog } from "@/server/services/tags";
@@ -46,19 +47,20 @@ export default function SettingsPage({ searchParams }: { searchParams: SearchPar
 
 async function SettingsView({ searchParams }: { searchParams: SearchParams }) {
   await requireRole("admin");
-  const [health, ask, catalog, notion, google, params] = await Promise.all([
+  const [health, ask, catalog, notion, google, sync, params] = await Promise.all([
     getLibraryHealth(),
     getAskAnalytics(),
     getTagCatalog(),
     getNotionStatus(),
     getGoogleStatus(),
+    getSheetSyncStatus(),
     searchParams,
   ]);
   return (
     <div className="flex flex-col gap-12">
       <IntegrationsSection integrations={getIntegrations()} />
       <NotionSection status={notion} outcome={notionOutcomeSchema.parse(params.notion)} />
-      <GoogleSheetsSection status={google} outcome={googleOutcomeSchema.parse(params.google)} />
+      <GoogleSheetsSection status={google} outcome={googleOutcomeSchema.parse(params.google)} lastRun={sync.latestRun} />
       <LibraryHealthSection health={health} ask={ask} />
       <TagListsSection catalog={catalog} />
       <EvalSection />

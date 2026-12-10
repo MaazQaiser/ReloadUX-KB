@@ -381,3 +381,45 @@ export const googleConnections = pgTable(
   },
   (table) => [uniqueIndex("google_connections_account_unique").on(table.google_account_id)],
 );
+
+/**
+ * Each real (not preview) run of the sheet import, from Settings or the CLI:
+ * who started it, how it ended and its counts, so Settings can show "last
+ * synced". The partial unique index lets only one run be "running" at a time.
+ */
+export const sheetImportRuns = pgTable(
+  "sheet_import_runs",
+  {
+    id: id(),
+    spreadsheet_id: text("spreadsheet_id"),
+    // A user id, or system:<name> for the CLI.
+    started_by: text("started_by").notNull(),
+    started_at: timestamp("started_at", { withTimezone: true }).notNull(),
+    finished_at: timestamp("finished_at", { withTimezone: true }),
+    // running | succeeded | failed
+    status: text("status").notNull(),
+    summary: jsonb("summary").$type<Record<string, unknown>>(),
+    error: text("error"),
+  },
+  (table) => [
+    index("sheet_import_runs_started").on(table.started_at),
+    uniqueIndex("sheet_import_runs_one_running").on(table.status).where(sql`${table.status} = 'running'`),
+  ],
+);
+
+/**
+ * What an editor decided for a sheet row whose name didn't match a project
+ * exactly: an existing project's slug, "new" or "skip". Kept so every sync
+ * remembers it; the CLI's decisions file can still override.
+ */
+export const sheetMatchDecisions = pgTable(
+  "sheet_match_decisions",
+  {
+    id: id(),
+    sheet_name: text("sheet_name").notNull(),
+    choice: text("choice").notNull(),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("sheet_match_decisions_name_unique").on(table.sheet_name)],
+);

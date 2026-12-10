@@ -32,6 +32,8 @@ export interface SheetImportOptions {
   /** Reads everything and reports what would change; no Claude calls, no writes. */
   dryRun: boolean;
   log: Logger;
+  /** Called after each sheet row, for a progress bar. */
+  onProgress?: (progress: { done: number; total: number; name: string }) => void;
   /** Injected in tests. */
   claude?: Anthropic | null;
   now?: () => Date;
@@ -224,7 +226,8 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     people: { created: [], wouldCreate: [], ambiguous: [] },
   };
 
-  for (const sheet of read.value.projects) {
+  const total = read.value.projects.length;
+  for (const [index, sheet] of read.value.projects.entries()) {
     try {
       await importRow(sheet);
     } catch (error) {
@@ -242,6 +245,7 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
         reason: "Unexpected error; see the logs.",
       });
     }
+    options.onProgress?.({ done: index + 1, total, name: sheet.name });
   }
 
   async function importRow(sheet: SheetProject): Promise<void> {

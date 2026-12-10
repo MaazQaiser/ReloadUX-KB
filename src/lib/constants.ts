@@ -287,6 +287,12 @@ export const MAX_QUESTION_LENGTH = 1000;
 
 /** Questions one person can ask per minute (CLAUDE.md: rate limit the agent per user). */
 export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
+
+/**
+ * The sheet import from Settings. A run "running" longer than staleAfterMs is
+ * taken to have died with the server; preview and import are each limited per admin.
+ */
+export const SHEET_SYNC = { staleAfterMs: 30 * 60_000, perMinute: 4 } as const;
 /** Questions one person can ask in any 24 hours: a cost ceiling no real working day reaches. */
 export const ASK_DAILY_LIMIT = 200;
 /** Header on a 429 that says the daily limit, not the per-minute one, was hit. */

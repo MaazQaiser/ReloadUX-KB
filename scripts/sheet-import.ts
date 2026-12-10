@@ -8,7 +8,9 @@ import { matchDecisionsSchema, type MatchDecisions } from "@/server/sheets/match
 import { loadWorkbook, type SheetBook } from "@/server/sheets/workbook";
 import { openPortfolioSpreadsheet, type GoogleSheetSourceError } from "@/server/services/google-sheet-source";
 import { runSheetImport, type SheetImportReport } from "@/server/services/sheet-import";
+import { beginSheetRun, endSheetRun, loadSavedDecisions } from "@/server/services/sheet-sync";
 
+const ACTOR = "system:sheet-import";
 const log = logger.child({ script: "sheet-import" });
 
 /** Read when nothing else is given and no sheet is saved in Settings, as before the Google connection. */
@@ -143,21 +145,29 @@ async function main(): Promise<number> {
     return 1;
   }
   const args = parsed.data;
-  const decisions = readDecisions(args.decisions);
-  if (!decisions) return 1;
+  const fileDecisions = readDecisions(args.decisions);
+  if (!fileDecisions) return 1;
+  // Decisions saved in Settings, with the file's winning where both name a row.
+  const decisions = { ...(await loadSavedDecisions()), ...fileDecisions };
   const book = await openBook(args);
   if (!book) return 1;
 
-  const result = await runSheetImport({
-    book,
-    decisions,
-    dryRun: args["dry-run"],
-    log,
+  // A real run takes the same lock as Settings, so the two never write at once.
+  const run = args["dry-run"] ? null : await beginSheetRun(ACTOR);
+  if (!args["dry-run"] && !run) {
+    log.error("an import is already running (from Settings or another terminal); try again when it finishes");
+    return 1;
+  }
+  const result = await runSheetImport({ book, decisions, dryRun: args["dry-run"], log }).catch(async (error: unknown) => {
+    if (run) await endSheetRun(run, { error: "The CLI import stopped with an unexpected error." });
+    throw error;
   });
   if (!result.ok) {
+    if (run) await endSheetRun(run, { error: "The sheet has no portfolio tab." });
     log.error('the sheet has no "2022-2026" tab');
     return 1;
   }
+  if (run) await endSheetRun(run, { report: result.value });
   writeFileSync(args.report, toMarkdown(result.value, args["dry-run"]));
   const { value } = result;
   const count = (status: string) => [...value.enriched, ...value.created].filter((item) => item.status === status).length;
