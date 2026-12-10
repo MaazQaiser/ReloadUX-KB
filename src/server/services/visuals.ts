@@ -1,5 +1,5 @@
 import "server-only";
-import { detectImageKind, IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/image-type";
+import { detectImageKind, IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_IMAGE_MB } from "@/lib/image-type";
 import { err, ok, toValidationIssues, type Result } from "@/lib/result";
 import type { Link } from "@/schemas/common";
 import type { Project } from "@/schemas/project";
@@ -85,7 +85,7 @@ export async function uploadVisuals(
   const outcomes: UploadOutcome[] = [];
   for (const file of files) {
     if (file.bytes.byteLength > MAX_IMAGE_BYTES) {
-      outcomes.push({ name: file.name, ok: false, reason: "is over 10 MB" });
+      outcomes.push({ name: file.name, ok: false, reason: `is over ${MAX_IMAGE_MB} MB` });
       continue;
     }
     const kind = detectImageKind(file.bytes);

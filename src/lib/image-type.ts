@@ -7,7 +7,13 @@ export const IMAGE_TYPES = {
 
 export type ImageKind = keyof typeof IMAGE_TYPES;
 
-export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+/**
+ * Vercel refuses request bodies over 4.5 MB, so each screenshot goes up in its
+ * own request and stays under 4 MB to leave room for the form around it.
+ */
+export const MAX_IMAGE_MB = 4;
+export const MAX_IMAGE_BYTES = MAX_IMAGE_MB * 1024 * 1024;
+export const MAX_UPLOAD_REQUEST_BYTES = 4.5 * 1024 * 1024;
 
 const startsWith = (bytes: Uint8Array, signature: number[], offset = 0) =>
   signature.every((byte, index) => bytes[offset + index] === byte);
