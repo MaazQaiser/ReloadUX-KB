@@ -1,5 +1,6 @@
 import "server-only";
-import { and, asc, count, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, gte, isNotNull, sql } from "drizzle-orm";
+import { CACHE_TOOL } from "@/lib/constants";
 import { normalizeQuestion } from "@/lib/normalize-question";
 import { getDb } from "@/server/db/client";
 import { conversations } from "@/server/db/schema";
@@ -22,18 +23,36 @@ export async function insertConversation(turn: NewConversation): Promise<void> {
 const normalizedQuestion = sql`regexp_replace(lower(trim(${conversations.question})), '\\s+', ' ', 'g')`;
 
 /**
- * The last saved answer for this exact question (any chat). Thumbs-up turns
- * are preferred so useful replies are what repeat visitors see.
+ * The last saved answer for this exact question (any chat), as first written:
+ * replays are skipped so an answer's age is its real age. Thumbs-up turns are
+ * preferred. Nothing is returned once the asker marked that answer, or any
+ * later turn of the same question, as wrong. Preview answers are left out
+ * when the agent is answering, so a rule-based reply from an outage doesn't
+ * outlive it.
  */
 export async function findCachedAnswer(
   userId: string,
   question: string,
+  { includePreview }: { includePreview: boolean },
 ): Promise<{ answer: StoredAnswer; preview: boolean; createdAt: Date } | null> {
   const needle = normalizeQuestion(question);
+  const sameQuestion = and(eq(conversations.user_id, userId), sql`${normalizedQuestion} = ${needle}`);
+  const [down] = await (await getDb())
+    .select({ at: sql<Date | null>`max(${conversations.created_at})`.mapWith((value) => (value ? new Date(value) : null)) })
+    .from(conversations)
+    .where(and(sameQuestion, sql`${conversations.feedback}->>'rating' = 'down'`));
   const [row] = await (await getDb())
     .select({ answer: conversations.answer, preview: conversations.preview, createdAt: conversations.created_at })
     .from(conversations)
-    .where(and(eq(conversations.user_id, userId), isNotNull(conversations.answer), sql`${normalizedQuestion} = ${needle}`))
+    .where(
+      and(
+        sameQuestion,
+        isNotNull(conversations.answer),
+        sql`not (${CACHE_TOOL} = any(${conversations.tools_called}))`,
+        includePreview ? undefined : eq(conversations.preview, false),
+        down?.at ? gt(conversations.created_at, down.at) : undefined,
+      ),
+    )
     .orderBy(
       sql`case when ${conversations.feedback}->>'rating' = 'up' then 0 else 1 end`,
       desc(conversations.created_at),

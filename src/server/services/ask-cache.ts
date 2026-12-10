@@ -1,4 +1,5 @@
 import "server-only";
+import { CACHE_TOOL } from "@/lib/constants";
 import type { AskEvent } from "@/schemas/answer";
 import type { StoredAnswer } from "@/schemas/chat";
 import type { User } from "@/schemas/user";
@@ -22,7 +23,7 @@ export async function* streamCachedAnswer(
     question,
     verdict: answer.verdict,
     project_slugs: answer.records.map((record) => record.slug),
-    tools_called: ["cache"],
+    tools_called: [CACHE_TOOL],
     latency_ms: Date.now() - startedAt,
     preview,
     chat_id: chatId,
