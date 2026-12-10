@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { previewSheetSyncAction, type PreviewState } from "@/app/(app)/settings/actions";
 import { Button } from "@/components/ui/button";
 import type { SheetImportRun, SyncSummary } from "@/schemas/sheet-sync";
@@ -39,6 +39,7 @@ function LastRun({ run }: { run: SheetImportRun | null }) {
     <p className="text-sm text-muted-foreground">
       Last synced {timeOf(run.finished_at ?? run.started_at)}
       {run.summary ? `: ${summaryLine(run.summary, false)}` : ""}
+      {run.summary && run.summary.needsDecision > 0 ? ". Preview to choose for the rows waiting." : ""}
     </p>
   );
 }
@@ -75,6 +76,12 @@ export function SheetSyncPanel({ lastRun }: { lastRun: SheetImportRun | null }) 
   }, []);
   const refresh = useCallback(() => router.refresh(), [router]);
   const { state, start } = useSheetImport(refresh);
+
+  // Rows still waiting after an import can only be imported once someone decides, so open the choices straight away.
+  const waitingAfterImport = state.phase === "done" ? state.summary.needsDecision : 0;
+  useEffect(() => {
+    if (waitingAfterImport > 0) runPreview();
+  }, [waitingAfterImport, runPreview]);
 
   const running = state.phase === "running" || lastRun?.status === "running";
   const imported = lastRun?.status === "succeeded";
@@ -115,6 +122,12 @@ export function SheetSyncPanel({ lastRun }: { lastRun: SheetImportRun | null }) 
         <div role="status" className="flex flex-col gap-1">
           <p className="text-sm">Done: {summaryLine(state.summary, false)}.</p>
           {state.summary.created > 0 && <p className="text-xs text-muted-foreground">New projects are drafts: approve them under Projects → Drafts to show them in Ask.</p>}
+          {state.summary.needsDecision > 0 && (
+            <p className="text-xs">
+              {plural(state.summary.needsDecision, "row")} didn&apos;t match a project and {state.summary.needsDecision === 1 ? "was" : "were"} left out: choose
+              for each below, save, then Sync again.
+            </p>
+          )}
           <Failures summary={state.summary} />
         </div>
       )}
