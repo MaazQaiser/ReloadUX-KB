@@ -228,10 +228,23 @@ export const conversations = pgTable(
   (table) => [
     uniqueIndex("conversations_turn_id_unique").on(table.turn_id),
     index("conversations_created_at").on(table.created_at),
-    // The per-user rate limit counts each person's recent turns on every question.
+    // Each person's recent turns: saved-answer lookups and history.
     index("conversations_user_created").on(table.user_id, table.created_at),
     index("conversations_chat_created").on(table.chat_id, table.created_at),
   ],
+);
+
+// One row per question let through, written before any work starts, so the
+// per-user Ask limit holds under parallel or abandoned requests. Rows older
+// than a day are pruned as new ones are written.
+export const askReservations = pgTable(
+  "ask_reservations",
+  {
+    id: id(),
+    user_id: text("user_id").notNull(),
+    at: timestamp("at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("ask_reservations_user_at").on(table.user_id, table.at)],
 );
 
 export const knowledgeGaps = pgTable(

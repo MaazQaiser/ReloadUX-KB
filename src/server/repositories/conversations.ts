@@ -44,18 +44,6 @@ export async function findCachedAnswer(
   return parsed.success ? { answer: parsed.data, preview: row.preview, createdAt: row.createdAt } : null;
 }
 
-/**
- * How many questions someone has asked since a moment, and when the oldest of
- * them was; every turn is logged, so this counts across all server instances.
- */
-export async function countTurnsSince(userId: string, since: Date): Promise<{ count: number; oldest: Date | null }> {
-  const [row] = await (await getDb())
-    .select({ count: count(), oldest: sql<Date | null>`min(${conversations.created_at})` })
-    .from(conversations)
-    .where(and(eq(conversations.user_id, userId), gte(conversations.created_at, since)));
-  return { count: row?.count ?? 0, oldest: row?.oldest ? new Date(row.oldest) : null };
-}
-
 /** A saved chat's turns, oldest first. Scoped to the owner too, so a chat id alone never reads anyone else's turns. */
 export async function listChatTurns(chatId: string, userId: string): Promise<Conversation[]> {
   const rows = await (await getDb())
