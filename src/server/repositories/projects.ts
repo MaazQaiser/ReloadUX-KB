@@ -172,6 +172,7 @@ export function toCondition(filters: ProjectFilters): SQL | undefined {
   if (filters.ai_feature) conditions.push(arrayContains(projects.ai_features, [filters.ai_feature]));
   if (filters.flow) conditions.push(arrayContains(projects.flows, [filters.flow]));
   if (filters.business_model) conditions.push(arrayContains(projects.business_model, [filters.business_model]));
+  if (filters.source) conditions.push(eq(projects.source, filters.source));
   if (filters.designer) {
     const designer = filters.designer;
     conditions.push(

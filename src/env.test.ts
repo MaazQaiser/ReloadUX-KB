@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ASK_RATE_LIMIT } from "@/lib/constants";
-import { askUsesAgent, EnvError, parseAiConfig, parseAskRateLimit, parseAuthConfig, parseIntegrations, parseNotionConfig, parseServerEnv } from "./env";
+import { askUsesAgent, EnvError, parseAiConfig, parseAskRateLimit, parseAuthConfig, parseGoogleConfig, parseIntegrations, parseNotionConfig, parseServerEnv } from "./env";
 
 const valid = {
   DATABASE_URL: "postgres://reloadux:s3cret@127.0.0.1:5433/reloadux",
@@ -176,6 +176,40 @@ describe("parseNotionConfig", () => {
   it("refuses an encryption key that isn't 32 bytes", () => {
     const failure = () => parseNotionConfig({ ...notion, NOTION_TOKEN_ENCRYPTION_KEY: Buffer.alloc(16).toString("base64") });
     expect(failure).toThrow(/NOTION_TOKEN_ENCRYPTION_KEY: must be 32 bytes/);
+  });
+});
+
+describe("parseGoogleConfig", () => {
+  const key = Buffer.alloc(32, 9).toString("base64");
+  const google = {
+    GOOGLE_OAUTH_CLIENT_ID: "123-abc.apps.googleusercontent.com",
+    GOOGLE_OAUTH_CLIENT_SECRET: "secret-value-789",
+    GOOGLE_TOKEN_ENCRYPTION_KEY: key,
+    APP_URL: "http://localhost:3000/",
+  };
+
+  it("is not configured when no Google variable is set, even with APP_URL for Notion", () => {
+    expect(parseGoogleConfig({})).toBeNull();
+    expect(parseGoogleConfig({ GOOGLE_OAUTH_CLIENT_ID: "", APP_URL: "http://localhost:3000" })).toBeNull();
+  });
+
+  it("builds the redirect URI from APP_URL and decodes the key", () => {
+    const config = parseGoogleConfig(google);
+    expect(config).toMatchObject({ clientId: "123-abc.apps.googleusercontent.com", redirectUri: "http://localhost:3000/api/google/callback" });
+    expect(config?.encryptionKey.length).toBe(32);
+  });
+
+  it("throws on a partial setup, naming what's missing without echoing secrets", () => {
+    const failure = () => parseGoogleConfig({ ...google, GOOGLE_OAUTH_CLIENT_SECRET: "", APP_URL: undefined });
+    expect(failure).toThrow(EnvError);
+    expect(failure).toThrow(/GOOGLE_OAUTH_CLIENT_SECRET: is required/);
+    expect(failure).toThrow(/APP_URL: is required/);
+    expect(failure).not.toThrow(/123-abc/);
+  });
+
+  it("refuses an encryption key that isn't 32 bytes", () => {
+    const failure = () => parseGoogleConfig({ ...google, GOOGLE_TOKEN_ENCRYPTION_KEY: Buffer.alloc(16).toString("base64") });
+    expect(failure).toThrow(/GOOGLE_TOKEN_ENCRYPTION_KEY: must be 32 bytes/);
   });
 });
 

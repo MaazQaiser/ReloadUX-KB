@@ -165,7 +165,7 @@ The agent improves through its data and feedback, not by retraining the model, a
 
 Migration is a one-time, AI-assisted import with human review, after which the team stops editing project data in Notion.
 
-1. **Connect:** an admin clicks Connect Notion in Settings and approves the app in Notion (OAuth), choosing the project pages and databases it may read; create a Google Cloud service account and share the sheets with its email.
+1. **Connect:** an admin clicks Connect Notion in Settings and approves the app in Notion (OAuth), choosing the project pages and databases it may read; then clicks Connect Google Sheets and approves read-only Sheets access with a Google account that can open the portfolio sheet (OAuth).
 2. **Export raw:** a script pulls every Notion page (blocks to markdown, properties as JSON) and every sheet row into a staging collection, untouched.
 3. **Group:** Claude clusters staging items by project, since one project may have a Notion page, a sheet row and a case study page on the site.
 4. **Extract:** for each project, Claude fills the data model from all its sources, marks each field with the source it came from, and flags conflicts (two different delivery dates).
@@ -211,7 +211,7 @@ Build in six phases of roughly one week each, shipping something usable from pha
 - [ ] Google Drive folder with one subfolder per project for the screenshot collection
 - [ ] Notion OAuth connection (client id and secret, redirect URI registered), then Connect Notion in Settings
 - [ ] Firebase project (same Google Cloud project) with Google sign-in enabled, plus a Firebase Admin service account key
-- [ ] Google Cloud service account for Sheets
+- [ ] Google OAuth client (Sheets API enabled, client id and secret, redirect URI registered), then Connect Google Sheets in Settings
 - [ ] Vercel project for hosting, plus a cron for weekly jobs
 - [ ] GitHub repo with SPEC.md and CLAUDE.md
 
@@ -255,3 +255,4 @@ Decisions made after the original spec, approved by the project owner.
 | 2026-11-24 | **Short answers** (prompt system-v3). The answer text is two to four short sentences, usually under 60 words; the project cards carry the details, links and people. Lists give the count and names only. An answer over **120 words** (`AI_CONFIG.agent.maxAnswerWords`) is sent back once to be cut down; if the second try is still long (a long list of names), it is accepted rather than failing. Short applies to the text, not the search. The eval reports answer length (median and longest). |
 | 2026-11-24 | The Claude agent answers **"have we done X?" questions in the brief voice** (prompt system-v4) of `docs/voice/answer-persona.md`, as the preview already does: a bold headline with the count and names, then up to three labelled lines (**Where to start.**, **Who to ask.**, **Worth knowing.**). Detail, list and count answers lead with a bold headline too. To support this, every project summary a tool returns carries `record_has` (the story, results in numbers, a client quote, screens: the same rule as the preview), and `search_projects` returns each result's lead designer. Answers stay short (usually under 70 words; the 120-word limit is unchanged). The eval gains a `brief` format check on match, partly and no cases, plus cases for the education NDA brief, a former lead designer and results that aren't recorded. |
 | 2026-11-24 | The Ask agent runs on **Claude Haiku 5.5** (effort medium), for speed and cost; this supersedes the model in the 2026-10-27 entry. Haiku 5.5 has no server-side refusal fallback, so a declined request ends the turn with the friendly "refused" message. The Notion import stays on Claude Opus 5.5 with its fallback. |
+| 2026-12-09 | Google Sheets is read through an **OAuth connection**, like Notion, instead of a Google Cloud service account: an admin connects a Google account in Settings (read-only Sheets scope plus `openid email`, offline access), its tokens are stored encrypted in `google_connections` with their own `GOOGLE_TOKEN_ENCRYPTION_KEY`, and `pnpm sheets:import --spreadsheet <id>` reads the portfolio sheet with it. `--file <xlsx>` keeps working. Supersedes the "Google Cloud service account for Sheets" checklist item. |

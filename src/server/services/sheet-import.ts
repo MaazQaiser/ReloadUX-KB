@@ -13,7 +13,7 @@ import { findProjectBySlug, findProjectStateBySlug, listAllVisibleProjects, list
 import { enrichProject, storyFields, toInput, type FieldChange } from "@/server/sheets/enrich";
 import { matchKey, matchProject, type MatchDecisions } from "@/server/sheets/matching";
 import { isEmptyProject, SHEET_TABS, toSheetProject, type SheetProject, FORM_COLUMNS, PORTFOLIO_COLUMNS } from "@/server/sheets/sheet-project";
-import { findTab, loadWorkbook, readTab } from "@/server/sheets/workbook";
+import type { SheetBook, SheetRecord } from "@/server/sheets/workbook";
 import { ImportPeople } from "@/server/services/import-people";
 import { findOrCreatePersonByName } from "@/server/services/people";
 import { saveProject } from "@/server/services/projects";
@@ -26,11 +26,14 @@ const UNASSIGNED_LEAD = "Unassigned (Sheet import)";
 const PLACEHOLDER_LEADS = ["Unassigned (Notion import)", UNASSIGNED_LEAD];
 
 export interface SheetImportOptions {
-  file: string;
+  /** The portfolio spreadsheet, from an .xlsx file or from Google Sheets. */
+  book: SheetBook;
   decisions: MatchDecisions;
   /** Reads everything and reports what would change; no Claude calls, no writes. */
   dryRun: boolean;
   log: Logger;
+  /** Called after each sheet row, for a progress bar. */
+  onProgress?: (progress: { done: number; total: number; name: string }) => void;
   /** Injected in tests. */
   claude?: Anthropic | null;
   now?: () => Date;
@@ -65,21 +68,21 @@ export interface SheetImportReport {
 
 export type SheetImportError = "missing_tab";
 
-function readSheetProjects(workbook: Awaited<ReturnType<typeof loadWorkbook>>): Result<{ projects: SheetProject[]; empty: string[] }, SheetImportError> {
-  const portfolioTab = findTab(workbook, SHEET_TABS.portfolio.name);
-  if (!portfolioTab) return err("missing_tab");
-  const formTab = findTab(workbook, SHEET_TABS.form.name);
+function readSheetProjects(book: SheetBook): Result<{ projects: SheetProject[]; empty: string[] }, SheetImportError> {
+  const portfolioRecords = book.records(SHEET_TABS.portfolio.name, SHEET_TABS.portfolio.headerRow);
+  if (!portfolioRecords) return err("missing_tab");
+  const formRecords = book.records(SHEET_TABS.form.name, SHEET_TABS.form.headerRow) ?? [];
 
   // A form answer belongs to the portfolio row with the same name; the latest answer wins.
-  const forms = new Map<string, ReturnType<typeof readTab>[number]>();
-  for (const record of formTab ? readTab(formTab, SHEET_TABS.form.headerRow) : []) {
+  const forms = new Map<string, SheetRecord>();
+  for (const record of formRecords) {
     const key = matchKey(record.cells[FORM_COLUMNS.name]?.text ?? "");
     if (key) forms.set(key, record);
   }
 
   const projects: SheetProject[] = [];
   const empty: string[] = [];
-  for (const record of readTab(portfolioTab, SHEET_TABS.portfolio.headerRow)) {
+  for (const record of portfolioRecords) {
     const name = record.cells[PORTFOLIO_COLUMNS.name]?.text ?? "";
     const project = toSheetProject(record, forms.get(matchKey(name)));
     if (!project) continue;
@@ -187,7 +190,7 @@ async function createDraft(
  */
 export async function runSheetImport(options: SheetImportOptions): Promise<Result<SheetImportReport, SheetImportError>> {
   const { log, dryRun } = options;
-  const read = readSheetProjects(await loadWorkbook(options.file));
+  const read = readSheetProjects(options.book);
   if (!read.ok) return read;
   const claude = options.claude === undefined ? getClaude() : options.claude;
 
@@ -223,7 +226,8 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
     people: { created: [], wouldCreate: [], ambiguous: [] },
   };
 
-  for (const sheet of read.value.projects) {
+  const total = read.value.projects.length;
+  for (const [index, sheet] of read.value.projects.entries()) {
     try {
       await importRow(sheet);
     } catch (error) {
@@ -241,6 +245,7 @@ export async function runSheetImport(options: SheetImportOptions): Promise<Resul
         reason: "Unexpected error; see the logs.",
       });
     }
+    options.onProgress?.({ done: index + 1, total, name: sheet.name });
   }
 
   async function importRow(sheet: SheetProject): Promise<void> {

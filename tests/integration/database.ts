@@ -3,6 +3,7 @@ import { getDb } from "@/server/db/client";
 import {
   chats,
   conversations,
+  googleConnections,
   knowledgeGaps,
   notionConnections,
   notionImportItems,
@@ -11,6 +12,8 @@ import {
   projectDesigners,
   projects,
   projectTeam,
+  sheetImportRuns,
+  sheetMatchDecisions,
   tagValues,
   users,
   verifiedAnswers,
@@ -18,8 +21,11 @@ import {
 } from "@/server/db/schema";
 
 const TABLES = [
+  sheetImportRuns,
+  sheetMatchDecisions,
   notionImportItems,
   notionConnections,
+  googleConnections,
   projectChunks,
   projectDesigners,
   projectTeam,

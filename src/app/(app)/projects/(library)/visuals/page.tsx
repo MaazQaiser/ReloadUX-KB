@@ -11,9 +11,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { VisualImage } from "@/components/visuals/visual-image";
 import { tagLabel, tagOptions } from "@/lib/tag-catalog";
 import { flowSchema } from "@/schemas/tags";
-import { getTagCatalog } from "@/server/services/tags";
+import { cachedFigmaFilesByProject, cachedTagCatalog } from "@/server/cache/library";
 import { requireRole } from "@/server/auth";
-import { listFigmaFilesByProject, searchLibrary } from "@/server/services/visuals";
+import { searchLibrary } from "@/server/services/visuals";
 
 export const metadata: Metadata = { title: "visuals" };
 
@@ -37,7 +37,7 @@ async function VisualsView({ searchParams }: { searchParams: PageProps<"/project
   const params = await searchParams;
   const q = first(params.q)?.trim().slice(0, 100) || undefined;
   const flow = flowSchema.safeParse(first(params.flow)).data;
-  const [results, figma, catalog] = await Promise.all([searchLibrary({ q, flow }), listFigmaFilesByProject(), getTagCatalog()]);
+  const [results, figma, catalog] = await Promise.all([searchLibrary({ q, flow }), cachedFigmaFilesByProject(), cachedTagCatalog()]);
   const filtered = Boolean(q || flow);
   const libraryImages = results.map((visual) => ({
     url: visual.url,

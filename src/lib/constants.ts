@@ -238,6 +238,19 @@ export const NOTION_OAUTH_STATE_MAX_AGE_SECONDS = 600;
 export const NOTION_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "failed", "not_configured"] as const;
 export type NotionConnectOutcome = (typeof NOTION_CONNECT_OUTCOMES)[number];
 
+/** Where Google sends an admin back after they approve access; registered on the Google OAuth client. */
+export const GOOGLE_CALLBACK_PATH = "/api/google/callback";
+/** Holds the OAuth `state` between leaving for Google and coming back, so a forged callback is refused. */
+export const GOOGLE_OAUTH_STATE_COOKIE = "google_oauth_state";
+/** Time allowed to finish approving in Google. */
+export const GOOGLE_OAUTH_STATE_MAX_AGE_SECONDS = 600;
+/**
+ * Outcomes the callback reports to Settings in `?google=`. "missing_scope":
+ * Google lets people untick the Sheets permission, and without it the import can't read anything.
+ */
+export const GOOGLE_CONNECT_OUTCOMES = ["connected", "denied", "invalid_state", "missing_scope", "failed", "not_configured"] as const;
+export type GoogleConnectOutcome = (typeof GOOGLE_CONNECT_OUTCOMES)[number];
+
 /**
  * Spellings imports use for someone the library has under a fuller name, keyed
  * lower-case: the name they mean. Added when two entries turn out to be one person.
@@ -274,6 +287,30 @@ export const MAX_QUESTION_LENGTH = 1000;
 
 /** Questions one person can ask per minute (CLAUDE.md: rate limit the agent per user). */
 export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
+
+/**
+ * The sheet import from Settings. A run "running" longer than staleAfterMs is
+ * taken to have died with the server; preview and import are each limited per admin.
+ * Progress is saved at most once per progressWriteMs, and a tab following a run it
+ * didn't start asks for it every pollMs.
+ */
+/**
+ * The shared library data pages cache (projects, people, tags, visuals). Writes
+ * made through the app clear their tag at once; the 5-minute ceiling covers
+ * writes that can't reach this server's cache: the CLI imports and other
+ * servers (staging) on the same database. `stale` is how long a browser reuses
+ * a page before asking again.
+ */
+export const LIBRARY_CACHE_TAGS = {
+  projects: "library:projects",
+  people: "library:people",
+  tags: "library:tags",
+  visuals: "library:visuals",
+} as const;
+export type LibraryCacheTag = keyof typeof LIBRARY_CACHE_TAGS;
+export const LIBRARY_CACHE_LIFE = { stale: 30, revalidate: 300, expire: 300 } as const;
+
+export const SHEET_SYNC = { staleAfterMs: 30 * 60_000, perMinute: 4, progressWriteMs: 1000, pollMs: 2000 } as const;
 /** Questions one person can ask in any 24 hours: a cost ceiling no real working day reaches. */
 export const ASK_DAILY_LIMIT = 200;
 /** Header on a 429 that says the daily limit, not the per-minute one, was hit. */

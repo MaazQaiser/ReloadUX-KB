@@ -5,6 +5,7 @@ import { z } from "zod";
 import { idSchema } from "@/schemas/common";
 import { gapResolutionSchema } from "@/schemas/knowledge-gap";
 import { requireRole } from "@/server/auth";
+import { libraryChanged } from "@/server/cache/invalidate";
 import { closeGap, removeVerifiedAnswer, saveVerifiedAnswer } from "@/server/services/learning";
 import { approveDraft } from "@/server/services/review";
 
@@ -17,6 +18,7 @@ export async function approveDraftAction(_previous: ApproveState, formData: Form
 
   const result = await approveDraft(admin, id.data);
   if (!result.ok) return { ok: false, message: "This draft was already approved or removed." };
+  libraryChanged("projects");
   revalidatePath("/projects/drafts");
   revalidatePath("/projects");
   return { ok: true, message: `${result.value.name} is now live.` };

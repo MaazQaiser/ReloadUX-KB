@@ -16,6 +16,12 @@ describe("projectFiltersSchema", () => {
     expect(projectFiltersSchema.safeParse({ year: "1999" }).success).toBe(false);
     expect(projectFiltersSchema.safeParse({ q: "x".repeat(101) }).success).toBe(false);
   });
+
+  it("filters by a known import source only", () => {
+    expect(projectFiltersSchema.parse({ source: "sheet" })).toEqual({ source: "sheet" });
+    expect(projectFiltersSchema.safeParse({ source: "excel" }).success).toBe(false);
+    expect(parseProjectSearch({ source: "excel" }).ignored).toEqual(["source"]);
+  });
 });
 
 describe("paginationSchema", () => {

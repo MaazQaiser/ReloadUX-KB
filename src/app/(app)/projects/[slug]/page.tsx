@@ -10,9 +10,7 @@ import { ProjectSidebar } from "@/components/project-detail/project-sidebar";
 import { hasRole } from "@/lib/auth-rules";
 import { slugSchema } from "@/schemas/common";
 import { requireRole } from "@/server/auth";
-import { getProjectDetail } from "@/server/services/projects";
-import { getTagCatalog } from "@/server/services/tags";
-import { getProjectGallery } from "@/server/services/visuals";
+import { cachedProjectDetail, cachedProjectGallery, cachedTagCatalog } from "@/server/cache/library";
 
 export const metadata: Metadata = { title: "project" };
 
@@ -38,9 +36,9 @@ async function ProjectView({ params }: { params: Promise<{ slug: string }> }) {
   const slug = slugSchema.safeParse((await params).slug);
   if (!slug.success) notFound();
 
-  const detail = await getProjectDetail(slug.data);
+  const detail = await cachedProjectDetail(slug.data);
   if (!detail) notFound();
-  const [gallery, catalog] = await Promise.all([getProjectGallery(detail.project.id), getTagCatalog()]);
+  const [gallery, catalog] = await Promise.all([cachedProjectGallery(detail.project.id), cachedTagCatalog()]);
 
   return (
     // Pulse's report frame: the record reads as a square, ruled document, not a chat card.

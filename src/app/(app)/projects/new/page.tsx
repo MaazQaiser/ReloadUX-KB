@@ -6,8 +6,7 @@ import { FormSkeleton } from "@/components/project-form/form-skeleton";
 import { ProjectForm } from "@/components/project-form/project-form";
 import { emptyFormValues } from "@/lib/project-form";
 import { requireRole } from "@/server/auth";
-import { listPeopleForForm } from "@/server/services/people";
-import { getTagCatalog } from "@/server/services/tags";
+import { cachedPeopleForForm, cachedTagCatalog } from "@/server/cache/library";
 
 export const metadata: Metadata = { title: "new project" };
 
@@ -31,7 +30,7 @@ export default function NewProjectPage() {
 
 async function NewProjectForm() {
   await requireRole("editor");
-  const [people, catalog] = await Promise.all([listPeopleForForm(), getTagCatalog()]);
+  const [people, catalog] = await Promise.all([cachedPeopleForForm(), cachedTagCatalog()]);
   return (
     <ProjectForm
       mode="create"

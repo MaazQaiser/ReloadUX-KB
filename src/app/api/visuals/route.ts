@@ -3,6 +3,7 @@ import { createRateLimiter, retryAfterSeconds } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/safe-redirect";
 import { slugSchema } from "@/schemas/common";
 import { requireApiRole } from "@/server/auth";
+import { libraryChanged } from "@/server/cache/invalidate";
 import { logger } from "@/server/logger";
 import { uploadVisuals } from "@/server/services/visuals";
 
@@ -37,6 +38,7 @@ export async function POST(request: NextRequest) {
       await Promise.all(files.map(async (file) => ({ name: file.name.slice(0, 200), bytes: new Uint8Array(await file.arrayBuffer()) }))),
     );
     if (!result.ok) return NextResponse.json({ error: result.error }, { status: 404 });
+    libraryChanged("visuals");
     return NextResponse.json({ outcomes: result.value });
   } catch (error) {
     logger.error("visual upload failed", { error, userId: auth.value.id, slug: slug.data });

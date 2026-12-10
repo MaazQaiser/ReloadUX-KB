@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { idSchema } from "@/schemas/common";
 import { requireRole } from "@/server/auth";
+import { libraryChanged } from "@/server/cache/invalidate";
 import { editVisual, runVisualCommand } from "@/server/services/visuals";
 
 export type VisualActionResult = { ok: true } | { ok: false; message: string };
@@ -27,7 +28,10 @@ export async function editVisualAction(raw: unknown): Promise<VisualActionResult
     flow: blankToUndefined(input.data.flow),
     figma_link: blankToUndefined(input.data.figma_link),
   });
-  if (result.ok) return { ok: true };
+  if (result.ok) {
+    libraryChanged("visuals");
+    return { ok: true };
+  }
   return {
     ok: false,
     message: result.error.kind === "not_found" ? "This screenshot was removed." : "Check the Figma link: it must start with https://.",
@@ -41,5 +45,6 @@ export async function visualCommandAction(raw: unknown): Promise<VisualActionRes
   const input = commandSchema.safeParse(raw);
   if (!input.success) return { ok: false, message: "That didn't work. Reload and try again." };
   const result = await runVisualCommand(editor, input.data.id, input.data.command);
+  if (result.ok) libraryChanged("visuals");
   return result.ok ? { ok: true } : { ok: false, message: "This screenshot was removed." };
 }

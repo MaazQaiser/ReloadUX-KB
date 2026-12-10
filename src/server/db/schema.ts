@@ -349,3 +349,79 @@ export const notionImportItems = pgTable(
   },
   (table) => [uniqueIndex("notion_import_items_page_unique").on(table.notion_page_id), index("notion_import_items_project").on(table.project_id)],
 );
+
+/**
+ * Google accounts an admin connected with OAuth so the import can read the
+ * portfolio spreadsheet, one row per Google account. Like notion_connections:
+ * tokens are sealed by server/crypto/secret-box, and cleared on disconnect
+ * (the row stays, soft-deleted). Google access tokens last about an hour, so
+ * the expiry is kept to know when to refresh.
+ */
+export const googleConnections = pgTable(
+  "google_connections",
+  {
+    id: id(),
+    google_account_id: text("google_account_id").notNull(),
+    email: text("email").notNull(),
+    scope: text("scope").notNull(),
+    access_token_encrypted: text("access_token_encrypted"),
+    access_token_expires_at: timestamp("access_token_expires_at", { withTimezone: true }),
+    refresh_token_encrypted: text("refresh_token_encrypted"),
+    connected_by: text("connected_by")
+      .notNull()
+      .references(() => users.id),
+    // When an admin last connected it; updated_at also moves when the import refreshes the access token.
+    connected_at: timestamp("connected_at", { withTimezone: true }).notNull(),
+    // The portfolio sheet the import reads with this account, chosen in Settings; its title as Google gave it when saved.
+    spreadsheet_id: text("spreadsheet_id"),
+    spreadsheet_title: text("spreadsheet_title"),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    deleted_at: timestamp("deleted_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("google_connections_account_unique").on(table.google_account_id)],
+);
+
+/**
+ * Each real (not preview) run of the sheet import, from Settings or the CLI:
+ * who started it, how it ended and its counts, so Settings can show "last
+ * synced". The partial unique index lets only one run be "running" at a time.
+ */
+export const sheetImportRuns = pgTable(
+  "sheet_import_runs",
+  {
+    id: id(),
+    spreadsheet_id: text("spreadsheet_id"),
+    // A user id, or system:<name> for the CLI.
+    started_by: text("started_by").notNull(),
+    started_at: timestamp("started_at", { withTimezone: true }).notNull(),
+    finished_at: timestamp("finished_at", { withTimezone: true }),
+    // running | succeeded | failed
+    status: text("status").notNull(),
+    summary: jsonb("summary").$type<Record<string, unknown>>(),
+    error: text("error"),
+    // Rows done so far while running, so any tab (not just the one that started it) can show the bar.
+    progress: jsonb("progress").$type<Record<string, unknown>>(),
+  },
+  (table) => [
+    index("sheet_import_runs_started").on(table.started_at),
+    uniqueIndex("sheet_import_runs_one_running").on(table.status).where(sql`${table.status} = 'running'`),
+  ],
+);
+
+/**
+ * What an editor decided for a sheet row whose name didn't match a project
+ * exactly: an existing project's slug, "new" or "skip". Kept so every sync
+ * remembers it; the CLI's decisions file can still override.
+ */
+export const sheetMatchDecisions = pgTable(
+  "sheet_match_decisions",
+  {
+    id: id(),
+    sheet_name: text("sheet_name").notNull(),
+    choice: text("choice").notNull(),
+    created_at: timestamp("created_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (table) => [uniqueIndex("sheet_match_decisions_name_unique").on(table.sheet_name)],
+);

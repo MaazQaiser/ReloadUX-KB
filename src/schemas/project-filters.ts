@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { idSchema } from "./common";
-import { aiFeatureSchema, businessModelSchema, flowSchema, industrySchema, productTypeSchema } from "./tags";
+import { aiFeatureSchema, businessModelSchema, flowSchema, industrySchema, productTypeSchema, projectSourceSchema } from "./tags";
 
 export const PROJECT_SORTS = ["newest", "least_complete"] as const;
 export const PROJECT_VIEWS = ["grid", "list"] as const;
@@ -22,6 +22,8 @@ export const projectFiltersSchema = z.object({
   business_model: businessModelSchema.optional(),
   /** A person id; matches lead designer or any designer. */
   designer: idSchema.optional(),
+  /** Where the project came from: a Notion import, the portfolio sheet, or seeded demo data. */
+  source: projectSourceSchema.optional(),
   /** Delivery year, in UTC. */
   year: z.coerce.number().int().min(2000).max(2100).optional(),
   /** Kept with the filters so it survives in the URL like them; unset means newest delivery first. */

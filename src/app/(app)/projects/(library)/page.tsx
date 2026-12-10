@@ -11,8 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { hasRole } from "@/lib/auth-rules";
 import { hasActiveFilters, parseProjectSearch, projectSearchHref, type RawSearchParams } from "@/schemas/project-filters";
 import { requireRole } from "@/server/auth";
-import { getGridFilterOptions, listProjectsForGrid } from "@/server/services/projects";
-import { getTagCatalog } from "@/server/services/tags";
+import { cachedGridFilterOptions, cachedProjectsForGrid, cachedTagCatalog } from "@/server/cache/library";
 
 export const metadata: Metadata = { title: "projects" };
 
@@ -28,9 +27,9 @@ async function ProjectsView({ searchParams }: { searchParams: Promise<RawSearchP
   const user = await requireRole("viewer");
   const { filters, pagination, ignored } = parseProjectSearch(await searchParams);
   const [page, options, catalog] = await Promise.all([
-    listProjectsForGrid(filters, pagination),
-    getGridFilterOptions(),
-    getTagCatalog(),
+    cachedProjectsForGrid(filters, pagination),
+    cachedGridFilterOptions(),
+    cachedTagCatalog(),
   ]);
   const hasFilters = hasActiveFilters(filters);
   // Clearing filters keeps the layout the person picked.

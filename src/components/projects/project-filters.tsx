@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Sheet, SheetBody, SheetClose, SheetContent, SheetDescription, SheetEyebrow, SheetFooter, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { PROJECT_SOURCE } from "@/lib/constants";
 import { tagOptions, type TagCatalog } from "@/lib/tag-catalog";
 import { hasActiveFilters, projectSearchHref, type ProjectFilters } from "@/schemas/project-filters";
 import type { GridFilterOptions } from "@/server/services/projects";
@@ -17,7 +18,14 @@ import type { GridFilterOptions } from "@/server/services/projects";
 const SEARCH_DELAY_MS = 400;
 
 // Filters in the side panel; the row keeps only search, industry and type.
-const MORE: (keyof ProjectFilters)[] = ["ai_feature", "flow", "business_model", "designer", "year", "sort"];
+const MORE: (keyof ProjectFilters)[] = ["source", "ai_feature", "flow", "business_model", "designer", "year", "sort"];
+
+// Fuller than the Ask pill's one-word labels, so the choice says where each project was imported from.
+const SOURCE_FILTER_LABELS: Record<(typeof PROJECT_SOURCE.keys)[number], string> = {
+  notion: "Notion",
+  sheet: "Google Sheets",
+  mock: "Demo data",
+};
 
 interface SelectFieldProps {
   name: keyof ProjectFilters;
@@ -170,6 +178,13 @@ export function ProjectFiltersBar({
               <SheetDescription>Results update as you choose.</SheetDescription>
             </SheetHeader>
             <SheetBody key={fieldsKey} className="gap-5">
+              <SelectField
+                name="source"
+                label="Imported from"
+                value={filters.source}
+                options={PROJECT_SOURCE.keys.map((key) => ({ value: key, label: SOURCE_FILTER_LABELS[key] }))}
+                onChange={onSelect}
+              />
               <SelectField name="ai_feature" label="AI feature" value={filters.ai_feature} options={tagOptions(catalog.ai_features)} onChange={onSelect} />
               <SelectField name="flow" label="Flow" value={filters.flow} options={tagOptions(catalog.flows)} onChange={onSelect} />
               <SelectField name="business_model" label="Business model" value={filters.business_model} options={tagOptions(catalog.business_model)} onChange={onSelect} />
