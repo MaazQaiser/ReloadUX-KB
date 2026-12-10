@@ -1,6 +1,7 @@
 import { getTableName, sql } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import {
+  askReservations,
   chats,
   conversations,
   googleConnections,
@@ -21,6 +22,7 @@ import {
 } from "@/server/db/schema";
 
 const TABLES = [
+  askReservations,
   sheetImportRuns,
   sheetMatchDecisions,
   notionImportItems,
