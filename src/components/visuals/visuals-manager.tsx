@@ -7,14 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { MAX_IMAGE_MB } from "@/lib/image-type";
 import { tagOptions, type CatalogList } from "@/lib/tag-catalog";
 import type { VisualView } from "@/server/services/visuals";
+import { uploadOneByOne, type SendResult, type UploadOutcome } from "./upload-batch";
 import { VisualImage } from "./visual-image";
+
+// One pick uploads at most this many screenshots, each in its own request.
+const MAX_FILES_PICKED = 10;
 
 const UPLOAD_ERRORS: Record<string, string> = {
   rate_limited: "Too many uploads this hour. Try again later.",
   forbidden: "Only editors can upload screenshots.",
   invalid_request: "Pick up to 10 images at a time.",
+  too_large: `Each image must be under ${MAX_IMAGE_MB} MB.`,
   project_not_found: "This project no longer exists.",
 };
 
@@ -113,24 +119,26 @@ export function VisualsManager({ slug, visuals, flows }: { slug: string; visuals
     if (!files || files.length === 0) return;
     setUploading(true);
     setReport([]);
-    const body = new FormData();
-    body.set("slug", slug);
-    for (const file of Array.from(files).slice(0, 10)) body.append("files", file);
     try {
-      const response = await fetch("/api/visuals", { method: "POST", body });
-      const data: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const code = typeof data === "object" && data !== null && "error" in data ? String(data.error) : "";
-        setReport([UPLOAD_ERRORS[code] ?? "Upload failed. Try again."]);
-      } else if (typeof data === "object" && data !== null && "outcomes" in data && Array.isArray(data.outcomes)) {
-        const outcomes = data.outcomes as { name: string; ok: boolean; reason?: string }[];
-        const added = outcomes.filter((outcome) => outcome.ok).length;
-        setReport([
-          `${added} of ${outcomes.length} added.`,
-          ...outcomes.filter((outcome) => !outcome.ok).map((outcome) => `${outcome.name} ${outcome.reason}.`),
-        ]);
-        router.refresh();
-      }
+      const result = await uploadOneByOne(Array.from(files).slice(0, MAX_FILES_PICKED), async (file): Promise<SendResult> => {
+        const body = new FormData();
+        body.set("slug", slug);
+        body.append("files", file);
+        const response = await fetch("/api/visuals", { method: "POST", body });
+        const data: unknown = await response.json().catch(() => null);
+        if (!response.ok) {
+          return { error: typeof data === "object" && data !== null && "error" in data ? String(data.error) : "" };
+        }
+        const outcomes = typeof data === "object" && data !== null && "outcomes" in data && Array.isArray(data.outcomes) ? data.outcomes : [];
+        return { outcomes: outcomes as UploadOutcome[] };
+      });
+      const added = result.outcomes.filter((outcome) => outcome.ok).length;
+      setReport([
+        ...(result.error ? [UPLOAD_ERRORS[result.error] ?? "Upload failed. Try again."] : []),
+        `${added} of ${Math.min(files.length, MAX_FILES_PICKED)} added.`,
+        ...result.outcomes.filter((outcome) => !outcome.ok).map((outcome) => `${outcome.name} ${outcome.reason}.`),
+      ]);
+      if (added > 0) router.refresh();
     } catch {
       setReport(["Upload failed. Check your connection and try again."]);
     } finally {
@@ -146,7 +154,7 @@ export function VisualsManager({ slug, visuals, flows }: { slug: string; visuals
         <div className="flex flex-col gap-3 rounded-2xl border bg-muted p-6">
           <Label htmlFor="visual-upload">Add screenshots</Label>
           <p id="visual-upload-hint" className="text-sm text-muted-foreground">
-            3 to 8 final screens is plenty. PNG, JPG or WebP, up to 10 MB each, 10 at a time.
+            3 to 8 final screens is plenty. PNG, JPG or WebP, up to {MAX_IMAGE_MB} MB each, {MAX_FILES_PICKED} at a time.
           </p>
           <Input
             ref={inputRef}

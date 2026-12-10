@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { MAX_UPLOAD_REQUEST_BYTES } from "@/lib/image-type";
 import { createRateLimiter, retryAfterSeconds } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/safe-redirect";
 import { slugSchema } from "@/schemas/common";
@@ -8,8 +9,8 @@ import { logger } from "@/server/logger";
 import { uploadVisuals } from "@/server/services/visuals";
 
 const MAX_FILES_PER_REQUEST = 10;
-// Per editor: generous for a close-out batch, stops runaway scripts.
-const allow = createRateLimiter({ limit: 60, windowMs: 60 * 60 * 1000 });
+// Per editor, per request; the browser sends one screenshot per request. Generous for a close-out batch, stops runaway scripts.
+const allow = createRateLimiter({ limit: 200, windowMs: 60 * 60 * 1000 });
 
 /** Uploads screenshots to a project (multipart: `slug`, one or more `files`). */
 export async function POST(request: NextRequest) {
@@ -22,6 +23,11 @@ export async function POST(request: NextRequest) {
   if (!limit.allowed) {
     const seconds = retryAfterSeconds(limit.retryAfterMs);
     return NextResponse.json({ error: "rate_limited", retry_after_s: seconds }, { status: 429, headers: { "retry-after": String(seconds) } });
+  }
+
+  // Refuse an oversized body before reading it, the same limit Vercel applies, so local and production agree.
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_UPLOAD_REQUEST_BYTES) {
+    return NextResponse.json({ error: "too_large" }, { status: 413 });
   }
 
   const form = await request.formData().catch(() => null);
