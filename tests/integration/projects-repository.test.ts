@@ -5,6 +5,7 @@ import { projectDesigners, projects, projectTeam } from "@/server/db/schema";
 import {
   findProjectBySlug,
   insertProject,
+  latestProjectChange,
   listAllMatchingProjects,
   listDeliveryYears,
   listProjects,
@@ -278,5 +279,17 @@ describe("soft delete and unpaged listing", () => {
 
     const all = await listAllMatchingProjects({ flow: "onboarding" });
     expect(all.map((item) => item.slug)).toEqual(["elia-wellness", "fintua-onboarding"]);
+  });
+});
+
+describe("latestProjectChange", () => {
+  it("moves forward with every add and delete", async () => {
+    const created = await insertProject(elia, SEED);
+    if (!created) throw new Error("seed project not created");
+    const afterAdd = await latestProjectChange();
+    expect(afterAdd).toEqual(created.updated_at);
+
+    await softDeleteProjectById(created.id, "system:test");
+    expect((await latestProjectChange())?.getTime()).toBeGreaterThanOrEqual(afterAdd?.getTime() ?? Infinity);
   });
 });

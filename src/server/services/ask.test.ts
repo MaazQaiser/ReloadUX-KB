@@ -8,6 +8,7 @@ import * as agent from "@/server/services/agent-answer";
 import * as preview from "@/server/services/preview/answer";
 import * as projects from "@/server/repositories/projects";
 import * as chats from "@/server/services/chats";
+import * as env from "@/env";
 import { recordAnswerFeedback, streamAnswer, toDeltas } from "./ask";
 
 vi.mock("@/server/repositories/conversations");
@@ -19,8 +20,10 @@ vi.mock("@/server/services/chats", () => ({
 }));
 vi.mock("@/server/repositories/projects", () => ({
   findVisibleProjectsBySlugs: vi.fn(async (slugs: string[]) => slugs.map((slug) => ({ slug, updated_at: new Date("2026-11-01T00:00:00Z") }))),
+  latestProjectChange: vi.fn(async () => new Date("2026-11-01T00:00:00Z")),
 }));
 vi.mock("@/server/ai/claude", () => ({ getClaude: vi.fn(() => null) }));
+vi.mock("@/env", async (original) => ({ ...(await original<typeof import("@/env")>()), askUsesAgent: vi.fn(() => false) }));
 vi.mock("@/server/services/preview/answer", () => ({ streamPreviewAnswer: vi.fn() }));
 vi.mock("@/server/services/agent-answer", async (original) => ({
   ...(await original<typeof import("@/server/services/agent-answer")>()),
@@ -91,14 +94,35 @@ describe("streamAnswer guardrails", () => {
 
   it("answers afresh when a project in the saved answer changed since", async () => {
     vi.mocked(conversations.findCachedAnswer).mockResolvedValue(cached);
-    vi.mocked(projects.findVisibleProjectsBySlugs).mockResolvedValueOnce([{ slug: "shiftready", updated_at: new Date("2026-11-20T00:00:00Z") }] as Awaited<
-      ReturnType<typeof projects.findVisibleProjectsBySlugs>
-    >);
+    vi.mocked(projects.latestProjectChange).mockResolvedValueOnce(new Date("2026-11-20T00:00:00Z"));
     vi.mocked(preview.streamPreviewAnswer).mockImplementation(async function* () {});
     for await (const event of streamAnswer("Have we built education apps?", user, { chat: { id: "64b7f0c2a1b2c3d4e5f60730" }, statusMinMs: 0 })) void event;
     expect(preview.streamPreviewAnswer).toHaveBeenCalled();
     vi.mocked(conversations.findCachedAnswer).mockReset();
     vi.mocked(preview.streamPreviewAnswer).mockReset();
+  });
+
+  it("answers afresh when any project changed since, even if the saved answer showed none", async () => {
+    vi.mocked(conversations.findCachedAnswer).mockResolvedValue({ ...cached, answer: { ...cached.answer, verdict: "no", records: [], text: "No." } });
+    vi.mocked(projects.latestProjectChange).mockResolvedValueOnce(new Date("2026-11-20T00:00:00Z"));
+    vi.mocked(preview.streamPreviewAnswer).mockImplementation(async function* () {});
+    for await (const event of streamAnswer("Have we built a healthcare chatbot?", user, { chat: { id: "64b7f0c2a1b2c3d4e5f60730" }, statusMinMs: 0 })) void event;
+    expect(preview.streamPreviewAnswer).toHaveBeenCalled();
+    vi.mocked(conversations.findCachedAnswer).mockReset();
+    vi.mocked(preview.streamPreviewAnswer).mockReset();
+  });
+
+  it("only replays agent answers while the agent is answering", async () => {
+    vi.mocked(env.askUsesAgent).mockReturnValue(true);
+    vi.mocked(claude.getClaude).mockReturnValue({} as ReturnType<typeof claude.getClaude>);
+    vi.mocked(conversations.findCachedAnswer).mockResolvedValue(null);
+    vi.mocked(agent.streamAgentAnswer).mockImplementation(async function* () {});
+    for await (const event of streamAnswer("Have we built education apps?", user, { chat: { id: "64b7f0c2a1b2c3d4e5f60730" }, statusMinMs: 0 })) void event;
+    expect(conversations.findCachedAnswer).toHaveBeenCalledWith(user.id, "Have we built education apps?", { includePreview: false });
+    vi.mocked(env.askUsesAgent).mockReturnValue(false);
+    vi.mocked(claude.getClaude).mockReturnValue(null);
+    vi.mocked(conversations.findCachedAnswer).mockReset();
+    vi.mocked(agent.streamAgentAnswer).mockReset();
   });
 
   it("answers afresh when a project in the saved answer is gone", async () => {

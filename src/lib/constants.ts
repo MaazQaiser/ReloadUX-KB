@@ -4,6 +4,9 @@
  * seeded from here, so admins can add values in Settings.
  */
 
+/** Logged as the turn's only tool when a saved answer is replayed instead of asking again. */
+export const CACHE_TOOL = "cache";
+
 /** The Neon Object Storage bucket for uploaded screenshots; declared in neon.ts. */
 export const UPLOADS_BUCKET = "uploads";
 

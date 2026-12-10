@@ -291,3 +291,11 @@ export async function setProjectVisualMembership(projectId: string, visualId: st
     : sql`array_remove(${projects.visuals}, ${visualId}::text)`;
   await (await getDb()).update(projects).set({ visuals }).where(eq(projects.id, projectId));
 }
+
+/** When any project last changed (added, edited, approved or deleted), so saved answers know if they may be out of date. */
+export async function latestProjectChange(): Promise<Date | null> {
+  const [row] = await (await getDb())
+    .select({ at: sql<string | null>`max(${projects.updated_at})` })
+    .from(projects);
+  return row?.at ? new Date(row.at) : null;
+}

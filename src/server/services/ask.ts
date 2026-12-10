@@ -5,7 +5,7 @@ import type { StoredAnswer } from "@/schemas/chat";
 import type { User } from "@/schemas/user";
 import { logger } from "@/server/logger";
 import { findCachedAnswer, setConversationFeedback } from "@/server/repositories/conversations";
-import { findVisibleProjectsBySlugs } from "@/server/repositories/projects";
+import { findVisibleProjectsBySlugs, latestProjectChange } from "@/server/repositories/projects";
 import { streamCachedAnswer } from "@/server/services/ask-cache";
 import { insertGap } from "@/server/repositories/knowledge-gaps";
 import { askUsesAgent } from "@/env";
@@ -34,14 +34,17 @@ export interface StreamOptions {
 export { toDeltas };
 
 /**
- * Whether a saved answer still holds: every project it showed is still live
- * and none has been edited since. Otherwise the question is answered afresh.
+ * Whether a saved answer still holds: no project has been added, edited or
+ * removed since it was written, so a "no" can't hide a newer project and a
+ * "partly" can't miss a better match, and every project it showed is still live.
  */
 async function stillCurrent(answer: StoredAnswer, answeredAt: Date): Promise<boolean> {
+  const changed = await latestProjectChange();
+  if (changed && changed > answeredAt) return false;
   const slugs = answer.records.map((record) => record.slug);
   if (slugs.length === 0) return true;
   const projects = await findVisibleProjectsBySlugs(slugs);
-  return projects.length === new Set(slugs).size && projects.every((project) => project.updated_at <= answeredAt);
+  return projects.length === new Set(slugs).size;
 }
 
 /**
@@ -66,9 +69,11 @@ export async function* streamAnswer(
     history = kept.created ? [] : await chatHistory(user, kept.chat.id);
   }
 
+  const claude = previewOnly || !askUsesAgent() ? null : getClaude();
+
   // Repeat questions replay the saved answer — no new search or agent/Notion import work.
   if (!previewOnly && history.length === 0) {
-    const cached = await findCachedAnswer(user.id, question);
+    const cached = await findCachedAnswer(user.id, question, { includePreview: !claude });
     if (cached && (await stillCurrent(cached.answer, cached.createdAt))) {
       log.info("ask cache hit", { userId: user.id });
       yield* streamCachedAnswer(question, user, cached.answer, cached.preview, { chatId, signal });
@@ -77,7 +82,6 @@ export async function* streamAnswer(
     }
   }
 
-  const claude = previewOnly || !askUsesAgent() ? null : getClaude();
   if (claude) yield* streamAgentAnswer(claude, question, history, user, signal, undefined, chatId);
   else yield* streamPreviewAnswer(question, user, { signal, history, statusMinMs, chatId });
 
