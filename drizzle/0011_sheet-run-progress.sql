@@ -1,0 +1,1 @@
+ALTER TABLE "sheet_import_runs" ADD COLUMN "progress" jsonb;

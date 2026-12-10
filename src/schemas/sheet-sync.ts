@@ -27,6 +27,13 @@ export const syncSummarySchema = z.object({
 });
 export type SyncSummary = z.infer<typeof syncSummarySchema>;
 
+export const runProgressSchema = z.object({
+  done: z.number().int().nonnegative(),
+  total: z.number().int().nonnegative(),
+  label: z.string().max(500),
+});
+export type RunProgress = z.infer<typeof runProgressSchema>;
+
 export const SHEET_RUN_STATUSES = ["running", "succeeded", "failed"] as const;
 
 export const sheetImportRunSchema = z.object({
@@ -38,6 +45,7 @@ export const sheetImportRunSchema = z.object({
   status: z.enum(SHEET_RUN_STATUSES),
   summary: syncSummarySchema.optional(),
   error: z.string().optional(),
+  progress: runProgressSchema.optional(),
 });
 export type SheetImportRun = z.infer<typeof sheetImportRunSchema>;
 
@@ -60,6 +68,20 @@ export const syncEventSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("status"), label: z.string() }),
   z.object({ type: z.literal("progress"), done: z.number().int().nonnegative(), total: z.number().int().nonnegative(), name: z.string() }),
   z.object({ type: z.literal("done"), summary: syncSummarySchema }),
-  z.object({ type: z.literal("error"), message: z.string() }),
+  // code "already_running" lets the panel follow the import that is going instead.
+  z.object({ type: z.literal("error"), message: z.string(), code: z.literal("already_running").optional() }),
 ]);
 export type SyncEvent = z.infer<typeof syncEventSchema>;
+
+/** What GET /api/google/import answers: the latest run, so a tab can follow one it didn't start. */
+export const runStatusResponseSchema = z.object({
+  run: z
+    .object({
+      status: z.enum(SHEET_RUN_STATUSES),
+      progress: runProgressSchema.optional(),
+      summary: syncSummarySchema.optional(),
+      error: z.string().optional(),
+    })
+    .nullable(),
+});
+export type RunStatusResponse = z.infer<typeof runStatusResponseSchema>;

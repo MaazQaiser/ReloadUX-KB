@@ -8,7 +8,7 @@ import { matchDecisionsSchema, type MatchDecisions } from "@/server/sheets/match
 import { loadWorkbook, type SheetBook } from "@/server/sheets/workbook";
 import { openPortfolioSpreadsheet, type GoogleSheetSourceError } from "@/server/services/google-sheet-source";
 import { runSheetImport, type SheetImportReport } from "@/server/services/sheet-import";
-import { beginSheetRun, endSheetRun, loadSavedDecisions } from "@/server/services/sheet-sync";
+import { beginSheetRun, endSheetRun, loadSavedDecisions, runProgressRecorder } from "@/server/services/sheet-sync";
 
 const ACTOR = "system:sheet-import";
 const log = logger.child({ script: "sheet-import" });
@@ -158,10 +158,20 @@ async function main(): Promise<number> {
     log.error("an import is already running (from Settings or another terminal); try again when it finishes");
     return 1;
   }
-  const result = await runSheetImport({ book, decisions, dryRun: args["dry-run"], log }).catch(async (error: unknown) => {
+  // Saved so Settings can show the bar for an import started here.
+  const progress = run ? runProgressRecorder(run) : null;
+  const result = await runSheetImport({
+    book,
+    decisions,
+    dryRun: args["dry-run"],
+    log,
+    onProgress: (step) => progress?.record({ done: step.done, total: step.total, label: step.name }),
+  }).catch(async (error: unknown) => {
+    await progress?.settled();
     if (run) await endSheetRun(run, { error: "The CLI import stopped with an unexpected error." });
     throw error;
   });
+  await progress?.settled();
   if (!result.ok) {
     if (run) await endSheetRun(run, { error: "The sheet has no portfolio tab." });
     log.error('the sheet has no "2022-2026" tab');

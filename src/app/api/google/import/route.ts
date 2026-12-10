@@ -4,7 +4,7 @@ import { toNdjsonStream } from "@/lib/ndjson";
 import { createRateLimiter, retryAfterSeconds } from "@/lib/rate-limit";
 import { isSameOrigin } from "@/lib/safe-redirect";
 import { requireApiRole, type ApiAuthError } from "@/server/auth";
-import { streamSheetSync } from "@/server/services/sheet-sync";
+import { getSheetRunStatus, streamSheetSync } from "@/server/services/sheet-sync";
 
 const STATUS: Record<ApiAuthError, number> = { unauthenticated: 401, forbidden: 403 };
 
@@ -30,4 +30,11 @@ export async function POST(request: NextRequest) {
   return new Response(toNdjsonStream(streamSheetSync(auth.value.id)), {
     headers: { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+/** The latest run's status and progress, so a tab can follow an import it didn't start. */
+export async function GET() {
+  const auth = await requireApiRole("admin");
+  if (!auth.ok) return NextResponse.json({ error: auth.error }, { status: STATUS[auth.error] });
+  return NextResponse.json(await getSheetRunStatus(), { headers: { "cache-control": "no-store" } });
 }

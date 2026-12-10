@@ -2,10 +2,10 @@ import "server-only";
 import { SHEET_SYNC } from "@/lib/constants";
 import { eventsOf } from "@/lib/event-channel";
 import { err, ok, type Result } from "@/lib/result";
-import { decisionsInputSchema, type SheetImportRun, type SyncEvent, type SyncPreview, type SyncSummary } from "@/schemas/sheet-sync";
+import { decisionsInputSchema, type RunProgress, type RunStatusResponse, type SheetImportRun, type SyncEvent, type SyncPreview, type SyncSummary } from "@/schemas/sheet-sync";
 import { logger } from "@/server/logger";
 import { listAllVisibleProjects, listDraftProjects } from "@/server/repositories/projects";
-import { finishSheetImportRun, findLatestSheetImportRun, startSheetImportRun } from "@/server/repositories/sheet-import-runs";
+import { finishSheetImportRun, findLatestSheetImportRun, startSheetImportRun, updateSheetImportProgress } from "@/server/repositories/sheet-import-runs";
 import { listSheetMatchDecisions, saveSheetMatchDecisions } from "@/server/repositories/sheet-match-decisions";
 import type { MatchDecisions } from "@/server/sheets/matching";
 import { SHEET_TABS } from "@/server/sheets/sheet-project";
@@ -105,6 +105,28 @@ export async function beginSheetRun(actor: string, spreadsheetId?: string): Prom
   return startSheetImportRun({ actor, spreadsheetId }, { staleAfterMs: SHEET_SYNC.staleAfterMs });
 }
 
+/**
+ * Saves a run's progress for other tabs to follow, at most once per
+ * progressWriteMs and one write at a time, so rows finishing quickly don't
+ * queue up database writes. A failed write only costs the bar an update.
+ */
+export function runProgressRecorder(run: SheetImportRun, { minIntervalMs = SHEET_SYNC.progressWriteMs }: { minIntervalMs?: number } = {}) {
+  let lastWrite = Number.NEGATIVE_INFINITY;
+  let writes: Promise<void> = Promise.resolve();
+  return {
+    record(progress: RunProgress, { force = false }: { force?: boolean } = {}): void {
+      const now = Date.now();
+      if (!force && now - lastWrite < minIntervalMs) return;
+      lastWrite = now;
+      writes = writes
+        .then(() => updateSheetImportProgress(run.id, progress))
+        .catch((error: unknown) => log.warn("couldn't save import progress", { runId: run.id, error }));
+    },
+    /** Resolves once every write so far has landed, so none lands after the run is closed. */
+    settled: (): Promise<void> => writes,
+  };
+}
+
 export async function endSheetRun(run: SheetImportRun, outcome: { report: SheetImportReport } | { error: string }): Promise<SyncSummary | null> {
   if ("error" in outcome) {
     await finishSheetImportRun(run.id, { status: "failed", error: outcome.error });
@@ -129,11 +151,14 @@ export async function* streamSheetSync(actor: string, options: SyncOptions = {})
   }
   const run = await beginSheetRun(actor, opened.value.spreadsheetId);
   if (!run) {
-    yield { type: "error", message: SYNC_ERROR_MESSAGES.already_running };
+    yield { type: "error", message: SYNC_ERROR_MESSAGES.already_running, code: "already_running" };
     return;
   }
   log.info("sheet sync started", { actor, runId: run.id });
-  yield { type: "status", label: `Reading “${opened.value.title?.trim() ?? "the sheet"}”` };
+  const reading = `Reading “${opened.value.title?.trim() ?? "the sheet"}”`;
+  yield { type: "status", label: reading };
+  const progress = runProgressRecorder(run);
+  progress.record({ done: 0, total: 0, label: reading }, { force: true });
 
   yield* eventsOf<SyncEvent>(async (emit) => {
     try {
@@ -143,8 +168,12 @@ export async function* streamSheetSync(actor: string, options: SyncOptions = {})
         dryRun: false,
         log,
         claude: options.claude,
-        onProgress: (progress) => emit({ type: "progress", ...progress }),
+        onProgress: (step) => {
+          emit({ type: "progress", ...step });
+          progress.record({ done: step.done, total: step.total, label: step.name });
+        },
       });
+      await progress.settled();
       if (!report.ok) {
         await endSheetRun(run, { error: SYNC_ERROR_MESSAGES.missing_tab });
         emit({ type: "error", message: SYNC_ERROR_MESSAGES.missing_tab });
@@ -155,12 +184,20 @@ export async function* streamSheetSync(actor: string, options: SyncOptions = {})
       if (summary) emit({ type: "done", summary });
     } catch (error) {
       log.error("sheet sync failed", { actor, runId: run.id, error });
+      await progress.settled();
       await endSheetRun(run, { error: "Unexpected error; see the server logs." }).catch((closeError: unknown) =>
         log.error("couldn't close the failed sheet run", { runId: run.id, error: closeError }),
       );
       emit({ type: "error", message: "The import stopped with an unexpected error. Rows saved before it stay saved; run it again to finish." });
     }
   });
+}
+
+/** The latest run's state, for a tab following an import (possibly one it didn't start). */
+export async function getSheetRunStatus(): Promise<RunStatusResponse> {
+  const run = await findLatestSheetImportRun();
+  if (!run) return { run: null };
+  return { run: { status: run.status, progress: run.progress, summary: run.summary, error: run.error } };
 }
 
 /** The latest run, for "last synced" and to show an import still in progress. */

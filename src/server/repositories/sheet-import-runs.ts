@@ -3,7 +3,7 @@ import { and, desc, eq, lt } from "drizzle-orm";
 import { getDb } from "@/server/db/client";
 import { sheetImportRuns } from "@/server/db/schema";
 import { actorSchema, idSchema } from "@/schemas/common";
-import { sheetImportRunSchema, syncSummarySchema, type SheetImportRun, type SyncSummary } from "@/schemas/sheet-sync";
+import { runProgressSchema, sheetImportRunSchema, syncSummarySchema, type RunProgress, type SheetImportRun, type SyncSummary } from "@/schemas/sheet-sync";
 import { fromRow, newId } from "./rows";
 
 function toRun(row: typeof sheetImportRuns.$inferSelect): SheetImportRun {
@@ -52,6 +52,14 @@ export async function finishSheetImportRun(
         ? { status: "succeeded", summary: syncSummarySchema.parse(outcome.summary), finished_at: now }
         : { status: "failed", error: outcome.error.slice(0, 1000), finished_at: now },
     )
+    .where(and(eq(sheetImportRuns.id, idSchema.parse(id)), eq(sheetImportRuns.status, "running")));
+}
+
+/** Records how far a running import has got; ignored once the run has finished. */
+export async function updateSheetImportProgress(id: string, progress: RunProgress): Promise<void> {
+  await (await getDb())
+    .update(sheetImportRuns)
+    .set({ progress: runProgressSchema.parse(progress) })
     .where(and(eq(sheetImportRuns.id, idSchema.parse(id)), eq(sheetImportRuns.status, "running")));
 }
 

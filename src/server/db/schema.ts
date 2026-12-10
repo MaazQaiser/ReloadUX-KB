@@ -400,6 +400,8 @@ export const sheetImportRuns = pgTable(
     status: text("status").notNull(),
     summary: jsonb("summary").$type<Record<string, unknown>>(),
     error: text("error"),
+    // Rows done so far while running, so any tab (not just the one that started it) can show the bar.
+    progress: jsonb("progress").$type<Record<string, unknown>>(),
   },
   (table) => [
     index("sheet_import_runs_started").on(table.started_at),

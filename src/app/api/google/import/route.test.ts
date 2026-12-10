@@ -4,7 +4,7 @@ import { readNdjson } from "@/lib/ndjson";
 import type { User } from "@/schemas/user";
 import * as auth from "@/server/auth";
 import * as sync from "@/server/services/sheet-sync";
-import { POST } from "./route";
+import { GET, POST } from "./route";
 
 vi.mock("@/server/auth");
 vi.mock("@/server/services/sheet-sync");
@@ -64,5 +64,22 @@ describe("POST /api/google/import", () => {
 
     expect(refused.status).toBe(429);
     expect(Number(refused.headers.get("retry-after"))).toBeGreaterThan(0);
+  });
+});
+
+describe("GET /api/google/import", () => {
+  it("gives admins the latest run's progress", async () => {
+    vi.mocked(sync.getSheetRunStatus).mockResolvedValue({ run: { status: "running", progress: { done: 3, total: 181, label: "Vocable" } } });
+
+    const response = await GET();
+
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({ run: { status: "running", progress: { done: 3, total: 181, label: "Vocable" } } });
+  });
+
+  it("tells nobody else", async () => {
+    vi.mocked(auth.requireApiRole).mockResolvedValue({ ok: false, error: "forbidden" });
+    expect((await GET()).status).toBe(403);
+    expect(sync.getSheetRunStatus).not.toHaveBeenCalled();
   });
 });

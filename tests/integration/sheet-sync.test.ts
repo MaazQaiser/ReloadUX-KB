@@ -8,7 +8,16 @@ import { createLogger } from "@/server/logger";
 import { upsertUserOnSignIn } from "@/server/repositories/users";
 import { completeGoogleConnection } from "@/server/services/google-connection";
 import { saveGoogleSpreadsheet } from "@/server/services/google-sheet-source";
-import { beginSheetRun, getSheetSyncStatus, loadSavedDecisions, previewSheetSync, saveSheetDecisions, streamSheetSync } from "@/server/services/sheet-sync";
+import {
+  beginSheetRun,
+  getSheetRunStatus,
+  getSheetSyncStatus,
+  loadSavedDecisions,
+  previewSheetSync,
+  runProgressRecorder,
+  saveSheetDecisions,
+  streamSheetSync,
+} from "@/server/services/sheet-sync";
 import { seedDatabase } from "../../scripts/seed/run";
 import { resetDatabase } from "./database";
 
@@ -116,7 +125,7 @@ describe("streamSheetSync", () => {
 
     const events = await collect(streamSheetSync(admin.id, { fetchImpl: sheetFetch(["Totally Unknown Venture"]), claude: null }));
 
-    expect(events.at(-1)).toEqual({ type: "error", message: expect.stringContaining("already running") });
+    expect(events.at(-1)).toEqual({ type: "error", message: expect.stringContaining("already running"), code: "already_running" });
   });
 
   it("takes over a run that has been stuck for too long", async () => {
@@ -130,5 +139,41 @@ describe("streamSheetSync", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("run progress", () => {
+  it("is saved while running, so another tab can follow it", async () => {
+    const run = await beginSheetRun("system:sheet-import");
+    if (!run) throw new Error("expected a run");
+    const progress = runProgressRecorder(run, { minIntervalMs: 0 });
+
+    progress.record({ done: 1, total: 3, label: "Vocable" });
+    progress.record({ done: 2, total: 3, label: "Ledgerly" });
+    await progress.settled();
+
+    expect(await getSheetRunStatus()).toEqual({ run: { status: "running", progress: { done: 2, total: 3, label: "Ledgerly" } } });
+  });
+
+  it("skips writes closer together than the interval, unless forced", async () => {
+    const run = await beginSheetRun("system:sheet-import");
+    if (!run) throw new Error("expected a run");
+    const progress = runProgressRecorder(run, { minIntervalMs: 60_000 });
+
+    progress.record({ done: 1, total: 3, label: "first" });
+    progress.record({ done: 2, total: 3, label: "skipped" });
+    await progress.settled();
+    expect((await getSheetRunStatus()).run?.progress?.label).toBe("first");
+
+    progress.record({ done: 3, total: 3, label: "forced" }, { force: true });
+    await progress.settled();
+    expect((await getSheetRunStatus()).run?.progress?.label).toBe("forced");
+  });
+
+  it("is kept with the run after it finishes", async () => {
+    await collect(streamSheetSync(admin.id, { fetchImpl: sheetFetch(["Totally Unknown Venture"]), claude: null }));
+    const { run } = await getSheetRunStatus();
+    expect(run).toMatchObject({ status: "succeeded", summary: { needsDecision: 1 } });
+    expect(run?.progress?.label).toBeTruthy();
   });
 });

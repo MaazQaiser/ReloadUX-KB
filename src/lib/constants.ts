@@ -291,8 +291,10 @@ export const ASK_RATE_LIMIT = { perMinute: 12 } as const;
 /**
  * The sheet import from Settings. A run "running" longer than staleAfterMs is
  * taken to have died with the server; preview and import are each limited per admin.
+ * Progress is saved at most once per progressWriteMs, and a tab following a run it
+ * didn't start asks for it every pollMs.
  */
-export const SHEET_SYNC = { staleAfterMs: 30 * 60_000, perMinute: 4 } as const;
+export const SHEET_SYNC = { staleAfterMs: 30 * 60_000, perMinute: 4, progressWriteMs: 1000, pollMs: 2000 } as const;
 /** Questions one person can ask in any 24 hours: a cost ceiling no real working day reaches. */
 export const ASK_DAILY_LIMIT = 200;
 /** Header on a 429 that says the daily limit, not the per-minute one, was hit. */

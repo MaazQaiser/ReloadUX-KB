@@ -75,7 +75,13 @@ export function SheetSyncPanel({ lastRun }: { lastRun: SheetImportRun | null }) 
     });
   }, []);
   const refresh = useCallback(() => router.refresh(), [router]);
-  const { state, start } = useSheetImport(refresh);
+  const { state, start, follow } = useSheetImport(refresh);
+
+  // Opened (or refreshed) while an import runs: show its bar rather than a disabled button.
+  const runningOnLoad = lastRun?.status === "running";
+  useEffect(() => {
+    if (runningOnLoad) void follow();
+  }, [runningOnLoad, follow]);
 
   // Rows still waiting after an import can only be imported once someone decides, so open the choices straight away.
   const waitingAfterImport = state.phase === "done" ? state.summary.needsDecision : 0;
